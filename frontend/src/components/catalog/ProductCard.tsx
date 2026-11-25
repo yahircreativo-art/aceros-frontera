@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Button from '../ui/Button';
-import { whatsappUrl } from '../../lib/seo';
+import { conCategoria, whatsappUrl } from '../../lib/seo';
 import { rutaInterna } from '../../lib/asset-url';
 import type { Producto } from '../../lib/types';
 
@@ -65,7 +65,7 @@ export default function ProductCard({ producto, href }: ProductCardProps) {
 
         <div className="mt-auto flex flex-col gap-2 pt-1">
           <Button
-            href={whatsappUrl(`Hola, quiero cotizar: ${nombre}${sku ? ` (SKU ${sku})` : ''}.`)}
+            href={whatsappUrl(conCategoria(`Hola, quiero cotizar: ${nombre}${sku ? ` (SKU ${sku})` : ''}.`, categoria))}
             target="_blank"
             variant="secondary"
             size="md"

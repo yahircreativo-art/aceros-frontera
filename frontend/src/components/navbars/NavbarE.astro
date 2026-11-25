@@ -28,6 +28,8 @@ const [nosotros, servicios, sucursalesLink, contacto] = enlaces;
 const porCiudad = (c: string) => sucursales.filter((s) => s.ciudad === c).length;
 const ciudadesLista = [...new Set(sucursales.map((s) => s.ciudad))].sort((a, b) => porCiudad(b) - porCiudad(a));
 const ciudades = ciudadesLista.join(' · ');
+/* "Tijuana, Ensenada y Mexicali" (para el menú de celular). */
+const ciudadesTexto = `${ciudadesLista.slice(0, -1).join(', ')} y ${ciudadesLista.at(-1)}`;
 const avisos = [
   `Sucursales en ${ciudades}`,
   'Corte de placa a la medida',
@@ -165,25 +167,77 @@ const avisos = [
     </div>
   </div>
 
-  <!-- Pantalla completa (móvil) -->
+  <!-- Pantalla completa (móvil y tablet): mismo lenguaje que el mega de escritorio.
+       Fondo negro, Catálogo y Sucursales se despliegan (familias y sucursales por ciudad
+       con el bloque amarillo), el resto son enlaces, y abajo teléfono y ciudades. -->
   <div id="ne-full" data-ne-full class="ne-full lg:hidden" hidden>
-    <nav aria-label="Navegación principal" class="container-page flex min-h-full flex-col pb-10 pt-6">
-      <div class="ne-full-item mb-4" style="--i:0">
+    <nav aria-label="Navegación principal" class="container-page flex min-h-full flex-col pb-8 pt-2">
+      <div class="ne-full-item ne-buscar-campo" style="--i:0">
         <HeaderSearch idBase="buscar-movil" client:idle />
       </div>
-      <ul class="flex flex-col">
-        {[{ href: catalogo, label: 'Catálogo' }, ...enlaces].map((e, i) => (
-          <li class="ne-full-item" style={`--i:${i}`}>
-            <a href={e.href} class="flex items-baseline gap-4 border-b border-white/10 py-3">
-              <span class="type-overline text-accent-primary">{String(i + 1).padStart(2, '0')}</span>
-              <span class="font-display text-5xl font-extrabold uppercase leading-none">{e.label}</span>
-            </a>
+
+      <ul class="mt-6 flex flex-col border-t border-white/10">
+        <!-- Catálogo -->
+        <li class="ne-full-item" style="--i:1">
+          <button type="button" data-ne-acc aria-expanded="false" aria-controls="ne-m-catalogo" class="ne-m-fila">
+            <span>Catálogo</span><span class="ne-plus" aria-hidden="true"></span>
+          </button>
+          <div id="ne-m-catalogo" class="ne-m-panel" hidden>
+            <ul class="flex flex-col pb-4">
+              {familiasNav.map((f, i) => (
+                <li>
+                  <a href={f.href} class="ne-m-familia">
+                    <span class="tabular-nums opacity-60">{String(i + 1).padStart(2, '0')}</span>
+                    {f.titulo}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a href={catalogo} class="mb-5 inline-flex px-4 type-button-s text-accent-primary">Catálogo completo</a>
+          </div>
+        </li>
+
+        <!-- Sucursales -->
+        <li class="ne-full-item" style="--i:2">
+          <button type="button" data-ne-acc aria-expanded="false" aria-controls="ne-m-sucursales" class="ne-m-fila">
+            <span>{sucursalesLink.label}</span><span class="ne-plus" aria-hidden="true"></span>
+          </button>
+          <div id="ne-m-sucursales" class="ne-m-panel" hidden>
+            {ciudadesLista.map((ciudad) => {
+              const deCiudad = sucursales.filter((s) => s.ciudad === ciudad);
+              return (
+                <div class="pb-5">
+                  <p class="px-4 type-overline text-accent-primary">{deCiudad.length === 1 ? '1 sucursal' : `${deCiudad.length} sucursales`}</p>
+                  <p class="mt-1 px-4 font-display text-2xl font-bold uppercase">{ciudad}</p>
+                  <ul class="mt-2 flex flex-col">
+                    {deCiudad.map((s) => (
+                      <li>
+                        <a href={rutaInterna(`/sucursales/#${s.id}`)} class="ne-suc">
+                          <span class="type-label">{s.nombre.replace('Sucursal ', '')}</span>
+                          <span class="ne-suc-dato type-caption">{s.direccion}, <span class="whitespace-nowrap">{s.telefonos[0]}</span></span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </li>
+
+        {[servicios, nosotros, contacto].map((e, i) => (
+          <li class="ne-full-item" style={`--i:${i + 3}`}>
+            <a href={e.href} class="ne-m-fila">{e.label}</a>
           </li>
         ))}
       </ul>
-      <div class="ne-full-item mt-auto flex flex-col gap-1 pt-10 type-body-s text-text-inverse-muted" style="--i:6">
-        <a href={`tel:${siteSeo.phoneHref}`} class="text-text-inverse">{siteSeo.phone}</a>
-        <span>{ciudades}</span>
+
+      <!-- Teléfono y ciudades -->
+      <div class="ne-full-item mt-auto pt-10" style="--i:6">
+        <p class="type-body-s text-text-inverse-muted">
+          <a href={`tel:${siteSeo.phoneHref}`} class="text-text-inverse">{siteSeo.phone}</a>
+          <span class="block">{sucursales.length} sucursales en {ciudadesTexto}</span>
+        </p>
       </div>
     </nav>
   </div>
@@ -287,10 +341,24 @@ const avisos = [
       burger.setAttribute('aria-expanded', String(abrir));
       burger.setAttribute('aria-label', abrir ? 'Cerrar menú' : 'Abrir menú');
       document.documentElement.style.overflow = abrir ? 'hidden' : '';
+      /* Oculta los botones flotantes de WhatsApp y correo: taparían los del menú. */
+      document.documentElement.classList.toggle('menu-abierto', abrir);
       if (abrir) { full.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => full.classList.add('is-open'))); }
       else { full.classList.remove('is-open'); window.setTimeout(() => (full.hidden = true), 550); }
     };
     burger.addEventListener('click', () => alternarFull(full.hidden));
+    /* Acordeones del menú de celular (Catálogo y Sucursales): uno abierto a la vez. */
+    const acordeones = [...full.querySelectorAll<HTMLButtonElement>('[data-ne-acc]')];
+    acordeones.forEach((b) => b.addEventListener('click', () => {
+      const abrir = b.getAttribute('aria-expanded') !== 'true';
+      acordeones.forEach((x) => {
+        const on = x === b && abrir;
+        x.setAttribute('aria-expanded', String(on));
+        const panel = document.getElementById(x.getAttribute('aria-controls')!)!;
+        panel.hidden = !on;
+        if (on) { panel.classList.remove('is-entra'); void panel.offsetWidth; panel.classList.add('is-entra'); }
+      });
+    }));
     /* En escritorio no hay botón de menú: si se agranda la ventana con el menú abierto, se cierra. */
     window.matchMedia('(min-width: 64rem)').addEventListener('change', (m) => m.matches && !full.hidden && alternarFull(false));
 
@@ -407,13 +475,37 @@ const avisos = [
 
   /* Pantalla completa */
   .ne-full {
-    position: fixed; inset: 0; top: 0; z-index: -1; overflow-y: auto; padding-top: calc(var(--ne-alto, 4.5rem) + 2.5rem); background: var(--color-green-950);
+    position: fixed; inset: 0; top: 0; z-index: -1; overflow-y: auto; padding-top: calc(var(--ne-alto, 4.5rem) + 2rem); background: var(--color-neutral-950);
     clip-path: circle(0 at var(--cx, 100%) var(--cy, 0)); transition: clip-path 550ms cubic-bezier(0.7, 0, 0.2, 1);
   }
   .ne-full.is-open { clip-path: circle(150% at var(--cx, 100%) var(--cy, 0)); }
   .ne-full-item { opacity: 0; transform: translateY(24px); }
   .ne-full.is-open .ne-full-item { opacity: 1; transform: none; transition: opacity 400ms, transform 600ms var(--ease); transition-delay: calc(200ms + var(--i) * 60ms); }
-  .ne-full a:hover span:last-child { color: var(--color-accent-primary); }
+  /* Filas principales: como los enlaces de la barra, más grandes. */
+  .ne-m-fila {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1.1rem 0; border-bottom: 1px solid rgb(255 255 255 / 10%); cursor: pointer; text-align: left;
+    font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1;
+    transition: color 250ms;
+  }
+  .ne-m-fila:hover, .ne-m-fila[aria-expanded="true"] { color: var(--color-accent-primary); }
+  .ne-m-fila:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--color-accent-primary); }
+  .ne-m-fila .ne-plus { width: 14px; height: 14px; }
+  .ne-m-fila .ne-plus::before, .ne-m-fila .ne-plus::after { inset: 6px 0; }
+  .ne-m-panel { border-bottom: 1px solid rgb(255 255 255 / 10%); padding-top: 0.5rem; }
+  .ne-m-panel.is-entra > * { animation: ne-entra 400ms var(--ease) both; }
+  /* Familias: como las pestañas del catálogo de escritorio; al tocar entra el bloque amarillo. */
+  .ne-m-familia {
+    position: relative; isolation: isolate; display: flex; gap: 0.9rem; padding: 0.75rem 1rem;
+    font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-transform: uppercase;
+    color: var(--color-text-inverse-muted); transition: color 300ms, padding 300ms var(--ease);
+  }
+  .ne-m-familia::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-accent-primary);
+    transform: scaleX(0); transform-origin: left; transition: transform 400ms var(--ease);
+  }
+  .ne-m-familia:hover, .ne-m-familia:focus-visible, .ne-m-familia:active { color: var(--color-neutral-1000); padding-left: 1.4rem; outline: none; }
+  .ne-m-familia:hover::before, .ne-m-familia:focus-visible::before, .ne-m-familia:active::before { transform: scaleX(1); }
 
   @media (prefers-reduced-motion: reduce) {
     .ne *, .ne *::before, .ne *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; animation: none !important; }

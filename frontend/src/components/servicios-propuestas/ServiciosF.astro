@@ -36,7 +36,7 @@ import { servicios, infoUrl, cotaServicios, encabezado } from './servicios-data'
           <span aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-black/20"></span>
           <div class="svf-contenido relative flex h-full flex-col justify-center gap-4 p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-10 lg:py-0">
             <h3 class="font-display text-[clamp(1.75rem,3vw,2.75rem)] leading-none font-extrabold uppercase">{s.titulo}</h3>
-            <div class="svf-detalle flex min-w-0 flex-col gap-4 lg:max-w-md lg:items-start">
+            <div class="svf-detalle flex min-w-0 flex-col gap-4 sm:items-start lg:max-w-md">
               <p class="type-body-s text-text-inverse-muted">{s.descripcion}</p>
               <Button href={infoUrl(s)} target="_blank" variant="secondary" size="sm" icon="whatsapp" iconPosition="right" label="Solicitar información" />
             </div>

@@ -10,7 +10,10 @@
  *
  * Todo con CSS 3D (perspective + translate3d); el JS solo pausa fuera de
  * pantalla, con la pestaña oculta y con el cursor encima. Con "reducir
- * movimiento": tres tarjetas quietas en abanico a la izquierda del celular.
+ * movimiento": tres tarjetas quietas en abanico a la izquierda del celular
+ * (en celular, una sola debajo del teléfono).
+ * En celular el teléfono va arriba al centro y sale una tarjeta a la vez: baja
+ * al frente, se queda quieta debajo para leerla y se va hacia la izquierda.
  *
  * ⚠ Las reseñas de src/data/resenas.ts hoy son de ejemplo: se muestra el
  * aviso y no debe publicarse hasta cambiarlas por las reales.
@@ -30,6 +33,9 @@ const sucursalFicha = sucursales.find((s) => s.id === fichaGoogle.sucursal)?.nom
 /* Segundos entre una tarjeta y la siguiente. */
 const PASO = 2.6;
 const ciclo = (PASO * resenas5.length).toFixed(1);
+/* En celular va una a la vez y se queda quieta para leerla: más tiempo entre tarjetas. */
+const PASO_MOVIL = 4.5;
+const cicloMovil = (PASO_MOVIL * resenas5.length).toFixed(1);
 ---
 
 <section id="resenas" data-rsg class="rsg relative scroll-mt-24 overflow-hidden bg-neutral-0 py-20 text-text-primary lg:py-24">
@@ -40,13 +46,13 @@ const ciclo = (PASO * resenas5.length).toFixed(1);
         <h2 class="mt-5 max-w-[16ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">
           Lo que dicen quienes ya compraron
         </h2>
-        <AvisoEjemplo class="mt-5" />
+        
       </div>
-      <Button href={fichaGoogle.url} target="_blank" variant="primary" size="lg" icon="star" iconPosition="left" label="Ver reseñas en Google" />
+      <Button href={fichaGoogle.url} target="_blank" variant="primary" size="lg" icon="star" iconPosition="left" label="Ver reseñas en Google" class="sm:justify-self-start lg:justify-self-auto" />
     </div>
 
     <!-- Escena 3D -->
-    <div class="rsg-escena" style={`--ciclo:${ciclo}s; --n:${resenas5.length}`}>
+    <div class="rsg-escena" style={`--ciclo:${ciclo}s; --ciclo-movil:${cicloMovil}s; --n:${resenas5.length}`}>
       <!-- Celular en 3/4 (ilustración) -->
       <div class="rsg-cel" aria-hidden="true">
         <div class="rsg-pantalla">
@@ -180,19 +186,27 @@ const ciclo = (PASO * resenas5.length).toFixed(1);
   }
   .rsg.is-pausa .rsg-tarjeta-wrap, .rsg.is-pausa .rsg-brillo { animation-play-state: paused; }
 
-  /* Celular y tablet: escena más chica, el teléfono a la derecha y recorridos más cortos. */
+  /* Celular y tablet: el celular arriba al centro y una tarjeta a la vez. Sale de la
+     pantalla, baja al frente y se queda quieta debajo del teléfono (completa, para
+     leerla) y luego se va hacia la izquierda girando, mientras sale la siguiente. */
   @media (max-width: 63.99rem) {
-    .rsg-escena { height: 30rem; perspective-origin: 68% 45%; }
-    .rsg-cel { --ancho: 12rem; left: 68%; }
-    .rsg-tarjeta-wrap { --w: min(16rem, 70vw); left: 68%; animation-name: rsg-vuela-movil; }
+    /* --ciclo viene en el style del escenario: se redefine en los hijos. */
+    .rsg-vuelo, .rsg-cel { --ciclo: var(--ciclo-movil); }
+    .rsg-escena { height: 33rem; margin-top: 2rem; perspective: 1100px; perspective-origin: 50% 35%; }
+    .rsg-cel { --ancho: 11rem; left: 50%; top: 11.5rem; transform: rotateY(-22deg) rotateX(6deg) rotateZ(1deg); }
+    .rsg-tarjeta-wrap {
+      --w: min(21rem, calc(100vw - 2.5rem));
+      left: 50%; top: auto; bottom: 0.5rem; margin: 0 0 0 calc(var(--w) / -2);
+      animation-name: rsg-vuela-movil;
+    }
+    .rsg-txt { -webkit-line-clamp: 4; }
     @keyframes rsg-vuela-movil {
-      0% { opacity: 0; transform: translate3d(0, 1rem, -20px) rotateY(-32deg) scale(0.35); }
+      0% { opacity: 0; transform: translate3d(1.5rem, -13rem, -60px) rotateY(-22deg) rotateX(6deg) scale(0.3); }
       3% { opacity: 1; }
-      12% { transform: translate3d(-6rem, -1rem, 160px) rotateY(-14deg) scale(0.9); }
-      24% { transform: translate3d(-12rem, -2rem, 200px) rotateY(0deg) scale(1); opacity: 1; }
-      36% { transform: translate3d(-20rem, 0rem, 0px) rotateY(22deg) scale(0.92); opacity: 0.6; }
-      45% { transform: translate3d(-26rem, 2rem, -200px) rotateY(34deg) scale(0.85); opacity: 0; }
-      100% { opacity: 0; transform: translate3d(-26rem, 2rem, -200px) rotateY(34deg) scale(0.85); }
+      7% { transform: translate3d(0.5rem, -4rem, 140px) rotateY(-8deg) scale(0.9); }
+      9.5%, 14% { transform: translate3d(0, 0, 0) rotateY(0deg) scale(1); opacity: 1; }
+      18% { transform: translate3d(-24rem, -1rem, -120px) rotateY(32deg) scale(0.85); opacity: 0; }
+      100% { opacity: 0; transform: translate3d(-24rem, -1rem, -120px) rotateY(32deg) scale(0.85); }
     }
   }
 
@@ -203,5 +217,9 @@ const ciclo = (PASO * resenas5.length).toFixed(1);
     .rsg-tarjeta-wrap:nth-child(1) { transform: translate3d(-12rem, -5rem, 120px) rotateY(-10deg); }
     .rsg-tarjeta-wrap:nth-child(2) { transform: translate3d(-24rem, 1rem, 60px) rotateY(6deg); }
     .rsg-tarjeta-wrap:nth-child(3) { transform: translate3d(-12rem, 8rem, 140px) rotateY(-6deg); }
+  }
+  @media (prefers-reduced-motion: reduce) and (max-width: 63.99rem) {
+    .rsg-tarjeta-wrap:nth-child(n + 2) { opacity: 0; }
+    .rsg-tarjeta-wrap:nth-child(1) { transform: none; }
   }
 </style>

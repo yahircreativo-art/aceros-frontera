@@ -60,6 +60,7 @@ export function articulosDeProductos(productos: Producto[]): ArticuloCatalogo[] 
       return {
         id: `s-${sku || p.ID || nombre}`,
         tipo: categoria,
+        categoria,
         nombre: nombreLegible(nombre),
         medida: sku ? `SKU ${sku}` : categoria,
         props: propiedades(nombre, categoria),

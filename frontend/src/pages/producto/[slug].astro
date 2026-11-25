@@ -14,7 +14,7 @@ import { rutaCategoria } from '../../lib/categorias';
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
 import { normalizar } from '../../lib/format';
 import { rutaProducto, sinSkuFinal, slugProducto } from '../../lib/rutas-producto';
-import { ciudadesSeo, nombreLegible, recortarTexto, siteSeo, whatsappUrl } from '../../lib/seo';
+import { ciudadesSeo, conCategoria, nombreLegible, recortarTexto, siteSeo, whatsappUrl } from '../../lib/seo';
 import type { Producto } from '../../lib/types';
 
 export async function getStaticPaths() {
@@ -50,7 +50,7 @@ const relacionados = productos
   .sort((a, b) => Number(Boolean(b.Imagen)) - Number(Boolean(a.Imagen)))
   .slice(0, 4);
 
-const mensaje = `Hola, quiero cotizar el producto: ${nombre}${sku ? ` (SKU: ${sku})` : ''}.`;
+const mensaje = conCategoria(`Hola, quiero cotizar el producto: ${nombre}${sku ? ` (SKU: ${sku})` : ''}.`, categoria);
 /* SEO: título de 60 caracteres o menos y descripción de 140–155 con las ciudades con sucursal. */
 const legible = nombreLegible(nombre);
 const sufijo = ' | Aceros Frontera';

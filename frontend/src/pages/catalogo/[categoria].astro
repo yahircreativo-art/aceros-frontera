@@ -15,7 +15,7 @@ import { iconoCategoria, rutasCategorias } from "../../lib/categorias";
 import TarjetaCategoria from "../../components/catalog/TarjetaCategoria.astro";
 import { articulosDeProductos } from "../../lib/catalogo-productos";
 import { rutaInterna } from "../../lib/asset-url";
-import { ciudadesSeo, recortarTexto, siteSeo, whatsappUrl } from "../../lib/seo";
+import { ciudadesSeo, conCategoria, recortarTexto, siteSeo, whatsappUrl } from "../../lib/seo";
 
 export async function getStaticPaths() {
   const productos = await obtenerProductos();
@@ -87,7 +87,7 @@ const extraLd = [
             envíanos tu lista por WhatsApp. Recoge en cualquiera de nuestras sucursales.
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
-            <Button href={whatsappUrl(`Hola, quiero cotizar ${nombreMinus}.`)} target="_blank" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Cotizar por WhatsApp" />
+            <Button href={whatsappUrl(conCategoria(`Hola, quiero cotizar ${nombreMinus}.`, categoria))} target="_blank" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Cotizar por WhatsApp" />
             <Button href="/sucursales/" variant="outline" size="lg" label="Ver sucursales" />
           </div>
         </div>

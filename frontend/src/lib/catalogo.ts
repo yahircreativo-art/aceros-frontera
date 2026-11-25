@@ -9,6 +9,8 @@ export interface ArticuloCatalogo {
   id: string;
   /** Agrupador principal del filtro (tipo de pieza o categoría). */
   tipo: string;
+  /** Categoría para el mensaje de WhatsApp (respond.io); si falta, la del catálogo. */
+  categoria?: string;
   nombre: string;
   /** Segunda línea: medida de la pieza o SKU del producto. */
   medida: string;

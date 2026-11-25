@@ -11,6 +11,7 @@ import Icon from '../ui/Icon';
 import { buttonClasses } from '../ui/button-styles';
 import type { FormaDibujo } from '../../data/medidas-acero';
 import type { ArticuloCatalogo } from '../../lib/catalogo';
+import { conCategoria } from '../../lib/seo';
 
 interface Props {
   articulos: ArticuloCatalogo[];
@@ -26,6 +27,8 @@ interface Props {
   unidadConteo?: string;
   /** Tablas de origen por tipo (solo acero). */
   fuentes?: Record<string, string>;
+  /** Categoría de los artículos que no traen la suya (familia de acero), para el mensaje de WhatsApp. */
+  categoria?: string;
 }
 
 type Orden = 'natural' | 'az' | 'za' | 'peso-asc' | 'peso-desc';
@@ -176,6 +179,7 @@ export default function CatalogoFiltros({
   plurales = {},
   unidadConteo = 'productos',
   fuentes,
+  categoria,
 }: Props) {
   const tipos = useMemo(() => [...new Set(articulos.map((p) => p.tipo))], [articulos]);
   const conPeso = useMemo(() => articulos.some((p) => p.kgm != null), [articulos]);
@@ -277,16 +281,21 @@ export default function CatalogoFiltros({
     const peso = pesoPieza(p);
     return `${n} ${unidad(p, n)} de ${describir(p)}${peso !== null ? `, aprox. ${kg(peso * n)} kg` : ''}`;
   };
+  /* La línea "Categoría: …" la lee respond.io. La cantidad solo va si el cliente la eligió. */
+  const categoriaDe = (p: ArticuloCatalogo) => p.categoria ?? categoria;
   const mensajePieza = (p: ArticuloCatalogo) =>
-    enLista(p.id) ? `Hola, quiero cotizar: ${renglon(p, cantidad(p.id))}.` : `Hola, quiero cotizar: ${describir(p)}. Cantidad: `;
+    conCategoria(`Hola, quiero cotizar: ${enLista(p.id) ? renglon(p, cantidad(p.id)) : describir(p)}.`, categoriaDe(p));
   const mensajeLista = () =>
-    [
-      'Hola, quiero cotizar estos productos:',
-      ...enMiLista.map((p) => `- ${renglon(p, cantidad(p.id))}`),
-      pesoTotal !== null ? `Peso aproximado total: ${kg(pesoTotal)} kg` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    conCategoria(
+      [
+        'Hola, quiero cotizar estos productos:',
+        ...enMiLista.map((p) => `- ${renglon(p, cantidad(p.id))}`),
+        pesoTotal !== null ? `Peso aproximado total: ${kg(pesoTotal)} kg` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      ...enMiLista.map(categoriaDe),
+    );
 
   const irAPagina = (n: number) => {
     setPagina(n);

@@ -21,7 +21,7 @@ import { familias, categoriaDeFamilia, slugFamilia } from '../../data/familias';
 import { sucursalesPorCiudad, telHref } from '../../data/sucursales';
 import { obtenerCategorias, obtenerProductos } from '../../lib/productos';
 import { rutaInterna } from '../../lib/asset-url';
-import { ciudadesSeo, recortarTexto, siteSeo, whatsappUrl } from '../../lib/seo';
+import { ciudadesSeo, conCategoria, recortarTexto, siteSeo, whatsappUrl } from '../../lib/seo';
 
 export async function getStaticPaths() {
   const categorias = await obtenerCategorias();
@@ -61,7 +61,7 @@ const extraLd = [
   },
 ];
 
-const cotizar = whatsappUrl(`Hola, quiero cotizar ${familia.titulo.toLocaleLowerCase('es-MX')}.`);
+const cotizar = whatsappUrl(conCategoria(`Hola, quiero cotizar ${familia.titulo.toLocaleLowerCase('es-MX')}.`, familia.titulo));
 ---
 
 <Base page="familia" title={title} description={description} canonicalPath={ruta} extraLd={extraLd}>
@@ -101,7 +101,7 @@ const cotizar = whatsappUrl(`Hola, quiero cotizar ${familia.titulo.toLocaleLower
           <h2 id="fam-catalogo" class="font-display text-4xl font-extrabold uppercase text-text-primary">Catálogo de medidas</h2>
           <Cota texto={`${piezas.length} medidas con peso teórico`} class="mt-3 text-text-secondary" />
           <div class="mt-8">
-            <CatalogoFiltros client:visible articulos={piezas} titulo={familia.titulo} whatsapp={siteSeo.whatsapp} fuentes={fuentesMedidas} unidadConteo="medidas" plurales={{ 'Ángulo': 'Ángulos', Cuadrado: 'Cuadrados', Viga: 'Vigas', 'Polín': 'Polín monten' }} />
+            <CatalogoFiltros client:visible articulos={piezas} titulo={familia.titulo} categoria={familia.titulo} whatsapp={siteSeo.whatsapp} fuentes={fuentesMedidas} unidadConteo="medidas" plurales={{ 'Ángulo': 'Ángulos', Cuadrado: 'Cuadrados', Viga: 'Vigas', 'Polín': 'Polín monten' }} />
           </div>
         </div>
       </section>
@@ -113,7 +113,7 @@ const cotizar = whatsappUrl(`Hola, quiero cotizar ${familia.titulo.toLocaleLower
         {familia.items.map((item) => (
           <li>
             <a
-              href={whatsappUrl(`Hola, quiero cotizar ${enFrase(item)} (${familia.titulo.toLocaleLowerCase('es-MX')}).`)}
+              href={whatsappUrl(conCategoria(`Hola, quiero cotizar ${enFrase(item)} (${familia.titulo.toLocaleLowerCase('es-MX')}).`, familia.titulo))}
               target="_blank"
               rel="noopener noreferrer"
               class="fam-item chamfer group flex items-center justify-between gap-4 bg-surface-primary p-5 [--chamfer:18px]"
