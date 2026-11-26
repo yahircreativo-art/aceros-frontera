@@ -309,3 +309,65 @@ export const piezasPlano: PiezaPlano[] = [
     ]),
   },
 ];
+
+/* ── Cortes en 2D (Planos E: "Hoja de cortes") ───────────────────────── */
+/**
+ * Sección transversal de cada pieza vista de frente (y = horizontal,
+ * z = vertical, hacia arriba) con sus cotas. Las cotas nombran la medida
+ * (patín, peralte…), no inventan valores: las medidas reales van en `spec`.
+ */
+export interface CotaCorte {
+  texto: string;
+  de: Punto;
+  a: Punto;
+  /** Separación de la línea de cota respecto a la pieza (signo = lado). */
+  sep: number;
+}
+
+export interface CorteSeccion {
+  contornos: Contorno[];
+  cotas: CotaCorte[];
+}
+
+/** Mismo orden que piezasPlano. */
+export const cortesPlano: CorteSeccion[] = [
+  {
+    contornos: [{ puntos: ipr }],
+    cotas: [
+      { texto: 'Patín', de: [-28, 72], a: [28, 72], sep: 16 },
+      { texto: 'Peralte', de: [28, 0], a: [28, 72], sep: 16 },
+    ],
+  },
+  {
+    contornos: [{ puntos: rectangulo(-28, 0, 28, 56) }, { puntos: rectangulo(-23, 5, 23, 51), hueco: true }],
+    cotas: [
+      { texto: 'Ancho', de: [-28, 56], a: [28, 56], sep: 16 },
+      { texto: 'Alto', de: [28, 0], a: [28, 56], sep: 16 },
+    ],
+  },
+  {
+    contornos: [{ puntos: angulo }],
+    cotas: [
+      { texto: 'Lado', de: [-30, 0], a: [30, 0], sep: -16 },
+      { texto: 'Lado', de: [-30, 0], a: [-30, 60], sep: -16 },
+    ],
+  },
+  {
+    contornos: [{ puntos: monten }],
+    cotas: [
+      { texto: 'Patín', de: [-24, 74], a: [24, 74], sep: 16 },
+      { texto: 'Peralte', de: [-24, 0], a: [-24, 74], sep: -16 },
+    ],
+  },
+  {
+    contornos: [{ puntos: circulo(30, 30) }, { puntos: circulo(25, 30), hueco: true }],
+    cotas: [{ texto: 'Diámetro', de: [-30, 60], a: [30, 60], sep: 16 }],
+  },
+  {
+    contornos: [{ puntos: laminaR72() }],
+    cotas: [
+      { texto: 'Ancho', de: [-68, -2], a: [68, -2], sep: -16 },
+      { texto: 'Cresta', de: [56, 0], a: [56, 15], sep: 26 },
+    ],
+  },
+];

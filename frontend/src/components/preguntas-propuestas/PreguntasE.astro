@@ -1,0 +1,143 @@
+---
+/**
+ * PREGUNTAS E · "Buscador"
+ * Un buscador grande arriba: al escribir ("horario", "placa", "domingo"…)
+ * la lista se filtra al instante, sin importar acentos. Botones de tema
+ * (Todas, Compras, Sucursales, Servicios) para acotar. Si no hay
+ * coincidencias, ofrece mandar esa misma pregunta por WhatsApp, ya escrita.
+ * Las respuestas se abren en acordeón (<details>).
+ *
+ * Sin JavaScript: el buscador y los temas no se muestran; la lista completa sí.
+ *
+ * Uso: <PreguntasE />
+ */
+import Cota from '../ui/Cota.astro';
+import { preguntas, temas, cotaPreguntas, preguntarOtra } from './preguntas-data';
+import { assetUrl } from '../../lib/asset-url';
+
+const lupa = `${assetUrl('/icons.svg')}#search`;
+---
+
+<section id="preguntas" data-pre class="pre scroll-mt-24 bg-neutral-0 py-20 text-text-primary lg:py-28">
+  <div class="container-page max-w-4xl">
+    <div class="text-center">
+      <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Preguntas frecuentes</h2>
+      <Cota texto={cotaPreguntas} class="mx-auto mt-4 text-green-800" />
+    </div>
+
+    <div class="pre-controles mt-10">
+      <label class="pre-buscar">
+        <span class="sr-only">Buscar una pregunta</span>
+        <svg viewBox="0 0 24 24" class="size-6 shrink-0 text-green-800" aria-hidden="true"><use href={lupa} /></svg>
+        <input data-pre-q type="search" placeholder="Escribe tu duda: horario, placa, entregas…" autocomplete="off" />
+      </label>
+      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por tema">
+        <button type="button" data-pre-tema="" class="pre-tema is-on" aria-pressed="true">Todas</button>
+        {temas.map((t) => <button type="button" data-pre-tema={t} class="pre-tema" aria-pressed="false">{t}</button>)}
+      </div>
+    </div>
+
+    <p data-pre-cuenta class="mt-8 type-body-s text-text-secondary" aria-live="polite"></p>
+
+    <div class="mt-3 border-t-2 border-green-800">
+      {preguntas.map((p) => (
+        <details class="pre-item" data-pre-item data-tema={p.tema} data-texto={`${p.pregunta} ${p.respuesta} ${p.tema}`}>
+          <summary class="pre-pregunta">
+            <span class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs font-semibold text-green-700">{p.tema}</span>
+              <span class="font-display text-[clamp(1.3rem,2.2vw,1.65rem)] leading-tight font-extrabold uppercase">{p.pregunta}</span>
+            </span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <div class="pb-6">
+            <p class="max-w-2xl type-body-m text-text-secondary">{p.respuesta}</p>
+            {p.enlace && (
+              <a href={p.enlace.href} target={p.enlace.externo ? '_blank' : undefined} rel={p.enlace.externo ? 'noopener noreferrer' : undefined} class="mt-4 inline-flex w-fit border-b-2 border-accent-primary pb-0.5 type-button-s text-green-900 hover:text-green-700">{p.enlace.texto}</a>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+
+    <div data-pre-vacio class="pre-vacio" hidden>
+      <p class="font-display text-3xl leading-none font-extrabold uppercase">Esa no la tenemos aquí</p>
+      <p class="mt-3 type-body-m text-text-secondary">Mándanos tu pregunta por WhatsApp, ya va escrita.</p>
+      <a data-pre-wa href={preguntarOtra()} target="_blank" rel="noopener noreferrer" class="pre-wa mt-6">Preguntar por WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { normalizar } from '../../lib/format';
+  import { whatsappUrl } from '../../lib/seo';
+
+  const sec = document.querySelector<HTMLElement>('[data-pre]');
+  if (sec) {
+    const q = sec.querySelector<HTMLInputElement>('[data-pre-q]')!;
+    const items = [...sec.querySelectorAll<HTMLDetailsElement>('[data-pre-item]')];
+    const textos = items.map((it) => normalizar(it.dataset.texto ?? ''));
+    const botones = [...sec.querySelectorAll<HTMLButtonElement>('[data-pre-tema]')];
+    const cuenta = sec.querySelector<HTMLElement>('[data-pre-cuenta]')!;
+    const vacio = sec.querySelector<HTMLElement>('[data-pre-vacio]')!;
+    const wa = sec.querySelector<HTMLAnchorElement>('[data-pre-wa]')!;
+    let tema = '';
+
+    const filtrar = () => {
+      const palabras = normalizar(q.value).split(/\s+/).filter(Boolean);
+      let visibles = 0;
+      items.forEach((it, i) => {
+        const ok = (!tema || it.dataset.tema === tema) && palabras.every((w) => textos[i].includes(w));
+        it.hidden = !ok;
+        if (ok) visibles++;
+      });
+      /* Si solo queda una, se abre sola. */
+      if (visibles === 1 && palabras.length) items.find((it) => !it.hidden)!.open = true;
+      cuenta.textContent = palabras.length || tema ? `${visibles} de ${items.length} preguntas` : '';
+      vacio.hidden = visibles > 0;
+      wa.href = whatsappUrl(q.value.trim() ? `Hola, tengo una pregunta: ${q.value.trim()}` : 'Hola, tengo una pregunta.');
+    };
+
+    q.addEventListener('input', filtrar);
+    botones.forEach((b) => b.addEventListener('click', () => {
+      tema = b.dataset.preTema ?? '';
+      botones.forEach((x) => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      filtrar();
+    }));
+  }
+</script>
+
+<style>
+  :global(html:not(.js)) .pre-controles { display: none; }
+
+  .pre-buscar {
+    display: flex; align-items: center; gap: 0.9rem; padding: 1.1rem 1.4rem;
+    background: var(--color-neutral-100); box-shadow: inset 0 -3px 0 var(--color-green-800);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    transition: box-shadow 200ms;
+  }
+  .pre-buscar:focus-within { box-shadow: inset 0 -3px 0 var(--color-accent-primary), inset 0 0 0 2px var(--color-green-800); }
+  .pre-buscar input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font-size: clamp(1.05rem, 2vw, 1.35rem); font-weight: 500; color: var(--color-text-primary); }
+  .pre-buscar input::placeholder { color: var(--color-text-muted, var(--color-neutral-500)); }
+
+  .pre-tema { padding: 0.45rem 0.9rem; font-size: 0.875rem; font-weight: 600; color: var(--color-green-900); box-shadow: inset 0 0 0 1px var(--color-neutral-300); cursor: pointer; transition: background-color 150ms, color 150ms, box-shadow 150ms; }
+  .pre-tema:hover { box-shadow: inset 0 0 0 1px var(--color-green-800); }
+  .pre-tema.is-on { background: var(--color-green-800); color: #fff; box-shadow: none; }
+  .pre-tema:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  .pre-item { border-bottom: 1px solid var(--color-neutral-200); }
+  .pre-pregunta { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.25rem; cursor: pointer; list-style: none; }
+  .pre-pregunta::-webkit-details-marker { display: none; }
+  .pre-pregunta:hover { color: var(--color-green-800); }
+  .pre-pregunta:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--color-accent-primary); }
+  .pre-pregunta i { width: 11px; height: 11px; flex-shrink: 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; rotate: 45deg; translate: 0 -3px; transition: rotate 250ms; }
+  .pre-item[open] .pre-pregunta i { rotate: 225deg; translate: 0 3px; }
+
+  .pre-vacio { margin-top: 2rem; padding: 2rem; background: var(--color-neutral-100); text-align: center; }
+  .pre-vacio[hidden] { display: none; }
+  .pre-wa { display: inline-flex; padding: 0.85rem 1.4rem; background: var(--color-accent-primary); color: var(--color-neutral-1000); font-weight: 700; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+  .pre-wa:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-green-800); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pre-buscar, .pre-tema, .pre-pregunta i { transition: none; }
+  }
+</style>

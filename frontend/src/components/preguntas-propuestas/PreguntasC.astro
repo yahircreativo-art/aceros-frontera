@@ -1,0 +1,86 @@
+---
+/**
+ * PREGUNTAS C · "Por tema"
+ * Tres columnas (Compras, Sucursales, Servicios), cada una una placa con
+ * esquina cortada y su número de preguntas. Dentro, las preguntas en
+ * acordeón; al abrir una, su placa se marca con la franja amarilla.
+ * Al entrar en pantalla las columnas suben escalonadas.
+ * Hecho con <details>: funciona sin JavaScript.
+ *
+ * Uso: <PreguntasC />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { preguntas, temas, cotaPreguntas, preguntarOtra } from './preguntas-data';
+
+const grupos = temas.map((tema) => ({ tema, lista: preguntas.filter((p) => p.tema === tema) }));
+---
+
+<section id="preguntas" data-prc class="prc scroll-mt-24 bg-neutral-950 py-20 text-text-inverse lg:py-28">
+  <div class="container-page">
+    <div class="max-w-2xl">
+      <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Preguntas frecuentes</h2>
+      <Cota texto={cotaPreguntas} class="mt-4 text-text-accent" />
+    </div>
+
+    <div class="prc-columnas mt-12">
+      {grupos.map((g, c) => (
+        <div class="prc-placa reveal" style={`--reveal-delay:${c * 120}ms`}>
+          <div class="flex items-baseline justify-between gap-4 border-b border-white/15 pb-4">
+            <h3 class="font-display text-3xl leading-none font-extrabold uppercase">{g.tema}</h3>
+            <span class="type-body-s text-text-inverse-muted">{g.lista.length} preguntas</span>
+          </div>
+          {g.lista.map((p) => (
+            <details class="prc-item" name={`preguntas-c-${c}`}>
+              <summary class="prc-pregunta">
+                <span>{p.pregunta}</span>
+                <i aria-hidden="true"></i>
+              </summary>
+              <div class="pb-5">
+                <p class="type-body-s text-text-inverse-muted">{p.respuesta}</p>
+                {p.enlace && (
+                  <a href={p.enlace.href} target={p.enlace.externo ? '_blank' : undefined} rel={p.enlace.externo ? 'noopener noreferrer' : undefined} class="mt-3 inline-flex w-fit border-b-2 border-accent-primary pb-0.5 type-button-s text-text-inverse hover:text-text-accent">{p.enlace.texto}</a>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center justify-between gap-6 border-t border-white/15 pt-8">
+      <p class="type-body-m text-text-inverse-muted">¿Tu pregunta no está aquí? Escríbenos y te respondemos por WhatsApp.</p>
+      <Button href={preguntarOtra()} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Hacer otra pregunta" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .prc-columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (min-width: 64rem) { .prc-columnas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .prc-placa {
+    --chamfer: 22px;
+    padding: 1.75rem; background: var(--color-neutral-900);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
+    box-shadow: inset 0 4px 0 transparent;
+    /* Conserva la aparición de .reveal (Base.astro) y suma la franja al abrir. */
+    transition: opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms), transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms), box-shadow 250ms;
+  }
+  .prc-placa:has(.prc-item[open]) { box-shadow: inset 0 4px 0 var(--color-accent-primary); }
+
+  .prc-item { border-bottom: 1px solid rgb(255 255 255 / 10%); }
+  .prc-item:last-child { border-bottom: 0; }
+  .prc-pregunta { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; cursor: pointer; list-style: none; font-weight: 600; line-height: 1.3; color: rgb(255 255 255 / 85%); transition: color 150ms; }
+  .prc-pregunta::-webkit-details-marker { display: none; }
+  .prc-pregunta:hover, .prc-item[open] .prc-pregunta { color: var(--color-accent-primary); }
+  .prc-pregunta:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--color-accent-primary); }
+  .prc-pregunta i { position: relative; width: 12px; height: 12px; flex-shrink: 0; }
+  .prc-pregunta i::before, .prc-pregunta i::after { content: ""; position: absolute; left: 0; top: 50%; width: 12px; height: 2px; translate: 0 -50%; background: currentColor; transition: rotate 250ms; }
+  .prc-pregunta i::after { rotate: 90deg; }
+  .prc-item[open] .prc-pregunta i::after { rotate: 0deg; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .prc-pregunta, .prc-pregunta i::before, .prc-pregunta i::after { transition: none; }
+  }
+</style>

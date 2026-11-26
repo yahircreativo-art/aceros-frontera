@@ -1,0 +1,176 @@
+---
+/**
+ * PLANOS E · "Hoja de cortes"
+ * Una hoja de plano en papel claro con el corte (sección transversal) de
+ * cada perfil y sus cotas, como en un plano de taller, con marco y cajetín.
+ * Al entrar en pantalla las piezas y las cotas se trazan una tras otra. Al
+ * pasar el cursor (o con foco) el corte se rellena con achurado, como se
+ * marca una pieza cortada, y aparece "Cotizar por WhatsApp".
+ * Las cotas nombran la medida (patín, peralte…) sin inventar valores; las
+ * medidas reales van debajo, en la ficha.
+ *
+ * Geometría: cortesPlano en src/lib/planos.ts.
+ * Sin JavaScript o con "reducir movimiento": la hoja completa, sin trazar.
+ *
+ * Uso: <PlanosE />
+ */
+import { whatsappUrl } from '../../lib/seo';
+import { rutaInterna } from '../../lib/asset-url';
+import { piezasPlano, cortesPlano, type CotaCorte, type Punto } from '../../lib/planos';
+import Cota from '../ui/Cota.astro';
+
+const cotizar = (nombre: string) => whatsappUrl(`Hola, quiero cotizar ${nombre}.`);
+const uid = Math.random().toString(36).slice(2, 7);
+const f = (n: number) => +n.toFixed(1);
+
+/* Dibujo de cada corte: contorno (y, z) con z hacia arriba → SVG con y hacia abajo. */
+const cortes = cortesPlano.map((c, i) => {
+  const pts = c.contornos.flatMap((k) => k.puntos);
+  const extremos: Punto[] = [...pts];
+  for (const k of c.cotas) {
+    const vertical = k.de[0] === k.a[0];
+    const d = k.sep + Math.sign(k.sep) * 12;
+    extremos.push(vertical ? [k.de[0] + d, k.de[1]] : [k.de[0], k.de[1] + d]);
+  }
+  const ys = extremos.map((p) => p[0]);
+  const zs = extremos.map((p) => p[1]);
+  const m = 14;
+  const x0 = Math.min(...ys) - m, x1 = Math.max(...ys) + m;
+  const z0 = Math.min(...zs) - m, z1 = Math.max(...zs) + m;
+  const P = ([y, z]: Punto) => `${f(y)} ${f(-z)}`;
+  const forma = c.contornos.map((k) => `M${k.puntos.map(P).join('L')}Z`).join('');
+
+  const cotas = c.cotas.map((k: CotaCorte) => {
+    const vertical = k.de[0] === k.a[0];
+    const s = Math.sign(k.sep);
+    if (vertical) {
+      const x = k.de[0] + k.sep;
+      const [za, zb] = [k.de[1], k.a[1]];
+      const linea = `M${f(k.de[0] + s * 3)} ${f(-za)}H${f(x + s * 5)}M${f(k.a[0] + s * 3)} ${f(-zb)}H${f(x + s * 5)}M${f(x)} ${f(-za)}V${f(-zb)}`;
+      const remates = [za, zb].map((z) => `M${f(x - 3)} ${f(-z + 3)}L${f(x + 3)} ${f(-z - 3)}`).join('');
+      return { d: linea + remates, texto: k.texto, tx: f(x + s * 7), ty: f(-(za + zb) / 2), girar: true, ancla: s > 0 ? 'start' : 'end' };
+    }
+    const z = k.de[1] + k.sep;
+    const [ya, yb] = [k.de[0], k.a[0]];
+    const linea = `M${f(ya)} ${f(-(k.de[1] + s * 3))}V${f(-(z + s * 5))}M${f(yb)} ${f(-(k.a[1] + s * 3))}V${f(-(z + s * 5))}M${f(ya)} ${f(-z)}H${f(yb)}`;
+    const remates = [ya, yb].map((y) => `M${f(y - 3)} ${f(-z + 3)}L${f(y + 3)} ${f(-z - 3)}`).join('');
+    return { d: linea + remates, texto: k.texto, tx: f((ya + yb) / 2), ty: f(-(z + s * 6)), girar: false, ancla: 'middle', abajo: s < 0 };
+  });
+
+  return { viewBox: `${f(x0)} ${f(-z1)} ${f(x1 - x0)} ${f(z1 - z0)}`, forma, cotas, pieza: piezasPlano[i] };
+});
+---
+
+<section id="planos" data-ple class="ple relative scroll-mt-24 bg-neutral-100 py-20 text-green-900 lg:py-28">
+  <div class="container-page">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">El perfil exacto para tu obra</h2>
+        <Cota texto={`${piezasPlano.length} perfiles, de la viga IPR a la lámina R-72`} class="mt-4 text-green-800" />
+      </div>
+      <p class="max-w-sm type-body-m text-text-secondary">Perfiles estructurales, tubería y lámina con las medidas que tu proyecto necesita, del plano a tu obra.</p>
+    </div>
+
+    <!-- Hoja de plano: marco doble, cortes y cajetín -->
+    <div class="ple-hoja mt-12">
+      <svg width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+          <pattern id={`ple-achurado-${uid}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="3" y1="0" x2="3" y2="6" stroke="currentColor" stroke-width="1.2" />
+          </pattern>
+        </defs>
+      </svg>
+
+      <ul class="ple-cortes" role="list">
+        {cortes.map((c, i) => (
+          <li style={`--i:${i}`}>
+            <a href={cotizar(c.pieza.nombre)} target="_blank" rel="noopener noreferrer" class="ple-celda">
+              <svg viewBox={c.viewBox} class="ple-dibujo" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label={`Corte de ${c.pieza.nombre}`}>
+                <path d={c.forma} class="ple-relleno" fill={`url(#ple-achurado-${uid})`} fill-rule="evenodd" />
+                <path d={c.forma} class="ple-forma" pathLength="1" />
+                {c.cotas.map((k) => (
+                  <g class="ple-cota">
+                    <path d={k.d} />
+                    <text x={k.tx} y={k.ty} text-anchor={k.ancla} dominant-baseline={k.girar ? 'middle' : k.abajo ? 'hanging' : 'auto'} transform={k.girar ? `rotate(-90 ${k.tx} ${k.ty})` : undefined} style={k.girar ? 'text-anchor: middle' : undefined}>{k.texto}</text>
+                  </g>
+                ))}
+              </svg>
+              <span class="ple-ficha">
+                <span class="font-display text-2xl leading-none font-extrabold uppercase">{c.pieza.nombre}</span>
+                <span class="mt-1 type-body-s text-text-secondary">{c.pieza.spec.replace(/ · /g, ', ')}</span>
+                <span class="ple-cotizar type-button-s">Cotizar por WhatsApp</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <!-- Cajetín -->
+      <div class="ple-cajetin">
+        <span class="ple-celda-c ple-c-grande"><small>Plano</small><b>Perfiles comerciales</b></span>
+        <span class="ple-celda-c"><small>Piezas</small><b>{piezasPlano.length}</b></span>
+        <span class="ple-celda-c"><small>Medidas</small><b>A la medida de tu obra</b></span>
+        <a href={rutaInterna('/catalogo')} class="ple-celda-c ple-c-enlace"><small>Ver más</small><b>Catálogo completo</b></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { alAparecer } from '../../lib/scroll-progreso';
+  const sec = document.querySelector<HTMLElement>('[data-ple]');
+  if (sec) alAparecer(sec.querySelectorAll('.ple-cortes > li'), 0.35);
+</script>
+
+<style>
+  .ple-hoja {
+    position: relative; padding: 0.6rem;
+    background:
+      linear-gradient(to right, color-mix(in oklab, var(--color-green-800) 7%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(to bottom, color-mix(in oklab, var(--color-green-800) 7%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+      #fff;
+    box-shadow: inset 0 0 0 1px var(--color-green-800), inset 0 0 0 0.6rem #fff, inset 0 0 0 calc(0.6rem + 2px) var(--color-green-800);
+  }
+  .ple-cortes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.6rem; }
+  @media (min-width: 64rem) { .ple-cortes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ple-cortes > li { min-width: 0; border-right: 1px solid color-mix(in oklab, var(--color-green-800) 25%, transparent); border-bottom: 1px solid color-mix(in oklab, var(--color-green-800) 25%, transparent); }
+
+  .ple-celda { display: flex; height: 100%; flex-direction: column; gap: 1rem; padding: 1.25rem; color: var(--color-green-900); transition: background-color 200ms; }
+  .ple-celda:hover { background: color-mix(in oklab, var(--color-accent-primary) 12%, transparent); }
+  .ple-celda:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-green-800); }
+  .ple-dibujo { width: 100%; height: clamp(7rem, 18vw, 11rem); overflow: visible; }
+  /* Sin vector-effect: con non-scaling-stroke el guion de pathLength se calcula mal y el trazo no se cierra. */
+  .ple-forma { stroke: currentColor; stroke-width: 1.3; }
+  .ple-relleno { color: var(--color-green-800); stroke: none; opacity: 0; transition: opacity 250ms; }
+  .ple-celda:hover .ple-relleno, .ple-celda:focus-visible .ple-relleno { opacity: 0.55; }
+  .ple-cota { color: var(--color-green-700); }
+  .ple-cota path { stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .ple-cota text { fill: currentColor; font: 600 7px var(--font-sans); }
+  .ple-ficha { display: flex; flex-direction: column; }
+  .ple-cotizar { margin-top: 0.75rem; width: fit-content; border-bottom: 2px solid var(--color-accent-primary); padding-bottom: 0.15rem; opacity: 0; translate: 0 4px; transition: opacity 200ms, translate 200ms; }
+  .ple-celda:hover .ple-cotizar, .ple-celda:focus-visible .ple-cotizar { opacity: 1; translate: 0 0; }
+  @media (hover: none) { .ple-cotizar { opacity: 1; translate: none; } }
+
+  /* Trazo al aparecer: primero la pieza, luego sus cotas. */
+  :global(html.js) .ple-forma { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  :global(html.js) .ple-cota { opacity: 0; }
+  :global(html.js) .ple-cortes > li:global(.is-visible) .ple-forma { stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(0.65, 0, 0.35, 1) calc(var(--i) * 90ms); }
+  :global(html.js) .ple-cortes > li:global(.is-visible) .ple-cota { opacity: 1; transition: opacity 500ms ease calc(var(--i) * 90ms + 900ms); }
+
+  /* Cajetín del plano */
+  .ple-cajetin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0.6rem 0.6rem; border-top: 2px solid var(--color-green-800); }
+  @media (min-width: 64rem) { .ple-cajetin { grid-template-columns: 2fr 1fr 1.5fr 1.5fr; } }
+  .ple-celda-c { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.7rem 1rem; border-right: 1px solid color-mix(in oklab, var(--color-green-800) 35%, transparent); color: var(--color-green-900); }
+  .ple-celda-c small { font-size: 0.6875rem; color: var(--color-text-secondary); }
+  .ple-celda-c b { font-weight: 700; font-size: 0.9375rem; }
+  .ple-c-enlace { background: var(--color-green-800); color: #fff; transition: background-color 200ms; }
+  .ple-c-enlace small { color: rgb(255 255 255 / 75%); }
+  .ple-c-enlace:hover { background: var(--color-green-900); }
+  .ple-c-enlace:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .ple-forma { stroke-dashoffset: 0; transition: none !important; }
+    :global(html.js) .ple-cota { opacity: 1; transition: none !important; }
+    .ple-relleno, .ple-cotizar, .ple-celda { transition: none; }
+  }
+</style>

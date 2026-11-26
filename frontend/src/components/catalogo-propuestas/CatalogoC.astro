@@ -3,13 +3,12 @@
  * CATÁLOGO C · "Recorrido horizontal"
  * En escritorio la sección se queda fija y, al bajar con el scroll, las
  * tarjetas de familia viajan de derecha a izquierda. La tarjeta más cercana
- * al centro crece, se ilumina y gira su pictograma; las demás se encogen.
+ * al centro crece y se ilumina; las demás se encogen.
  * Contador "03 / 07" y barra de avance. En celular y tablet: carrusel que se
  * desliza con el dedo, con imán (scroll-snap); se asoma la tarjeta siguiente y
- * la del centro crece, se ilumina y gira su pictograma, igual que en escritorio.
+ * la del centro crece y se ilumina, igual que en escritorio.
  */
 import type { Producto } from '../../lib/types';
-import Pictogram from '../ui/Pictogram.astro';
 import { prepararFamilias, catalogoUrl, cotizarLista } from './catalogo-data';
 import { assetUrl } from '../../lib/asset-url';
 
@@ -35,19 +34,29 @@ const check = `${assetUrl('/icons.svg')}#check`;
     <div data-cac-ventana class="cac-ventana mt-10 lg:mt-14">
       <ul data-cac-pista class="cac-pista flex gap-5">
         {familias.map((f, i) => (
-          <li data-cac-card class:list={['cac-card', tonos[i % tonos.length]]}>
-            <a href={f.href} class="flex h-full flex-col p-6 sm:p-8">
-              <span class="flex items-start justify-between">
-                <span class="cac-ico"><Pictogram name={f.icono} class="size-10" /></span>
-                <span class="font-display text-7xl leading-none font-extrabold opacity-20">{f.numero}</span>
+          <li data-cac-card class:list={['cac-card', tonos[i % tonos.length], f.foto && 'cac-con-foto']}>
+            {f.foto && (
+              <>
+                <img src={f.foto} alt="" loading="lazy" decoding="async" width="800" height="800" class="cac-foto" />
+              </>
+            )}
+            <a href={f.href} class="relative flex h-full flex-col p-6 sm:p-8">
+              <span class="flex items-start justify-end">
+                <span class="cac-num font-display text-7xl leading-none font-extrabold opacity-20">{f.numero}</span>
               </span>
-              <span class="mt-auto block font-display text-[2.6rem] leading-[0.92] font-extrabold uppercase">{f.titulo}</span>
-              <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 type-body-s">
-                {f.items.map((it) => (
-                  <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="size-3.5 shrink-0 opacity-70" aria-hidden="true"><use href={check} /></svg>{it}</li>
-                ))}
-              </ul>
-              <span class="cac-ver mt-6 type-button-s">Ver productos →</span>
+              <span class="cac-texto mt-auto block">
+              <span class="block font-display text-[2.6rem] leading-[0.92] font-extrabold uppercase">{f.titulo}</span>
+              <span class="cac-detalle">
+                <span class="block min-h-0 overflow-hidden">
+                  <ul class="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 type-body-s">
+                    {f.items.map((it) => (
+                      <li class="flex items-center gap-1.5"><svg viewBox="0 0 24 24" class="size-3.5 shrink-0 opacity-70" aria-hidden="true"><use href={check} /></svg>{it}</li>
+                    ))}
+                  </ul>
+                  <span class="cac-ver mt-6 type-button-s">Ver productos →</span>
+                </span>
+              </span>
+              </span>
             </a>
           </li>
         ))}
@@ -71,6 +80,20 @@ const check = `${assetUrl('/icons.svg')}#check`;
     const ventana = sec.querySelector<HTMLElement>('[data-cac-ventana]')!;
     const pista = sec.querySelector<HTMLElement>('[data-cac-pista]')!;
     const cards = [...sec.querySelectorAll<HTMLElement>('[data-cac-card]')];
+
+    /* Las tarjetas solo muestran el título; al seleccionarlas se abren las
+       especificaciones. Con mouse o teclado basta el hover/foco (CSS). En
+       pantallas táctiles el primer toque abre la tarjeta y el segundo entra. */
+    let tipoPuntero = '';
+    sec.addEventListener('pointerdown', (e) => { tipoPuntero = e.pointerType; }, { capture: true });
+    cards.forEach((card) => {
+      const enlace = card.querySelector<HTMLAnchorElement>(':scope > a');
+      enlace?.addEventListener('click', (e) => {
+        if (tipoPuntero !== 'touch' || card.classList.contains('is-abierta')) return;
+        e.preventDefault();
+        cards.forEach((c) => c.classList.toggle('is-abierta', c === card));
+      });
+    });
     const n = sec.querySelector<HTMLElement>('[data-cac-n]')!;
     const escritorio = window.matchMedia('(min-width: 64rem)');
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -172,6 +195,10 @@ const check = `${assetUrl('/icons.svg')}#check`;
   @media (max-width: 63.99rem) {
     .cac-card { width: min(74vw, 22rem); }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .cac-foto { transition: none; }
+    .cac-con-foto:hover .cac-foto, .cac-con-foto.is-centro .cac-foto { scale: 1; }
+  }
   .cac.is-carrusel .cac-card {
     --cerca: 0;
     transform-origin: center center;
@@ -179,14 +206,36 @@ const check = `${assetUrl('/icons.svg')}#check`;
     filter: saturate(calc(0.5 + var(--cerca) * 0.5)) brightness(calc(0.75 + var(--cerca) * 0.25));
     transition: scale 150ms linear, filter 150ms linear;
   }
-  .cac-t1 { background: var(--color-green-800); }
-  .cac-t2 { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
-  .cac-t3 { background: var(--color-neutral-0); color: var(--color-neutral-1000); }
-  .cac-t4 { background: var(--color-neutral-800); }
+  .cac-t1 { --tono: var(--color-green-800); background: var(--tono); }
+  .cac-t2 { --tono: var(--color-accent-primary); background: var(--tono); color: var(--color-neutral-1000); }
+  .cac-t3 { --tono: var(--color-neutral-0); background: var(--tono); color: var(--color-neutral-1000); }
+  .cac-t4 { --tono: var(--color-neutral-800); background: var(--tono); }
+
+  /* Tarjeta con bodegón: la foto llena la tarjeta y el bloque del texto se
+     desenfoca encima, de orilla a orilla, con un velo negro translúcido y el texto en blanco. */
+  .cac-con-foto { position: relative; isolation: isolate; }
+  .cac-foto { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .cac-con-foto:hover .cac-foto, .cac-con-foto.is-centro .cac-foto { scale: 1.05; }
+  .cac-con-foto .cac-texto {
+    --orilla: 1.5rem;
+    margin: auto calc(var(--orilla) * -1) calc(var(--orilla) * -1);
+    padding: 1.25rem var(--orilla) var(--orilla);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: rgb(0 0 0 / 45%);
+    color: #fff;
+  }
+  @media (min-width: 40rem) { .cac-con-foto .cac-texto { --orilla: 2rem; } }
+  .cac-con-foto .cac-num { color: #fff; opacity: 0.55; }
+  /* Especificaciones plegadas: se abren con hover, foco o toque (.is-abierta). */
+  .cac-detalle { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 450ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease; }
+  .cac-card:focus-within .cac-detalle, .cac-card.is-abierta .cac-detalle { grid-template-rows: 1fr; opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .cac-card:hover .cac-detalle { grid-template-rows: 1fr; opacity: 1; }
+  }
+  .cac-card > a:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  @media (prefers-reduced-motion: reduce) { .cac-detalle { transition: none; } }
   .cac-final { background: transparent; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 20%); }
 
-  .cac-ico { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 0; background: rgb(0 0 0 / 15%); transition: rotate 600ms cubic-bezier(0.34, 1.5, 0.5, 1), scale 600ms cubic-bezier(0.34, 1.5, 0.5, 1); }
-  .cac-card.is-centro .cac-ico, .cac-card:hover .cac-ico { rotate: -12deg; scale: 1.12; }
   .cac-ver { display: inline-flex; width: fit-content; padding-bottom: 0.2rem; border-bottom: 2px solid currentColor; transition: gap 200ms, padding 200ms; }
   .cac-card a:hover .cac-ver { padding-left: 0.4rem; }
   /* Botón de marca: esquina cortada (chaflán), como los demás botones del sitio. */

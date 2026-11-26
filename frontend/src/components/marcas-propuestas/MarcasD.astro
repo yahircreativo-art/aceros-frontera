@@ -1,0 +1,106 @@
+---
+/**
+ * MARCAS D · "Índice de marcas"
+ * Los nombres de las marcas en grande, en orden alfabético y seguidos, como
+ * el índice de un catálogo impreso. Con mouse, la marca bajo el cursor se
+ * pone en amarillo y su placa con el logo sigue al cursor. En celular (sin
+ * cursor) cada nombre lleva su logo pequeño al lado.
+ *
+ * Uso: <MarcasD />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
+---
+
+<section id="marcas" data-mcd class="mcd relative scroll-mt-24 bg-green-800 py-20 text-text-inverse lg:py-28">
+  <div class="container-page">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <Cota texto={cotaMarcas} class="text-text-accent" />
+        <h2 class="mt-4 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Marcas que manejamos</h2>
+      </div>
+      <Button href={preguntarMarca} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Preguntar por una marca" />
+    </div>
+
+    <ul class="mcd-indice mt-12 flex flex-wrap items-center gap-x-[0.6em] gap-y-1 border-t border-white/20 pt-8 font-display text-[clamp(1.6rem,4.2vw,3.75rem)] leading-[1.05] font-extrabold uppercase" role="list">
+      {marcas.map((m) => (
+        <li class="mcd-item" data-logo={m.imagen}>
+          <span class="mcd-mini" aria-hidden="true"><img src={m.imagen} alt="" loading="lazy" decoding="async" width="300" height="300" /></span>
+          {m.nombre}
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div data-mcd-placa class="mcd-placa" aria-hidden="true"><img alt="" width="300" height="300" /></div>
+</section>
+
+<script>
+  const sec = document.querySelector<HTMLElement>('[data-mcd]');
+  if (sec && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const placa = sec.querySelector<HTMLElement>('[data-mcd-placa]')!;
+    const img = placa.querySelector('img')!;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let tx = 0, ty = 0, x = 0, y = 0, corriendo = false;
+
+    const seguir = () => {
+      x += (tx - x) * (quieto ? 1 : 0.2);
+      y += (ty - y) * (quieto ? 1 : 0.2);
+      placa.style.translate = `${x}px ${y}px`;
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.5) requestAnimationFrame(seguir);
+      else corriendo = false;
+    };
+    const mover = (px: number, py: number) => {
+      const r = sec.getBoundingClientRect();
+      tx = px - r.left + 28;
+      ty = py - r.top - 150;
+      if (!corriendo) { corriendo = true; requestAnimationFrame(seguir); }
+    };
+    const mostrar = (li: HTMLElement) => {
+      if (img.getAttribute('src') !== li.dataset.logo) img.src = li.dataset.logo!;
+      placa.classList.add('is-on');
+    };
+
+    sec.querySelectorAll<HTMLElement>('.mcd-item').forEach((li) => {
+      li.addEventListener('pointerenter', (e) => {
+        if (!placa.classList.contains('is-on')) { const r = sec.getBoundingClientRect(); x = e.clientX - r.left + 28; y = e.clientY - r.top - 150; }
+        mostrar(li);
+      });
+      li.addEventListener('pointerleave', () => placa.classList.remove('is-on'));
+    });
+    sec.addEventListener('pointermove', (e) => mover(e.clientX, e.clientY));
+    sec.classList.add('con-cursor');
+  }
+</script>
+
+<style>
+  .mcd-item {
+    display: inline-flex; align-items: center; gap: 0.3em;
+    color: rgb(255 255 255 / 55%); cursor: default; transition: color 150ms;
+  }
+
+  /* Logo pequeño junto al nombre (solo sin cursor) */
+  .mcd-mini {
+    position: relative; width: 1.7em; height: 1em; overflow: hidden; flex-shrink: 0;
+    background: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  }
+  .mcd-mini img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mcd.con-cursor .mcd-mini { display: none; }
+  .mcd.con-cursor .mcd-item { color: rgb(255 255 255 / 80%); }
+  .mcd.con-cursor .mcd-item:hover { color: var(--color-accent-primary); }
+
+  .mcd-placa {
+    position: absolute; left: 0; top: 0; z-index: 5; width: 13rem; height: 8rem; pointer-events: none;
+    overflow: hidden; background: #fff;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    opacity: 0; scale: 0.8; transition: opacity 150ms, scale 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .mcd-placa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mcd-placa.is-on { opacity: 1; scale: 1; }
+  .mcd:not(.con-cursor) .mcd-placa { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mcd-placa { transition: none; }
+  }
+</style>

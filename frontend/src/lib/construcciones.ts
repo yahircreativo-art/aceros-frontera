@@ -308,3 +308,165 @@ export const escenasCamara: EscenaCamara[] = [
     ],
   },
 ];
+
+/* --- Estructura armada con un solo perfil (sección "Planos") ---------------- */
+/**
+ * Marco de acero de 2 niveles (3 × 2 claros) cuyas columnas y vigas tienen la
+ * sección del perfil elegido: IPR, PTR, ángulo, monten o tubo. Con "lámina"
+ * el marco es de IPR y se cubre con lámina R-72 en la azotea y en un muro.
+ */
+export type PerfilObra = 'ipr' | 'ptr' | 'angulo' | 'monten' | 'tubo' | 'lamina';
+
+/** Sección transversal centrada en (cu, cv): u = ancho, v = peralte. */
+function seccionPerfil(tipo: PerfilObra, cu: number, cv: number): V2[] {
+  const m = (pts: V2[]): V2[] => pts.map(([u, v]) => [cu + u, cv + v]);
+  switch (tipo) {
+    case 'ptr':
+      return m([[-0.18, -0.18], [0.18, -0.18], [0.18, 0.18], [-0.18, 0.18]]);
+    case 'angulo': {
+      const a = 0.38, t = 0.08, o = -a / 2;
+      return m([[o, o], [o + a, o], [o + a, o + t], [o + t, o + t], [o + t, o + a], [o, o + a]]);
+    }
+    case 'monten': {
+      const b = 0.2, d = 0.46, t = 0.06, ou = -b / 2, ov = -d / 2;
+      return m([[ou, ov], [ou + b, ov], [ou + b, ov + t], [ou + t, ov + t], [ou + t, ov + d - t], [ou + b, ov + d - t], [ou + b, ov + d], [ou, ov + d]]);
+    }
+    case 'tubo':
+      return m(Array.from({ length: 12 }, (_, i) => {
+        const t = (i / 12) * Math.PI * 2;
+        return [Math.cos(t) * 0.2, Math.sin(t) * 0.2] as V2;
+      }));
+    default: {
+      const b = 0.34, d = 0.46, tf = 0.07, tw = 0.07, hb = b / 2, hd = d / 2, hw = tw / 2;
+      return m([
+        [-hb, -hd], [hb, -hd], [hb, -hd + tf], [hw, -hd + tf], [hw, hd - tf], [hb, hd - tf],
+        [hb, hd], [-hb, hd], [-hb, hd - tf], [-hw, hd - tf], [-hw, -hd + tf], [-hb, -hd + tf],
+      ]);
+    }
+  }
+}
+
+/** Lámina acanalada: ondas trapezoidales a lo largo de u, con espesor hacia -v. */
+function onduladaR72(u0: number, u1: number, v: number, paso = 0.6, alto = 0.14, espesor = 0.04): V2[] {
+  const arriba: V2[] = [];
+  for (let u = u0; u < u1 - 1e-6; u += paso) {
+    const f = Math.min(paso, u1 - u);
+    arriba.push([u, v], [u + f * 0.2, v + alto], [u + f * 0.45, v + alto], [u + f * 0.65, v]);
+  }
+  arriba.push([u1, v]);
+  const abajo = arriba.map(([u, w]) => [u, w - espesor] as V2).reverse();
+  return [...arriba, ...abajo];
+}
+
+const CLARO_X = 4;
+const CLARO_Y = 4;
+const NIVEL = 3.4;
+
+function estructuraPerfil(tipo: PerfilObra): Solido[] {
+  const marco: PerfilObra = tipo === 'lamina' ? 'ipr' : tipo;
+  const nx = 3, ny = 2, niveles = 2;
+  const L = nx * CLARO_X, W = ny * CLARO_Y;
+  const g = 0.24; // medio peralte: las vigas llegan a la cara de la columna
+  const s: Solido[] = [caja([-1.2, -1.2, -0.4], [L + 1.2, W + 1.2, 0], 0)];
+  for (let f = 0; f < niveles; f++) {
+    const z0 = f * NIVEL, z1 = (f + 1) * NIVEL;
+    const oc = 1 + f * 2, ov = oc + 1;
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j <= ny; j++) s.push(prisma('z', seccionPerfil(marco, i * CLARO_X, j * CLARO_Y), z0, z1 - 0.46, oc));
+    for (let j = 0; j <= ny; j++)
+      for (let i = 0; i < nx; i++) s.push(prisma('x', seccionPerfil(marco, j * CLARO_Y, z1 - 0.23), i * CLARO_X + g, (i + 1) * CLARO_X - g, ov));
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j < ny; j++) s.push(prisma('y', seccionPerfil(marco, i * CLARO_X, z1 - 0.23), j * CLARO_Y + g, (j + 1) * CLARO_Y - g, ov));
+  }
+  if (tipo === 'lamina') {
+    const top = niveles * NIVEL;
+    s.push(prisma('x', onduladaR72(-0.4, W + 0.4, top + 0.04), -0.4, L + 0.4, 5));
+    // Muro de lámina en la cara x = L, solo en el nivel de arriba (ondas a lo largo de y).
+    s.push(prisma('z', onduladaR72(-0.3, W + 0.3, L + 0.3).map(([u, v]) => [v, u] as V2), NIVEL, top - 0.05, 5.5));
+  }
+  return s;
+}
+
+const TOMAS_PERFIL: Toma[] = [
+  { t: 0, az: 24, el: 12, zoom: 1.3, mira: [0.45, 0.5, 0.25] },
+  { t: 0.5, az: 42, el: 24, zoom: 1.05, mira: [0.5, 0.5, 0.42] },
+  { t: 1, az: 62, el: 32, zoom: 0.92, mira: [0.5, 0.5, 0.5] },
+];
+
+/** Una escena de cámara por perfil (mismo orden que piezasPlano en lib/planos.ts). */
+export const perfilesObra: PerfilObra[] = ['ipr', 'ptr', 'angulo', 'monten', 'tubo', 'lamina'];
+export const escenasPerfil = (nombres: { nombre: string; spec: string }[]): EscenaCamara[] =>
+  perfilesObra.map((tipo, i) => ({
+    id: tipo,
+    nombre: nombres[i]?.nombre ?? tipo,
+    spec: nombres[i]?.spec ?? '',
+    solidos: estructuraPerfil(tipo).map((s) => s.def),
+    tomas: TOMAS_PERFIL,
+  }));
+
+/** Versión quieta (sin JS o con "reducir movimiento"): el marco de IPR en isométrico. */
+export const escenaPerfilQuieta = (): Escena => componer('perfil-ipr', 'Viga IPR', '', estructuraPerfil('ipr'));
+
+/* --- Una sola pieza en grande (Planos D: "Pieza por pieza") ----------------- */
+/**
+ * Cada perfil como un tramo corto y grueso, armado con partes convexas
+ * (patines, alma, paredes…) para que el orden de pintado tape bien las
+ * aristas ocultas. Sección en (y, z), extruida a lo largo de x.
+ */
+const rect2 = (u0: number, v0: number, u1: number, v1: number): V2[] => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+
+function partesPieza(tipo: PerfilObra): V2[][] {
+  switch (tipo) {
+    case 'ptr': {
+      const s = 1, t = 0.1, h = s / 2;
+      return [rect2(-h, 0, h, t), rect2(-h, s - t, h, s), rect2(-h, t, -h + t, s - t), rect2(h - t, t, h, s - t)];
+    }
+    case 'angulo': {
+      const a = 1.1, t = 0.14, h = a / 2;
+      return [rect2(-h, 0, h, t), rect2(-h, t, -h + t, a)];
+    }
+    case 'monten': {
+      const b = 0.55, d = 1.2, t = 0.09, l = 0.25, h = b / 2;
+      return [rect2(-h, 0, -h + t, d), rect2(-h + t, 0, h, t), rect2(-h + t, d - t, h, d), rect2(h - t, t, h, t + l), rect2(h - t, d - t - l, h, d - t)];
+    }
+    case 'tubo': {
+      const r = 0.55, ri = 0.46, n = 18;
+      const p = (rad: number, i: number): V2 => [Math.cos((i / n) * Math.PI * 2) * rad, r + Math.sin((i / n) * Math.PI * 2) * rad];
+      return Array.from({ length: n }, (_, i) => [p(r, i), p(r, i + 1), p(ri, i + 1), p(ri, i)]);
+    }
+    case 'lamina': {
+      const arriba: V2[] = [];
+      const paso = 0.75, alto = 0.22, ancho = 3;
+      for (let u = -ancho / 2; u < ancho / 2 - 1e-6; u += paso)
+        arriba.push([u, 0], [u + paso * 0.18, 0], [u + paso * 0.35, alto], [u + paso * 0.7, alto], [u + paso * 0.87, 0]);
+      arriba.push([ancho / 2, 0]);
+      const e = 0.04;
+      return arriba.slice(0, -1).map((a, i) => {
+        const b = arriba[i + 1];
+        return [a, b, [b[0], b[1] - e], [a[0], a[1] - e]] as V2[];
+      }).filter((q) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) > 1e-6);
+    }
+    default: {
+      const b = 0.9, d = 1.2, tf = 0.15, tw = 0.12, h = b / 2;
+      return [rect2(-h, 0, h, tf), rect2(-tw / 2, tf, tw / 2, d - tf), rect2(-h, d - tf, h, d)];
+    }
+  }
+}
+
+const TOMAS_PIEZA: Toma[] = [
+  { t: 0, az: 18, el: 10, zoom: 1.05, mira: [0.5, 0.5, 0.5] },
+  { t: 1, az: 64, el: 32, zoom: 0.9, mira: [0.5, 0.5, 0.5] },
+];
+
+/** Una escena por perfil con la pieza sola (mismo orden que piezasPlano). */
+export const escenasPieza = (nombres: { nombre: string; spec: string }[]): EscenaCamara[] =>
+  perfilesObra.map((tipo, i) => {
+    const largo = tipo === 'lamina' ? 3.2 : 4;
+    return {
+      id: `pieza-${tipo}`,
+      nombre: nombres[i]?.nombre ?? tipo,
+      spec: nombres[i]?.spec ?? '',
+      solidos: partesPieza(tipo).map((perfil, k) => prisma('x', perfil, 0, largo, k * 0.15).def),
+      tomas: TOMAS_PIEZA,
+    };
+  });

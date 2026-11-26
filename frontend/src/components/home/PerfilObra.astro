@@ -1,0 +1,199 @@
+---
+/**
+ * "El perfil exacto para tu obra" · plano 3D de una obra armada con un perfil.
+ * Una estructura de acero de 2 niveles se construye en líneas mientras una
+ * cámara virtual gira a su alrededor (motor de src/lib/obra-camara.ts, el
+ * mismo del Hero G). Columnas y vigas tienen la sección del perfil activo.
+ * A un lado van las variantes de la sección (src/lib/planos.ts): la obra pasa
+ * sola de una a otra y al elegir una se vuelve a construir con ese perfil.
+ *
+ * Sin JavaScript o con "reducir movimiento": el marco de IPR quieto.
+ * Sustituye a Bocetos.astro (el bento de bocetos, que sigue en esta carpeta).
+ *
+ * Uso: <PerfilObra />
+ */
+import { whatsappUrl } from '../../lib/seo';
+import { rutaInterna } from '../../lib/asset-url';
+import { piezasPlano } from '../../lib/planos';
+import { escenasPerfil, escenaPerfilQuieta, ANCHO_ESCENA, ALTO_ESCENA } from '../../lib/construcciones';
+import PlanoDibujo from './PlanoDibujo.astro';
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+
+const escenas = escenasPerfil(piezasPlano);
+const quieta = escenaPerfilQuieta();
+const cotizar = (nombre: string) => whatsappUrl(`Hola, quiero cotizar ${nombre}.`);
+const spec = (s: string) => s.replace(/ · /g, ', ');
+const uid = Math.random().toString(36).slice(2, 7);
+---
+
+<section id="planos" data-po class="po relative isolate scroll-mt-24 bg-surface-inverse py-20 text-text-inverse lg:py-28">
+  <script type="application/json" data-po-datos set:html={JSON.stringify(escenas)} />
+  <div aria-hidden="true" class="po-reticula absolute inset-0 -z-10"></div>
+
+  <div class="po-rejilla container-page">
+    <div class="po-titulo min-w-0">
+      <h2 class="font-display text-5xl leading-[0.9] font-extrabold uppercase sm:text-6xl">El perfil exacto para tu obra</h2>
+      <Cota texto={`${piezasPlano.length} perfiles, de la viga IPR a la lámina R-72`} class="mt-5 text-text-accent" />
+      <p class="mt-6 max-w-md type-body-m text-text-inverse-muted">
+        Perfiles estructurales, tubería y lámina con las medidas que tu proyecto necesita, del plano a tu obra.
+      </p>
+    </div>
+
+    <!-- Plano 3D -->
+    <div class="po-lienzo relative min-w-0">
+      <svg viewBox={`0 0 ${ANCHO_ESCENA} ${ALTO_ESCENA}`} class="po-quieta absolute inset-0 size-full" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {quieta.trazos.map((t) => <path d={t.d} class={t.tipo === 'cara' ? 'obra-cara' : 'obra-det'} />)}
+      </svg>
+      <svg data-po-svg class="po-camara absolute inset-0 size-full" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke={`url(#po-tinta-${uid})`} aria-hidden="true">
+        <defs>
+          <linearGradient id={`po-tinta-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="600">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset="0.8" stop-color="#dfe5e2" />
+            <stop offset="1" style="stop-color: var(--color-accent-primary)" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Cajetín del plano -->
+      <div class="po-cajetin absolute bottom-3 left-3" aria-live="polite">
+        <span class="po-celda po-celda-ext"><small>Obra</small><b>Estructura de 2 niveles</b></span>
+        <span class="po-celda"><small>Perfil</small><b data-po-nombre>{escenas[0].nombre}</b></span>
+        <span class="po-celda po-celda-ext"><small>Medida</small><b data-po-spec>{spec(escenas[0].spec)}</b></span>
+      </div>
+    </div>
+
+    <!-- Variantes -->
+    <div class="po-lista min-w-0">
+      <ul class="grid gap-2" role="list">
+        {piezasPlano.map((p, i) => (
+          <li>
+            <button type="button" data-po-ir={i} data-cotizar={cotizar(p.nombre)} class:list={['po-var', { 'is-on': i === 0 }]} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="po-mini" aria-hidden="true"><PlanoDibujo plano={p.plano} nombre={p.nombre} indice={100 + i} class="size-full" /></span>
+              <span class="flex min-w-0 flex-col text-left">
+                <span class="font-display text-2xl leading-none font-extrabold uppercase">{p.nombre}</span>
+                <span class="mt-1 truncate type-body-s text-text-inverse-muted">{spec(p.spec)}</span>
+              </span>
+              <i class="po-avance" aria-hidden="true"></i>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <Button data-po-cotizar href={cotizar(piezasPlano[0].nombre)} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Cotizar por WhatsApp" />
+        <a href={rutaInterna('/catalogo')} class="inline-flex w-fit border-b-2 border-accent-primary pb-1 type-button-s text-text-inverse hover:text-text-accent">Ver catálogo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { iniciarObra } from '../../lib/obra-camara';
+  import type { EscenaCamara } from '../../lib/construcciones';
+
+  const sec = document.querySelector<HTMLElement>('[data-po]');
+  if (sec) {
+    const botones = [...sec.querySelectorAll<HTMLButtonElement>('[data-po-ir]')];
+    const nombre = sec.querySelector<HTMLElement>('[data-po-nombre]')!;
+    const spec = sec.querySelector<HTMLElement>('[data-po-spec]')!;
+    const cotizar = sec.querySelector<HTMLAnchorElement>('[data-po-cotizar]');
+    const escenas = JSON.parse(sec.querySelector('[data-po-datos]')!.textContent!) as EscenaCamara[];
+
+    const marcar = (i: number) => {
+      botones.forEach((b, k) => {
+        b.classList.toggle('is-on', k === i);
+        b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+        b.style.removeProperty('--p');
+      });
+      nombre.textContent = escenas[i].nombre;
+      spec.textContent = escenas[i].spec.replace(/ · /g, ', ');
+      if (cotizar) cotizar.href = botones[i].dataset.cotizar!;
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      /* Sin animación: la lista solo cambia el cajetín y el botón de cotizar. */
+      botones.forEach((b, i) => b.addEventListener('click', () => marcar(i)));
+    } else {
+      sec.classList.add('is-camara');
+      const obra = iniciarObra({
+        svg: sec.querySelector<SVGSVGElement>('[data-po-svg]')!,
+        escenas,
+        alCambiar: marcar,
+        alAvanzar: (i, p) => botones[i]?.style.setProperty('--p', p.toFixed(3)),
+      });
+      botones.forEach((b, i) => b.addEventListener('click', () => obra.ir(i)));
+      /* Fuera de pantalla no se calcula nada */
+      new IntersectionObserver(([e]) => obra.pausar(!e.isIntersecting)).observe(sec);
+    }
+  }
+</script>
+
+<style>
+  .po-reticula {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  /* Celular: título, plano y lista. Escritorio: título y lista a la izquierda, plano a la derecha. */
+  .po-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .po-lienzo { height: clamp(20rem, 70vw, 30rem); border: 1px solid rgb(255 255 255 / 10%); }
+  @media (min-width: 64rem) {
+    .po-rejilla {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr);
+      grid-template-areas: 'titulo lienzo' 'lista lienzo';
+      grid-template-rows: auto 1fr;
+      column-gap: 3.5rem; row-gap: 2.5rem;
+    }
+    .po-titulo { grid-area: titulo; }
+    .po-lista { grid-area: lista; }
+    .po-lienzo { grid-area: lienzo; height: auto; min-height: 40rem; }
+  }
+
+  /* Dibujo: misma tinta y grosor que el Hero G. Las rutas las crea el script. */
+  .po-quieta, .po-camara { --fondo: var(--color-surface-inverse); }
+  .po-quieta { stroke: rgb(255 255 255 / 75%); }
+  .po-camara { display: none; contain: strict; }
+  .po.is-camara .po-quieta { display: none; }
+  .po.is-camara .po-camara { display: block; }
+  .po :global(.obra-cara) { stroke-width: 1.3; fill: var(--fondo); }
+  .po :global(.obra-det) { stroke-width: 0.8; fill: none; }
+  .po-camara :global(.obra-cara), .po-camara :global(.obra-det) { stroke-dasharray: 1 1; }
+  .po :global(.obra-humo) { display: none; }
+
+  /* Cajetín: el recuadro de datos de un plano técnico */
+  .po-cajetin { display: flex; border: 1px solid rgb(255 255 255 / 25%); background: rgb(11 13 12 / 80%); }
+  .po-celda { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.5rem 0.9rem; font-size: 0.8125rem; line-height: 1.2; }
+  .po-celda + .po-celda { border-left: 1px solid rgb(255 255 255 / 25%); }
+  @media (max-width: 39.99rem) { .po-celda-ext { display: none; } }
+  .po-celda small { font-size: 0.6875rem; color: var(--color-text-inverse-muted); }
+  .po-celda b { font-weight: 600; }
+
+  /* Variante: boceto pequeño + nombre + medida, con barra de avance de la obra */
+  .po-var {
+    position: relative; display: flex; width: 100%; align-items: center; gap: 1rem; overflow: hidden;
+    padding: 0.6rem 1rem 0.6rem 0.6rem; cursor: pointer;
+    background: rgb(255 255 255 / 3%); color: var(--color-text-inverse-muted);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    transition: background-color 200ms, color 200ms;
+  }
+  .po-var:hover { background: rgb(255 255 255 / 7%); color: var(--color-text-inverse); }
+  .po-var.is-on { background: rgb(255 255 255 / 9%); color: var(--color-text-inverse); box-shadow: inset 3px 0 0 var(--color-accent-primary); }
+  .po-var:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+  .po-avance { position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: var(--color-accent-primary); transform: scaleX(0); transform-origin: left; }
+  .po-var.is-on .po-avance { transform: scaleX(var(--p, 0)); }
+
+  .po-mini { display: block; width: 4.5rem; height: 3.25rem; flex-shrink: 0; }
+  /* Boceto pequeño (PlanoDibujo): líneas visibles sin animación, sin cota ni notas. */
+  .po-mini :global(.plano-lineas) { fill: currentColor; }
+  .po-mini :global(.plano-pieza path) { stroke: #fff; stroke-width: 5; fill: #000; }
+  .po-mini :global(.plano-pieza .plano-liso) { stroke: #000; stroke-width: 2; }
+  .po-mini :global(.plano-pieza .plano-silueta) { fill: none; }
+  .po-mini :global(.plano-cota), .po-mini :global(.plano-notas) { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .po-var { transition: none; }
+  }
+</style>

@@ -1,0 +1,195 @@
+---
+/**
+ * PLANOS D · "Pieza por pieza"
+ * La sección se queda fija y el scroll recorre los 6 perfiles: cada uno se
+ * arma en 3D en grande (patines, alma, paredes…) mientras la cámara gira a
+ * su alrededor, y a un lado cambia su ficha: nombre, medida, para qué sirve y
+ * el botón para cotizarlo. Abajo, la lista de perfiles marca en cuál vas;
+ * al tocar uno, la página baja hasta él.
+ *
+ * Motor 3D: src/lib/obra-camara.ts (opción `progreso`). Piezas:
+ * escenasPieza() en src/lib/construcciones.ts.
+ * Sin JavaScript o con "reducir movimiento": las 6 fichas una debajo de otra,
+ * cada una con su boceto isométrico.
+ *
+ * Uso: <PlanosD />
+ */
+import { whatsappUrl } from '../../lib/seo';
+import { rutaInterna } from '../../lib/asset-url';
+import { piezasPlano } from '../../lib/planos';
+import { escenasPieza } from '../../lib/construcciones';
+import PlanoDibujo from '../home/PlanoDibujo.astro';
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+
+const escenas = escenasPieza(piezasPlano);
+const cotizar = (nombre: string) => whatsappUrl(`Hola, quiero cotizar ${nombre}.`);
+const uid = Math.random().toString(36).slice(2, 7);
+---
+
+<section id="planos" data-pld class="pld relative isolate scroll-mt-24 bg-surface-inverse text-text-inverse" style={`--piezas:${piezasPlano.length}`}>
+  <script type="application/json" data-pld-datos set:html={JSON.stringify(escenas)} />
+
+  <div class="pld-fijo relative overflow-hidden">
+    <div aria-hidden="true" class="pld-reticula absolute inset-0 -z-10"></div>
+
+    <div class="pld-rejilla container-page">
+      <div class="pld-cabeza min-w-0">
+        <h2 class="font-display text-[clamp(2.5rem,5vw,4rem)] leading-[0.9] font-extrabold uppercase">El perfil exacto para tu obra</h2>
+        <Cota texto={`${piezasPlano.length} perfiles, de la viga IPR a la lámina R-72`} class="mt-4 text-text-accent" />
+      </div>
+
+      <!-- Pieza en 3D -->
+      <div class="pld-lienzo relative min-w-0" aria-hidden="true">
+        <svg data-pld-svg class="absolute inset-0 size-full" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke={`url(#pld-tinta-${uid})`}>
+          <defs>
+            <linearGradient id={`pld-tinta-${uid}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="600">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.75" stop-color="#dfe5e2" />
+              <stop offset="1" style="stop-color: var(--color-accent-primary)" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <!-- Fichas: una visible a la vez (todas sin JS) -->
+      <div class="pld-fichas min-w-0">
+        {piezasPlano.map((p, i) => (
+          <article data-pld-ficha class:list={['pld-ficha', { 'is-on': i === 0 }]}>
+            <div class="pld-boceto"><PlanoDibujo plano={p.plano} nombre={p.nombre} indice={200 + i} class="size-full" /></div>
+            <p class="type-body-s text-text-inverse-muted">Perfil {i + 1} de {piezasPlano.length}</p>
+            <h3 class="mt-2 font-display text-[clamp(2.75rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{p.nombre}</h3>
+            <p class="mt-3 type-body-m text-text-accent">{p.spec.replace(/ · /g, ', ')}</p>
+            <p class="mt-4 max-w-sm type-body-m text-text-inverse-muted">{p.texto}</p>
+            <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Button href={cotizar(p.nombre)} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label={`Cotizar ${p.nombre}`} />
+              <a href={rutaInterna('/catalogo')} class="inline-flex w-fit border-b-2 border-accent-primary pb-1 type-button-s text-text-inverse hover:text-text-accent">Ver catálogo</a>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <!-- Lista de perfiles: marca en cuál vas -->
+      <ul class="pld-indice" role="list" aria-hidden="true">
+        {piezasPlano.map((p, i) => (
+          <li><button type="button" tabindex="-1" data-pld-ir={i} class:list={['pld-paso', { 'is-on': i === 0 }]}><span>{p.nombre}</span><i></i></button></li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { iniciarObra } from '../../lib/obra-camara';
+  import { progresoScroll } from '../../lib/scroll-progreso';
+  import type { EscenaCamara } from '../../lib/construcciones';
+
+  const sec = document.querySelector<HTMLElement>('[data-pld]');
+  if (sec && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const escenas = JSON.parse(sec.querySelector('[data-pld-datos]')!.textContent!) as EscenaCamara[];
+    const fichas = [...sec.querySelectorAll<HTMLElement>('[data-pld-ficha]')];
+    const pasos = [...sec.querySelectorAll<HTMLButtonElement>('[data-pld-ir]')];
+    const n = escenas.length;
+    const escritorio = window.matchMedia('(min-width: 64rem)');
+    let actual = 0;
+    let p = 0;
+    sec.classList.add('is-camara');
+
+    const obra = iniciarObra({
+      svg: sec.querySelector<SVGSVGElement>('[data-pld-svg]')!,
+      escenas,
+      progreso: () => p,
+      escala: () => (escritorio.matches ? 1.05 : 1.2),
+    });
+
+    const mostrar = (i: number) => {
+      fichas.forEach((f, k) => f.classList.toggle('is-on', k === i));
+      pasos.forEach((b, k) => { b.classList.toggle('is-on', k === i); b.classList.toggle('is-hecho', k < i); });
+    };
+
+    /* Cada perfil tiene su tramo de scroll: se arma en el primer 70 % y se queda quieto el resto. */
+    progresoScroll(sec, 'fijo', (v) => {
+      const x = Math.min(n - 1e-4, v * n);
+      const i = Math.floor(x);
+      const local = x - i;
+      p = Math.min(1, local / 0.7);
+      pasos[i]?.style.setProperty('--p', p.toFixed(3));
+      if (i !== actual) { actual = i; obra.ir(i); mostrar(i); }
+    });
+
+    /* Tocar un perfil de la lista baja hasta su tramo. */
+    pasos.forEach((b, i) => b.addEventListener('click', () => {
+      const top = sec.getBoundingClientRect().top + window.scrollY;
+      const recorrido = sec.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: top + ((i + 0.72) / n) * recorrido, behavior: 'smooth' });
+    }));
+    new IntersectionObserver(([e]) => obra.pausar(!e.isIntersecting)).observe(sec);
+  }
+</script>
+
+<style>
+  .pld-reticula {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* Sin cámara (sin JS o con "reducir movimiento"): fichas apiladas con su boceto. */
+  .pld-fijo { padding-block: 5rem; }
+  .pld-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .pld-lienzo, .pld-indice { display: none; }
+  .pld-fichas { display: grid; gap: 3rem; }
+  .pld-boceto { height: 12rem; margin-bottom: 1.5rem; }
+  .pld-boceto :global(.plano-lineas) { fill: rgb(255 255 255 / 85%); }
+  .pld-boceto :global(.plano-pieza path) { stroke: #fff; stroke-width: 1.4; fill: #000; }
+  .pld-boceto :global(.plano-pieza .plano-liso) { stroke: #000; stroke-width: 0.8; }
+  .pld-boceto :global(.plano-pieza .plano-silueta) { fill: none; }
+  .pld-boceto :global(.plano-cota), .pld-boceto :global(.plano-notas) { display: none; }
+
+  /* Con cámara: sección alta y fija; una ficha a la vez. */
+  .pld.is-camara { height: calc(100svh + var(--piezas) * 70svh); }
+  .pld.is-camara .pld-fijo { position: sticky; top: 0; height: 100svh; padding-block: 0; }
+  .pld.is-camara .pld-rejilla {
+    height: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 1rem; padding-block: 5.5rem 1.5rem;
+  }
+  .pld.is-camara .pld-lienzo { display: block; }
+  .pld.is-camara .pld-boceto { display: none; }
+  .pld.is-camara .pld-fichas { display: grid; gap: 0; }
+  .pld.is-camara .pld-ficha { grid-area: 1 / 1; opacity: 0; translate: 0 1rem; visibility: hidden; transition: opacity 350ms ease, translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 350ms; }
+  .pld.is-camara .pld-ficha.is-on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity 350ms ease 120ms, translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms; }
+  .pld.is-camara .pld-indice { display: grid; grid-template-columns: repeat(var(--piezas), minmax(0, 1fr)); gap: 0.5rem; }
+  .pld :global(.obra-humo) { display: none; }
+  .pld :global(.obra-cara) { stroke-width: 1.4; fill: var(--color-surface-inverse); stroke-dasharray: 1 1; }
+  .pld :global(.obra-det) { stroke-width: 0.8; fill: none; stroke-dasharray: 1 1; }
+
+  @media (min-width: 64rem) {
+    .pld.is-camara .pld-rejilla {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'cabeza lienzo' 'fichas lienzo' 'indice indice';
+      column-gap: 3rem; row-gap: 1.5rem; padding-block: 6rem 2.5rem;
+    }
+    .pld.is-camara .pld-cabeza { grid-area: cabeza; }
+    .pld.is-camara .pld-lienzo { grid-area: lienzo; }
+    .pld.is-camara .pld-fichas { grid-area: fichas; align-content: center; }
+    .pld.is-camara .pld-indice { grid-area: indice; }
+  }
+  /* Celular: la ficha es más corta (sin descripción) para que quepa con la pieza. */
+  @media (max-width: 63.99rem) {
+    .pld.is-camara .pld-cabeza :global(.cota) { display: none; }
+    .pld.is-camara .pld-ficha > p:nth-of-type(3) { display: none; }
+  }
+
+  /* Paso de la lista: nombre + barra que se llena con la pieza */
+  .pld-paso { display: flex; width: 100%; flex-direction: column; gap: 0.4rem; text-align: left; cursor: pointer; color: var(--color-text-inverse-muted); font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+  .pld-paso span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pld-paso i { position: relative; display: block; height: 3px; background: rgb(255 255 255 / 15%); }
+  .pld-paso i::after { content: ""; position: absolute; inset: 0; background: var(--color-accent-primary); transform: scaleX(0); transform-origin: left; }
+  .pld-paso.is-on { color: var(--color-text-inverse); }
+  .pld-paso.is-on i::after { transform: scaleX(var(--p, 0)); }
+  .pld-paso.is-hecho i::after { transform: scaleX(1); }
+  @media (min-width: 40rem) { .pld-paso { font-size: 0.8125rem; } }
+</style>

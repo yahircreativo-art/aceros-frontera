@@ -1,0 +1,84 @@
+---
+/**
+ * MARCAS E · "Muro de block"
+ * Cada marca es un block y el muro se levanta hilada por hilada con el
+ * scroll, de abajo hacia arriba, cuatrapeado como un muro real (las hiladas
+ * de 4 llevan medio block en cada orilla). Termina de levantarse cuando la
+ * sección llega al centro de la pantalla.
+ * Sin JavaScript o con "reducir movimiento" el muro aparece completo.
+ *
+ * Uso: <MarcasE />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
+
+/* Hiladas alternas de 5 y 4 blocks (las de 4 con medio block en cada orilla). */
+const hiladas: { marcas: typeof marcas; cuatrapeada: boolean }[] = [];
+for (let i = 0, h = 0; i < marcas.length; h++) {
+  const n = h % 2 === 0 ? 5 : 4;
+  hiladas.push({ marcas: marcas.slice(i, i + n), cuatrapeada: h % 2 === 1 });
+  i += n;
+}
+let j = 0;
+const indices = hiladas.map((h) => h.marcas.map(() => j++));
+---
+
+<section id="marcas" data-mce class="mce scroll-mt-24 bg-neutral-900 py-20 text-text-inverse lg:py-28" style={`--n:${marcas.length}`}>
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-end">
+    <div class="min-w-0">
+      <Cota texto={cotaMarcas} class="text-text-accent" />
+      <h2 class="mt-4 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Marcas que manejamos</h2>
+      <p class="mt-4 max-w-sm type-body-m text-text-inverse-muted">Pregunta por la marca que usas en tu obra o taller.</p>
+      <div class="mt-8">
+        <Button href={preguntarMarca} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Preguntar por una marca" />
+      </div>
+    </div>
+
+    <div class="min-w-0">
+      <ul class="mce-muro" role="list">
+        {hiladas.map((h, r) => (
+          <li class="mce-hilada">
+            <ul class="contents" role="list">
+              {h.cuatrapeada && <li class="mce-block mce-medio" style={`--j:${indices[r][0]}`} aria-hidden="true"></li>}
+              {h.marcas.map((m, k) => (
+                <li class="mce-block" style={`--j:${indices[r][k]}`}>
+                  <img src={m.imagen} alt={m.nombre} loading="lazy" decoding="async" width="300" height="300" />
+                </li>
+              ))}
+              {h.cuatrapeada && <li class="mce-block mce-medio" style={`--j:${indices[r][h.marcas.length - 1]}`} aria-hidden="true"></li>}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <div class="mce-suelo" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+  const sec = document.querySelector<HTMLElement>('[data-mce]');
+  if (sec) progresoScroll(sec.querySelector<HTMLElement>('.mce-muro')!, 'entrada');
+</script>
+
+<style>
+  /* La primera hilada va abajo: el muro se arma de abajo hacia arriba. */
+  .mce-muro { --p: 1; display: flex; flex-direction: column-reverse; gap: 6px; }
+  :global(html.js) .mce-muro { --p: 0; }
+  .mce-hilada { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .mce-block {
+    --v: clamp(0, calc(var(--p) * (var(--n) + 3) - var(--j) - 1), 1);
+    position: relative; grid-column: span 2; aspect-ratio: 2 / 1; overflow: hidden;
+    background: #fff;
+    opacity: var(--v);
+    transform: translateY(calc((1 - var(--v)) * -48px)) rotate(calc((1 - var(--v)) * -4deg));
+  }
+  .mce-block img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; scale: 0.95; }
+  .mce-medio { grid-column: span 1; aspect-ratio: auto; background: var(--color-neutral-700); }
+  .mce-suelo { height: 10px; margin-top: 6px; background: repeating-linear-gradient(-45deg, var(--color-neutral-600) 0 2px, transparent 2px 9px); border-top: 2px solid var(--color-neutral-500); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .mce-muro { --p: 1; }
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+/**
+ * Isotipo de Aceros Frontera (la X con el soldador) dibujado en vector y
+ * separado en piezas: 4 cuartos iguales girados 90° (paralelogramo amarillo
+ * + triángulo verde de dos tonos) y la placa del soldador al centro.
+ * Trazado sobre public/images/Logo-vertical.webp (rejilla de 480).
+ *
+ * La variable CSS --e (0 = armado, 1 = despiezado) separa y gira las piezas;
+ * se hereda del contenedor, así que un script puede animarla.
+ *
+ * Uso: <IsotipoPiezas uid="vj-a" e={1} />
+ */
+import { assetUrl } from '../../lib/asset-url';
+
+interface Props {
+  /** Prefijo único para los id del SVG (hay varias copias por página). */
+  uid: string;
+  /** Despiece inicial (0–1). Sin él, hereda --e del contenedor. */
+  e?: number;
+  class?: string;
+}
+const { uid, e, class: clase } = Astro.props;
+
+type P = [number, number];
+const C = 240;
+const girar = (pts: P[], k: number): P[] =>
+  pts.map(([x, y]) => {
+    let p: P = [x, y];
+    for (let i = 0; i < k; i++) p = [480 - p[1], p[0]];
+    return p;
+  });
+const centroide = (pts: P[]): P => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+
+const AMARILLO: P[] = [[5, 25], [145, 165], [145, 290], [5, 150]];
+const VERDE: P[] = [[15, 0], [140, 0], [155, 140]];
+const VERDE_OSC: P[] = [[140, 0], [218, 78], [155, 140]];
+
+/* Cada pieza sale en la dirección de su centro, más lejos las verdes, y gira un poco. */
+const piezas = [0, 1, 2, 3].flatMap((k) =>
+  ([
+    [AMARILLO, '#eec413', 70, -18],
+    [VERDE, '#007a56', 105, 24],
+    [VERDE_OSC, '#095c39', 120, 32],
+  ] as const).map(([forma, color, dist, giro]) => {
+    const pts = girar(forma as unknown as P[], k);
+    const [cx, cy] = centroide(pts);
+    const largo = Math.hypot(cx - C, cy - C);
+    return {
+      d: `M${pts.map((p) => p.join(' ')).join('L')}Z`,
+      color,
+      dx: ((cx - C) / largo) * dist,
+      dy: ((cy - C) / largo) * dist,
+      r: giro,
+    };
+  }),
+);
+const soldador = assetUrl('/images/isotipo-soldador.webp');
+---
+
+<svg viewBox="-4 -4 488 488" class:list={['iso', clase]} style={e === undefined ? undefined : `--e:${e}`} role="img" aria-label="Isotipo de Aceros Frontera">
+  <defs>
+    <clipPath id={`${uid}-placa`}><rect x="165" y="163" width="150" height="150" rx="16" /></clipPath>
+  </defs>
+  {piezas.map((p) => <path class="iso-pieza" d={p.d} fill={p.color} style={`--dx:${p.dx.toFixed(1)};--dy:${p.dy.toFixed(1)};--r:${p.r}`} />)}
+  <g class="iso-pieza iso-placa" style="--dx:0;--dy:0;--r:-90">
+    <image href={soldador} x="163" y="161" width="154" height="154" clip-path={`url(#${uid}-placa)`} preserveAspectRatio="xMidYMid slice" />
+  </g>
+</svg>
+
+<style>
+  .iso { display: block; width: 100%; height: auto; overflow: visible; }
+  .iso-pieza {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform:
+      translate(calc(var(--e, 0) * var(--dx) * 1px), calc(var(--e, 0) * var(--dy) * 1px))
+      rotate(calc(var(--e, 0) * var(--r) * 1deg));
+  }
+  .iso-placa { transform: rotate(calc(var(--e, 0) * var(--r) * 1deg)) scale(calc(1 - var(--e, 0) * 0.35)); }
+</style>

@@ -37,7 +37,7 @@ export const tarjetas: TarjetaNosotros[] = [
     titulo: 'Nuestro equipo',
     /* PENDIENTE */
     texto: 'Personal de mostrador, almacén y reparto que conoce el acero y la herramienta, listo para asesorarte en cada sucursal.',
-    imagen: '',
+    imagen: '/images/dsc06679.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '/contacto',
     enlace: 'Contactar al equipo',
   },
@@ -46,7 +46,7 @@ export const tarjetas: TarjetaNosotros[] = [
     titulo: 'Misión y visión',
     /* PENDIENTE: misión y visión oficiales. */
     texto: 'Ser la mejor opción en servicio, precio y calidad para la industria metalmecánica y de la construcción en Baja California.',
-    imagen: '',
+    imagen: '/images/hero-bg.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '',
     enlace: 'Leer más',
   },
@@ -55,7 +55,7 @@ export const tarjetas: TarjetaNosotros[] = [
     titulo: 'Nuestra historia',
     /* PENDIENTE */
     texto: 'Sucursales en Tijuana, Mexicali y Ensenada que abastecen de acero, ferretería y herramienta a toda la región.',
-    imagen: '',
+    imagen: '/images/dsc06636.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '/sucursales',
     enlace: 'Ver sucursales',
   },
@@ -64,7 +64,7 @@ export const tarjetas: TarjetaNosotros[] = [
     titulo: 'Nuestros proyectos',
     /* PENDIENTE */
     texto: 'Naves industriales, edificios, vivienda y herrería artística construidos con material de Aceros Frontera.',
-    imagen: '',
+    imagen: '/images/bodegones-imagenes/bodegon-construccion.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '',
     enlace: 'Ver proyectos',
   },
@@ -72,7 +72,7 @@ export const tarjetas: TarjetaNosotros[] = [
     etiqueta: 'Productos',
     titulo: 'Catálogo',
     texto: 'Perfiles, lámina, varilla, tubería, ferretería y herramienta de las mejores marcas, con cotización por WhatsApp.',
-    imagen: '',
+    imagen: '/images/dsc06784.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '/catalogo',
     enlace: 'Ver catálogo',
   },
@@ -80,7 +80,7 @@ export const tarjetas: TarjetaNosotros[] = [
     etiqueta: 'Servicios',
     titulo: 'Nuestros servicios',
     texto: 'Fabricación de armex y lámina a la medida, corte de placa, entrega en obra y centro de servicio autorizado.',
-    imagen: '',
+    imagen: '/images/dsc06752.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
     href: '/#servicios',
     enlace: 'Ver servicios',
   },

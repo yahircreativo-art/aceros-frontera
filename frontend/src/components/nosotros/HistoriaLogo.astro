@@ -1,0 +1,207 @@
+---
+/**
+ * NOSOTROS · "El logo que se arma" (página /nosotros)
+ * Dos secciones seguidas. En la primera (verde oscuro, el h1 de la página)
+ * el isotipo está grande a la derecha. Al hacer scroll, el logo viaja hacia
+ * la segunda sección (clara): cruza en diagonal, se encoge y aterriza en su
+ * placa, junto a la historia de la empresa, sin girar. Al asentarse aparecen las marcas de registro y la
+ * razón social.
+ *
+ * Mecánica: el logo que viaja es una sola capa absoluta sobre las dos
+ * secciones. El script mide los dos huecos ([data-vj-a] y [data-vj-b]) y
+ * mezcla su posición y tamaño según el scroll.
+ *
+ * Sin JS o con "reducir movimiento": un logo quieto en cada sección.
+ *
+ * Uso: <HistoriaLogo />
+ */
+import Cota from '../ui/Cota.astro';
+import IsotipoPiezas from './IsotipoPiezas.astro';
+import { historia } from '../../data/nosotros';
+import { siteSeo } from '../../lib/seo';
+import { sucursales } from '../../data/sucursales';
+
+/* Datos del texto de historia (nosotros.ts): más de 25 años y más de 3000 productos. */
+/* El primer párrafo de la historia ya es la portada; aquí van los demás
+   (la misión no se repite: ya está en las tarjetas de abajo). */
+const parrafos = historia.parrafos.slice(1);
+
+const datos = [
+  { cifra: '25', mas: true, texto: 'años de experiencia' },
+  { cifra: '3000', mas: true, texto: 'productos en existencia' },
+  { cifra: String(sucursales.length), mas: false, texto: 'sucursales en Baja California' },
+];
+---
+
+<div data-viaje class="vj relative">
+  <!-- 1. Portada: el logo grande -->
+  <section class="vj-uno pattern-placa relative bg-green-950 text-text-inverse">
+    <div class="container-page grid min-h-[calc(100svh-72px)] grid-cols-[minmax(0,1fr)] content-center gap-10 py-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-16">
+      <div class="min-w-0">
+        <Cota texto="Más de 25 años de experiencia" class="text-text-accent" />
+        <h1 class="mt-5 max-w-[14ch] font-display text-[clamp(3rem,7vw,6.25rem)] leading-[0.88] font-extrabold uppercase">Tu proyecto comienza con nosotros</h1>
+        <p class="mt-6 max-w-lg type-body-l text-white/80">Desde herrería artística hasta los cimientos de un nuevo edificio, en Aceros Frontera encuentras los productos que necesitas.</p>
+      </div>
+      <div data-vj-a class="vj-hueco vj-hueco-a justify-self-center">
+        <IsotipoPiezas uid="vj-a" e={0} class="vj-estatico" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Historia: el logo en su placa -->
+  <section class="vj-dos relative bg-neutral-100 py-20 text-text-primary lg:py-28">
+    <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-center lg:gap-20">
+      <figure class="vj-placa min-w-0 justify-self-center lg:justify-self-start">
+        <div class="vj-marco">
+          <span class="vj-reg vj-reg-1" aria-hidden="true"></span>
+          <span class="vj-reg vj-reg-2" aria-hidden="true"></span>
+          <span class="vj-reg vj-reg-3" aria-hidden="true"></span>
+          <span class="vj-reg vj-reg-4" aria-hidden="true"></span>
+          <div data-vj-b class="vj-hueco vj-hueco-b">
+            <IsotipoPiezas uid="vj-b" e={0} class="vj-estatico" />
+          </div>
+        </div>
+        <figcaption class="vj-razon mt-5 text-center type-body-s text-text-secondary">{siteSeo.legalName}</figcaption>
+      </figure>
+
+      <div class="min-w-0">
+        <Cota texto={`${sucursales.length} sucursales en Tijuana, Mexicali y Ensenada`} class="text-green-800" />
+        <h2 class="mt-5 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{historia.titulo}</h2>
+        <div class="mt-6 flex max-w-xl flex-col gap-4 type-body-l text-text-secondary">
+          {parrafos.map((p) => <p>{p}</p>)}
+        </div>
+        <dl class="vj-datos mt-10 grid grid-cols-3 gap-4 border-t-2 border-green-800 pt-6">
+          {datos.map((d, i) => (
+            <div class="vj-dato min-w-0" style={`--i:${i}`}>
+              <dt class="order-2 mt-1 type-body-s text-text-secondary">{d.texto}</dt>
+              <dd class="font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-none font-extrabold text-green-800">
+                {d.mas && <span class="sr-only">Más de </span>}<span data-cuenta={d.cifra}>{d.cifra}</span>{d.mas && <span aria-hidden="true">+</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- El logo que viaja entre las dos secciones -->
+  <div data-vj-flot class="vj-flot" aria-hidden="true">
+    <div class="vj-logo">
+      <IsotipoPiezas uid="vj-f" e={0} />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { contar } from '../../lib/scroll-progreso';
+
+  const raiz = document.querySelector<HTMLElement>('[data-viaje]');
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (raiz && !quieto) {
+    const flot = raiz.querySelector<HTMLElement>('[data-vj-flot]')!;
+    const huecoA = raiz.querySelector<HTMLElement>('[data-vj-a]')!;
+    const huecoB = raiz.querySelector<HTMLElement>('[data-vj-b]')!;
+    raiz.classList.add('is-viaje');
+
+    let a = { x: 0, y: 0, s: 0 };
+    let b = { x: 0, y: 0, s: 0 };
+    let sA = 0;
+    let sB = 1;
+    let pendiente = false;
+    let asentado = false;
+
+    const medir = () => {
+      const r0 = raiz.getBoundingClientRect();
+      const ra = huecoA.getBoundingClientRect();
+      const rb = huecoB.getBoundingClientRect();
+      const vh = window.innerHeight;
+      a = { x: ra.left - r0.left, y: ra.top - r0.top, s: ra.width };
+      b = { x: rb.left - r0.left, y: rb.top - r0.top, s: rb.width };
+      /* Empieza con el logo A centrado en pantalla (o desde arriba de la página) y
+         termina con el hueco B centrado: así el logo casi no se mueve en pantalla
+         mientras la página pasa por debajo, y "baja" a su lugar. */
+      const arriba = r0.top + window.scrollY;
+      sA = Math.max(0, arriba + a.y + a.s / 2 - vh / 2);
+      sB = Math.max(sA + 1, arriba + b.y + b.s / 2 - vh / 2);
+      pintar();
+    };
+
+    const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const pintar = () => {
+      pendiente = false;
+      const t = Math.min(1, Math.max(0, (window.scrollY - sA) / (sB - sA)));
+      const m = suave(t);
+      /* Vertical lineal con el scroll (se queda quieto en pantalla); lo horizontal y el tamaño, suavizados. */
+      const x = a.x + (b.x - a.x) * m;
+      const y = a.y + (b.y - a.y) * t;
+      const s = a.s + (b.s - a.s) * m;
+      flot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      flot.style.width = flot.style.height = `${s.toFixed(1)}px`;
+      const llego = t >= 0.995;
+      if (llego !== asentado) {
+        asentado = llego;
+        raiz.classList.toggle('is-asentado', llego);
+        if (llego) raiz.querySelectorAll<HTMLElement>('[data-cuenta]').forEach((el) => contar(el, 1100));
+      }
+    };
+    const programar = () => {
+      if (pendiente) return;
+      pendiente = true;
+      requestAnimationFrame(pintar);
+    };
+
+    window.addEventListener('scroll', programar, { passive: true });
+    new ResizeObserver(() => requestAnimationFrame(medir)).observe(raiz);
+    window.addEventListener('resize', () => requestAnimationFrame(medir));
+    document.fonts?.ready.then(medir);
+    medir();
+  }
+</script>
+
+<style>
+  .vj { overflow-x: clip; }
+
+  /* Huecos donde se posa el logo (mismo cuadrado para el estático y el que viaja). */
+  .vj-hueco { position: relative; aspect-ratio: 1; }
+  .vj-hueco-a { width: min(78vw, 22rem); }
+  .vj-hueco-b { width: min(52vw, 15rem); }
+  @media (min-width: 64rem) {
+    .vj-hueco-a { width: min(36vw, 30rem); }
+    .vj-hueco-b { width: min(24vw, 18rem); }
+  }
+
+  /* Placa clara con esquina cortada donde aterriza el logo */
+  .vj-marco {
+    --chamfer: 28px;
+    position: relative; padding: clamp(2rem, 4vw, 3.25rem);
+    background: var(--color-neutral-0);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
+  }
+  /* Marcas de registro (como en un plano) en las cuatro esquinas del hueco */
+  .vj-reg { position: absolute; width: 18px; height: 18px; border-color: var(--color-green-800); border-style: solid; border-width: 0; }
+  .vj-reg-1 { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; --sx: -10px; --sy: -10px; }
+  .vj-reg-2 { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; --sx: 10px; --sy: -10px; }
+  .vj-reg-3 { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; --sx: -10px; --sy: 10px; }
+  .vj-reg-4 { bottom: 34px; right: 34px; border-bottom-width: 2px; border-right-width: 2px; --sx: 10px; --sy: 10px; }
+
+  /* Logo que viaja: capa absoluta sobre las dos secciones */
+  .vj-flot { display: none; position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
+  .vj-logo { width: 100%; height: 100%; transform-origin: center; filter: drop-shadow(0 24px 30px rgb(0 0 0 / 28%)); }
+
+  /* Con el viaje activo: se ocultan los estáticos y aparece el que viaja. */
+  .vj.is-viaje .vj-flot { display: block; }
+  .vj.is-viaje :global(.vj-estatico) { visibility: hidden; }
+
+  /* Lo que aparece al aterrizar: marcas de registro, razón social y datos. */
+  .vj.is-viaje .vj-reg { opacity: 0; translate: var(--sx) var(--sy); transition: opacity 300ms, translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .vj.is-viaje .vj-razon { opacity: 0; translate: 0 8px; transition: opacity 400ms 150ms, translate 400ms 150ms; }
+  .vj.is-viaje .vj-dato { opacity: 0; translate: 0 14px; transition: opacity 450ms, translate 450ms; transition-delay: calc(200ms + var(--i) * 110ms); }
+  .vj.is-viaje.is-asentado .vj-reg { opacity: 1; translate: 0 0; }
+  .vj.is-viaje.is-asentado .vj-razon,
+  .vj.is-viaje.is-asentado .vj-dato { opacity: 1; translate: 0 0; }
+  .vj.is-viaje.is-asentado .vj-logo { animation: vj-golpe 380ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes vj-golpe { 0% { scale: 1.06; } 100% { scale: 1; } }
+
+  .vj-dato { display: flex; flex-direction: column; }
+</style>

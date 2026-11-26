@@ -10,8 +10,8 @@
  */
 import Base from '../layouts/Base.astro';
 import Footer from './Footer.astro';
-import Marcas from './home/Marcas.astro';
-import Bocetos from './home/Bocetos.astro';
+import MarcasActual from './home/Marcas.astro';
+import PerfilObra from './home/PerfilObra.astro';
 import Servicios from './home/Servicios.astro';
 import Sucursales from './home/Sucursales.astro';
 import CtaFinal from './home/CtaFinal.astro';
@@ -34,9 +34,15 @@ interface Props {
   Pie?: any;
   /** Opcional: sin él va la sección de servicios de siempre (home/Servicios.astro). */
   ServiciosSec?: any;
+  /** Opcional: sin él va la sección de marcas de siempre (home/Marcas.astro). */
+  Marcas?: any;
+  /** Opcional: sección "El perfil exacto para tu obra"; sin él va home/PerfilObra.astro. */
+  Planos?: any;
+  /** Opcional: preguntas frecuentes (aún sin publicar en la portada). */
+  Preguntas?: any;
 }
 
-const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categorias, Contacto, Resenas, Pie = Footer, ServiciosSec = Servicios } = Astro.props;
+const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categorias, Contacto, Resenas, Pie = Footer, ServiciosSec = Servicios, Marcas = MarcasActual, Planos = PerfilObra, Preguntas } = Astro.props;
 ---
 
 <Base page={page} canonicalPath={canonicalPath}>
@@ -45,14 +51,15 @@ const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categor
   <main id="contenido" class="overflow-x-clip">
     <div data-propuesta="hero" class="contents"><Hero /></div>
     <div data-propuesta="nosotros" class="contents"><Nosotros /></div>
-    <Marcas />
-    <Bocetos />
+    <div data-propuesta="marcas" class="contents"><Marcas /></div>
+    <div data-propuesta="planos" class="contents"><Planos /></div>
     <div data-propuesta="catalogo" class="contents"><Categorias productos={productos} /></div>
 
     <div data-propuesta="servicios" class="contents"><ServiciosSec /></div>
 
     <Sucursales />
     {Resenas && <div data-propuesta="resenas" class="contents"><Resenas /></div>}
+    {Preguntas && <div data-propuesta="preguntas" class="contents"><Preguntas /></div>}
     <div data-propuesta="contacto" class="contents"><Contacto /></div>
     <CtaFinal />
   </main>

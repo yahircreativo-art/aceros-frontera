@@ -1,0 +1,72 @@
+---
+/**
+ * TARJETAS NOSOTROS D · "Editorial alterno"
+ * Cada tarjeta es una fila ancha: foto grande con esquina cortada de un lado
+ * y texto del otro, alternando izquierda y derecha. Al entrar en pantalla la
+ * foto se descubre con un corte (como placa al pasar la cortadora) y el texto
+ * sube detrás. En celular, foto arriba y texto abajo.
+ *
+ * Uso: <TarjetasD />
+ */
+import Cota from '../ui/Cota.astro';
+import { tarjetasNosotros, tituloTarjetas, cotaTarjetas } from './tarjetas-data';
+---
+
+<section aria-labelledby="tnd-titulo" data-tnd class="tnd bg-neutral-0 py-20 text-text-primary lg:py-28">
+  <div class="container-page">
+    <h2 id="tnd-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{tituloTarjetas}</h2>
+    <Cota texto={cotaTarjetas} class="mt-4 text-green-800" />
+
+    <ul class="mt-14 flex flex-col gap-14 lg:gap-20" role="list">
+      {tarjetasNosotros.map((t, i) => (
+        <li class:list={['tnd-fila', { 'tnd-inversa': i % 2 === 1 }]}>
+          <div class="tnd-media">
+            {t.foto && <img src={t.foto} alt="" loading="lazy" decoding="async" class="size-full object-cover" />}
+          </div>
+          <div class="tnd-texto min-w-0">
+            <p class="text-sm font-semibold text-green-700">{t.etiqueta}</p>
+            <h3 class="mt-2 font-display text-[clamp(2rem,3.4vw,3.25rem)] leading-[0.95] font-extrabold uppercase">{t.titulo}</h3>
+            <p class="mt-4 max-w-md type-body-l text-text-secondary">{t.texto}</p>
+            {t.href && <a href={t.href} class="tnd-link mt-6">{t.enlace}</a>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { alAparecer } from '../../lib/scroll-progreso';
+  const sec = document.querySelector<HTMLElement>('[data-tnd]');
+  if (sec) alAparecer(sec.querySelectorAll('.tnd-fila'), 0.3);
+</script>
+
+<style>
+  .tnd-fila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+  .tnd-media {
+    aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-neutral-200);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  .tnd-link { display: inline-flex; border-bottom: 2px solid var(--color-accent-primary); padding-bottom: 2px; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--color-green-800); }
+  .tnd-link:hover { color: var(--color-green-700); }
+  .tnd-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-accent-primary); }
+
+  @media (min-width: 64rem) {
+    .tnd-fila { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 4rem; }
+    .tnd-inversa .tnd-media { order: 2; }
+    .tnd-inversa { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+    .tnd-media { aspect-ratio: 16 / 10; }
+  }
+
+  /* Corte: la foto se descubre de un lado al otro; el texto sube detrás */
+  :global(html.js) .tnd-media img { clip-path: inset(0 100% 0 0); scale: 1.12; transition: clip-path 900ms cubic-bezier(0.65, 0, 0.35, 1), scale 1400ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  :global(html.js) .tnd-inversa .tnd-media img { clip-path: inset(0 0 0 100%); }
+  :global(html.js) .tnd-texto { opacity: 0; translate: 0 24px; transition: opacity 600ms 250ms, translate 700ms 250ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  :global(html.js) .tnd-fila:global(.is-visible) .tnd-media img { clip-path: inset(0 0 0 0); scale: 1; }
+  :global(html.js) .tnd-fila:global(.is-visible) .tnd-texto { opacity: 1; translate: 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .tnd-media img, :global(html.js) .tnd-inversa .tnd-media img { clip-path: none; scale: 1; transition: none; }
+    :global(html.js) .tnd-texto { opacity: 1; translate: 0 0; transition: none; }
+  }
+</style>

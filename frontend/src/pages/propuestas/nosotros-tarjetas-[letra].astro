@@ -1,0 +1,58 @@
+---
+/**
+ * Vista interna (noindex, fuera del sitemap) para comparar las propuestas de
+ * tarjetas de la página Nosotros: /propuestas/nosotros-tarjetas-a/ … -f/ y
+ * -actual/. La portada y la historia (el logo que viaja) no cambian.
+ * Para publicar una: pásala como `Tarjetas` en src/pages/nosotros.astro.
+ */
+import PaginaNosotros from '../../components/PaginaNosotros.astro';
+import TarjetasActual from '../../components/tarjetas-nosotros/TarjetasActual.astro';
+import TarjetasA from '../../components/tarjetas-nosotros/TarjetasA.astro';
+import TarjetasB from '../../components/tarjetas-nosotros/TarjetasB.astro';
+import TarjetasC from '../../components/tarjetas-nosotros/TarjetasC.astro';
+import TarjetasD from '../../components/tarjetas-nosotros/TarjetasD.astro';
+import TarjetasE from '../../components/tarjetas-nosotros/TarjetasE.astro';
+import TarjetasF from '../../components/tarjetas-nosotros/TarjetasF.astro';
+import { obtenerProductos } from '../../lib/productos';
+import { rutaInterna } from '../../lib/asset-url';
+
+const variantes = {
+  actual: { nombre: 'Actual', c: TarjetasActual },
+  a: { nombre: 'A · Mosaico', c: TarjetasA },
+  b: { nombre: 'B · Persianas', c: TarjetasB },
+  c: { nombre: 'C · Recorrido', c: TarjetasC },
+  d: { nombre: 'D · Editorial', c: TarjetasD },
+  e: { nombre: 'E · Pila', c: TarjetasE },
+  f: { nombre: 'F · Recorrido oscuro', c: TarjetasF },
+} as const;
+type Letra = keyof typeof variantes;
+
+export function getStaticPaths() {
+  return ['actual', 'a', 'b', 'c', 'd', 'e', 'f'].map((letra) => ({ params: { letra } }));
+}
+
+const letra = Astro.params.letra as Letra;
+const productos = await obtenerProductos();
+---
+
+<PaginaNosotros productos={productos} page="propuestas" canonicalPath={`/propuestas/nosotros-tarjetas-${letra}/`} Tarjetas={variantes[letra].c}>
+  <nav aria-label="Propuestas de tarjetas" class="ptn">
+    <span class="ptn-titulo">Tarjetas Nosotros</span>
+    {Object.entries(variantes).map(([k, v]) => (
+      <a href={rutaInterna(`/propuestas/nosotros-tarjetas-${k}/`)} aria-current={k === letra ? 'page' : undefined}>{v.nombre}</a>
+    ))}
+  </nav>
+</PaginaNosotros>
+
+<style>
+  .ptn {
+    position: fixed; left: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+    max-width: calc(100vw - 6rem); padding: 0.6rem; background: rgb(8 18 13 / 92%); color: #fff; font-size: 0.8125rem; font-weight: 600;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+  }
+  .ptn-titulo { padding: 0 0.4rem; color: var(--color-accent-primary); }
+  .ptn a { padding: 0.35rem 0.6rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%); }
+  .ptn a:hover { background: rgb(255 255 255 / 10%); }
+  .ptn a[aria-current='page'] { background: var(--color-accent-primary); color: var(--color-neutral-1000); box-shadow: none; }
+  .ptn a:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+</style>

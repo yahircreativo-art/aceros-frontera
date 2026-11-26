@@ -1,0 +1,141 @@
+---
+/**
+ * PREGUNTAS D · "Conversación"
+ * Las preguntas como una plática con mostrador: abajo, las preguntas en
+ * botones; al tocar una, sale como tu mensaje, aparecen los tres puntos de
+ * "escribiendo" y llega la respuesta. Cada pregunta usada se quita de la
+ * lista. Al final, "Seguir por WhatsApp" para lo que no esté aquí.
+ * Colores de marca (no imita a ninguna app de mensajes).
+ *
+ * Sin JavaScript: la plática completa, todas las preguntas con su respuesta.
+ *
+ * Uso: <PreguntasD />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
+---
+
+<section id="preguntas" data-prd class="prd scroll-mt-24 bg-green-800 py-20 text-text-inverse lg:py-28">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-16">
+    <div class="min-w-0">
+      <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Preguntas frecuentes</h2>
+      <Cota texto={cotaPreguntas} class="mt-4 text-text-accent" />
+      <p class="mt-6 max-w-sm type-body-m text-white/80">Toca una pregunta y te respondemos al momento. Para lo demás, seguimos la plática por WhatsApp.</p>
+      <div class="mt-8">
+        <Button href={preguntarOtra()} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Seguir por WhatsApp" />
+      </div>
+    </div>
+
+    <div class="prd-ventana min-w-0">
+      <div class="prd-barra">
+        <span class="prd-avatar" aria-hidden="true">AF</span>
+        <span class="flex flex-col leading-tight"><b>Aceros Frontera</b><small>Respuestas rápidas</small></span>
+      </div>
+
+      <div data-prd-log class="prd-log" aria-live="polite">
+        <p class="prd-burbuja prd-ellos">Hola, ¿en qué te ayudamos?</p>
+        {preguntas.map((p) => (
+          <div class="prd-par" data-prd-par={p.id}>
+            <p class="prd-burbuja prd-tu">{p.pregunta}</p>
+            <div class="prd-escribe" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="prd-burbuja prd-ellos prd-respuesta">
+              <p>{p.respuesta}</p>
+              {p.enlace && (
+                <a href={p.enlace.href} target={p.enlace.externo ? '_blank' : undefined} rel={p.enlace.externo ? 'noopener noreferrer' : undefined} class="mt-2 inline-flex w-fit border-b-2 border-accent-primary font-semibold text-green-900">{p.enlace.texto}</a>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div class="prd-opciones">
+        <p class="mb-2 text-xs font-semibold text-text-secondary">Toca una pregunta</p>
+        <ul class="flex flex-wrap gap-2" role="list">
+          {preguntas.map((p) => (
+            <li><button type="button" data-prd-preguntar={p.id} class="prd-chip">{p.pregunta}</button></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const sec = document.querySelector<HTMLElement>('[data-prd]');
+  if (sec) {
+    const log = sec.querySelector<HTMLElement>('[data-prd-log]')!;
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ocupado = false;
+    const bajar = () => log.scrollTo({ top: log.scrollHeight, behavior: quieto ? 'auto' : 'smooth' });
+
+    sec.querySelectorAll<HTMLButtonElement>('[data-prd-preguntar]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (ocupado) return;
+        const par = log.querySelector<HTMLElement>(`[data-prd-par="${b.dataset.prdPreguntar}"]`);
+        if (!par) return;
+        /* La pregunta pasa al final de la plática (en el orden en que se pregunta). */
+        log.append(par);
+        par.classList.add('is-on');
+        b.closest('li')?.remove();
+        bajar();
+        if (quieto) { par.classList.add('is-respondida'); return; }
+        ocupado = true;
+        par.classList.add('is-escribiendo');
+        window.setTimeout(() => {
+          par.classList.remove('is-escribiendo');
+          par.classList.add('is-respondida');
+          ocupado = false;
+          bajar();
+        }, 900);
+      });
+    });
+  }
+</script>
+
+<style>
+  .prd-ventana {
+    --chamfer: 24px;
+    display: flex; flex-direction: column; height: clamp(30rem, 70svh, 38rem);
+    background: var(--color-neutral-100); color: var(--color-text-primary);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
+  }
+  .prd-barra { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1.25rem; background: var(--color-green-950); color: #fff; }
+  .prd-barra small { font-size: 0.75rem; color: rgb(255 255 255 / 70%); }
+  .prd-avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--color-accent-primary); color: var(--color-neutral-1000); font-family: var(--font-display); font-weight: 800; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
+
+  .prd-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem; scrollbar-width: thin; }
+  .prd-burbuja { max-width: 85%; padding: 0.7rem 0.95rem; font-size: 0.9375rem; line-height: 1.45; }
+  .prd-ellos { align-self: flex-start; background: #fff; box-shadow: inset 0 0 0 1px var(--color-neutral-200); clip-path: polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+  .prd-tu { align-self: flex-end; background: var(--color-green-800); color: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+  .prd-respuesta { display: flex; flex-direction: column; }
+  .prd-par { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  /* Escribiendo: tres puntos */
+  .prd-escribe { display: none; align-self: flex-start; gap: 4px; padding: 0.8rem 0.95rem; background: #fff; box-shadow: inset 0 0 0 1px var(--color-neutral-200); }
+  .prd-escribe i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-neutral-500); animation: prd-punto 900ms ease-in-out infinite; }
+  .prd-escribe i:nth-child(2) { animation-delay: 150ms; }
+  .prd-escribe i:nth-child(3) { animation-delay: 300ms; }
+  @keyframes prd-punto { 0%, 60%, 100% { translate: 0 0; opacity: 0.5; } 30% { translate: 0 -4px; opacity: 1; } }
+
+  /* Con JS: la plática arranca con el saludo y cada pregunta aparece al tocarla. */
+  :global(html.js) .prd-par { display: none; }
+  :global(html.js) .prd-par.is-on { display: flex; }
+  :global(html.js) .prd-par .prd-respuesta { display: none; }
+  :global(html.js) .prd-par.is-escribiendo .prd-escribe { display: flex; }
+  :global(html.js) .prd-par.is-respondida .prd-respuesta { display: flex; animation: prd-llega 300ms ease; }
+  :global(html.js) .prd-par.is-on .prd-tu { animation: prd-llega 250ms ease; }
+  @keyframes prd-llega { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+
+  .prd-opciones { padding: 0.9rem 1.25rem 1.4rem; border-top: 1px solid var(--color-neutral-200); max-height: 40%; overflow-y: auto; }
+  :global(html:not(.js)) .prd-opciones { display: none; }
+  .prd-opciones:not(:has(li)) { display: none; }
+  .prd-chip { padding: 0.45rem 0.8rem; background: #fff; box-shadow: inset 0 0 0 1px var(--color-green-800); color: var(--color-green-900); font-size: 0.8125rem; font-weight: 600; text-align: left; cursor: pointer; transition: background-color 150ms, color 150ms; }
+  .prd-chip:hover { background: var(--color-green-800); color: #fff; }
+  .prd-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .prd-escribe i, :global(html.js) .prd-par.is-respondida .prd-respuesta, :global(html.js) .prd-par.is-on .prd-tu { animation: none; }
+    .prd-chip { transition: none; }
+  }
+</style>

@@ -1,0 +1,131 @@
+---
+/**
+ * TARJETAS NOSOTROS C · "Recorrido horizontal"
+ * En escritorio la sección se queda fija y, al bajar, las tarjetas pasan de
+ * derecha a izquierda como un recorrido por la empresa; una cota abajo marca
+ * el avance. En celular (y con "reducir movimiento") es un carrusel que se
+ * desliza con el dedo, con imán.
+ *
+ * Uso: <TarjetasC />  ·  <TarjetasC oscuro /> (fondo oscuro, propuesta F)
+ */
+import Cota from '../ui/Cota.astro';
+import { tarjetasNosotros, tituloTarjetas, cotaTarjetas } from './tarjetas-data';
+
+interface Props {
+  /** Fondo negro liso, título blanco y cota amarilla. */
+  oscuro?: boolean;
+}
+const { oscuro = false } = Astro.props;
+---
+
+<section aria-labelledby="tnc-titulo" data-tnc class:list={['tnc relative', oscuro ? 'tnc-oscuro bg-neutral-1000 text-text-inverse' : 'bg-neutral-100 text-text-primary']}>
+  <div class="tnc-fijo">
+    <div class="container-page tnc-cabeza">
+      <h2 id="tnc-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{tituloTarjetas}</h2>
+      <Cota texto={cotaTarjetas} class:list={['mt-4', oscuro ? 'text-text-accent' : 'text-green-800']} />
+    </div>
+
+    <div class="tnc-ventana">
+      <ul data-tnc-pista class="tnc-pista" role="list">
+        {tarjetasNosotros.map((t) => (
+          <li class="tnc-item">
+            <article class="tnc-tarjeta">
+              <div class="tnc-media">{t.foto && <img src={t.foto} alt="" loading="lazy" decoding="async" class="size-full object-cover" />}</div>
+              <div class="tnc-texto">
+                <p class="text-sm font-semibold text-text-accent">{t.etiqueta}</p>
+                <h3 class="tnc-titulo mt-2 font-display leading-[0.9] font-extrabold uppercase">{t.titulo}</h3>
+                <p class="mt-3 max-w-md type-body-m text-white/85">{t.texto}</p>
+                {t.href && <a href={t.href} class="tnc-link mt-5">{t.enlace}</a>}
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="container-page tnc-pie" aria-hidden="true">
+      <span class="tnc-barra"><i></i></span>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+
+  const sec = document.querySelector<HTMLElement>('[data-tnc]');
+  const pista = sec?.querySelector<HTMLElement>('[data-tnc-pista]');
+  const escritorio = window.matchMedia('(min-width: 64rem)');
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (sec && pista && !quieto) {
+    /* Distancia que recorre la pista: hasta que la última tarjeta queda completa,
+       con el mismo margen a la derecha que el de la izquierda. Se mide con
+       offsetLeft (no le afecta el desplazamiento actual). */
+    const FIN = 0.88; // el recorrido termina al 88 % y la última tarjeta se queda quieta un momento
+    const medir = () => {
+      const on = escritorio.matches;
+      sec.classList.toggle('is-fijo', on);
+      if (!on) { sec.style.removeProperty('--recorrido'); sec.style.removeProperty('height'); return; }
+      const ultima = pista.lastElementChild as HTMLElement | null;
+      if (!ultima) return;
+      const margen = parseFloat(getComputedStyle(pista).paddingLeft) || 0;
+      const sobra = Math.max(0, ultima.offsetLeft + ultima.offsetWidth + margen - pista.clientWidth);
+      sec.style.setProperty('--recorrido', `${sobra}px`);
+      sec.style.height = `calc(100svh + ${Math.round(sobra / FIN)}px)`;
+    };
+    medir();
+    document.fonts?.ready.then(medir);
+    window.addEventListener('resize', medir);
+    escritorio.addEventListener('change', medir);
+    progresoScroll(sec, 'fijo');
+  }
+</script>
+
+<style>
+  .tnc-fijo { padding-block: 5rem; }
+  .tnc-ventana { margin-top: 2.5rem; }
+  .tnc-pista {
+    position: relative; display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding-inline: var(--container-gutter, 1.25rem); scroll-padding-inline: var(--container-gutter, 1.25rem);
+  }
+  .tnc-pista::-webkit-scrollbar { display: none; }
+  /* Tarjetas grandes: la foto llena la tarjeta y el texto va abajo sobre negro con desenfoque. */
+  .tnc-item { flex: 0 0 min(86vw, 26rem); height: min(72svh, 36rem); scroll-snap-align: start; }
+  .tnc-tarjeta {
+    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end;
+    height: 100%; overflow: hidden; background: var(--color-neutral-900); color: #fff;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  .tnc-media { position: absolute; inset: 0; z-index: -1; }
+  .tnc-media img { transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .tnc-tarjeta:hover .tnc-media img { scale: 1.05; }
+  .tnc-texto { display: flex; flex-direction: column; padding: 1.5rem 1.75rem 2rem; background: rgb(0 0 0 / 50%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .tnc-titulo { font-size: clamp(2.25rem, 9vw, 3rem); }
+  .tnc-link { width: fit-content; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; color: #fff; text-decoration: underline; text-decoration-color: var(--color-accent-primary); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .tnc-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-accent-primary); }
+  .tnc-pie { display: none; }
+
+  /* Escritorio: la sección se queda fija y la pista se mueve con el scroll */
+  .tnc.is-fijo .tnc-fijo { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; justify-content: center; padding-block: 2rem; overflow: hidden; }
+  .tnc.is-fijo .tnc-pista { overflow: visible; scroll-snap-type: none; padding-left: max(var(--container-gutter, 2rem), calc((100vw - 80rem) / 2 + var(--container-gutter, 2rem))); translate: calc(min(1, var(--p, 0) / 0.88) * -1 * var(--recorrido, 0px)) 0; }
+  /* Escritorio: las tarjetas ocupan casi todo el alto que queda bajo el título. */
+  .tnc.is-fijo .tnc-ventana { flex: 1; min-height: 0; margin-top: 2rem; }
+  .tnc.is-fijo .tnc-pista { height: 100%; }
+  .tnc.is-fijo .tnc-item { flex-basis: clamp(28rem, 40vw, 42rem); height: 100%; }
+  .tnc.is-fijo .tnc-titulo { font-size: clamp(2.75rem, 4vw, 4.5rem); }
+  .tnc.is-fijo .tnc-texto { padding: 2rem 2.5rem 2.5rem; }
+  .tnc.is-fijo .tnc-pie { display: block; margin-top: 1.5rem; }
+  .tnc-barra { position: relative; display: block; height: 2px; background: var(--color-neutral-300); }
+  .tnc-barra i { position: absolute; inset: 0; background: var(--color-green-800); transform-origin: left; scale: min(1, var(--p, 0) / 0.88) 1; }
+  .tnc-barra::before, .tnc-barra::after { content: ""; position: absolute; top: -5px; width: 2px; height: 12px; background: var(--color-green-800); rotate: 35deg; }
+  .tnc-barra::before { left: 0; }
+  .tnc-barra::after { right: 0; }
+
+  /* Fondo oscuro: la cota de avance en amarillo sobre línea tenue; tarjetas con borde fino para separarse del fondo. */
+  .tnc-oscuro .tnc-barra { background: rgb(255 255 255 / 18%); }
+  .tnc-oscuro .tnc-barra i, .tnc-oscuro .tnc-barra::before, .tnc-oscuro .tnc-barra::after { background: var(--color-accent-primary); }
+  .tnc-oscuro .tnc-tarjeta { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tnc-media img { transition: none; }
+  }
+</style>

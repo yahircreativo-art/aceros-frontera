@@ -1,0 +1,43 @@
+---
+/**
+ * Contenido de la página Nosotros (Figma: "About"):
+ * 1. Portada + historia (HistoriaLogo): el isotipo viaja y se acomoda junto a la historia.
+ * 2. Tarjetas: por defecto la cuadrícula publicada; las propuestas pasan otra en `Tarjetas`.
+ * 3. Cotización (Quote Form + "¿Por qué cotizar con nosotros?").
+ * La usan /nosotros y las vistas internas /propuestas/nosotros-tarjetas-x/.
+ */
+import Base from '../layouts/Base.astro';
+import Header from './navbars/NavbarC.astro';
+import Footer from './Footer.astro';
+import Cotizacion from './contacto/Cotizacion.astro';
+import HistoriaLogo from './nosotros/HistoriaLogo.astro';
+import TarjetasActual from './tarjetas-nosotros/TarjetasActual.astro';
+import type { PageId } from '../lib/seo';
+import type { Producto } from '../lib/types';
+
+interface Props {
+  productos: Producto[];
+  page?: PageId;
+  canonicalPath?: string;
+  Tarjetas?: any;
+}
+const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual } = Astro.props;
+---
+
+<Base page={page} canonicalPath={canonicalPath}>
+  <Header productos={productos} />
+
+  <main id="contenido">
+    <HistoriaLogo />
+    <Tarjetas />
+
+    <section class="bg-surface-canvas py-16 lg:py-24">
+      <div class="container-page">
+        <Cotizacion />
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+  <slot />
+</Base>

@@ -1,0 +1,99 @@
+---
+/**
+ * MARCAS B · "Placas atornilladas"
+ * Tablero claro con una placa de acero por marca: esquina cortada y cuatro
+ * tornillos. Al entrar en pantalla las placas caen en cascada y los tornillos
+ * giran como si se apretaran. Al pasar el cursor (o con foco) la placa se
+ * levanta y muestra el nombre. La última placa invita a preguntar por una
+ * marca que no esté en la lista.
+ *
+ * Uso: <MarcasB />
+ */
+import Cota from '../ui/Cota.astro';
+import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
+---
+
+<section id="marcas" data-mcb class="mcb scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28">
+  <div class="container-page">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Marcas que manejamos</h2>
+        <Cota texto={cotaMarcas} class="mt-4 text-green-800" />
+      </div>
+      <p class="max-w-sm type-body-m text-text-secondary">Pregunta por la marca que usas en tu obra o taller.</p>
+    </div>
+
+    <ul class="mcb-tablero mt-12" role="list">
+      {marcas.map((m, i) => (
+        <li class="mcb-placa" style={`--i:${i}`}>
+          <div class="mcb-cara" tabindex="0">
+            <img src={m.imagen} alt={m.nombre} loading="lazy" decoding="async" width="300" height="300" class="mcb-logo" />
+            <span class="mcb-nombre" aria-hidden="true">{m.nombre}</span>
+            {['tl', 'tr', 'bl', 'br'].map((t) => <i class:list={['mcb-tornillo', `mcb-${t}`]} aria-hidden="true"></i>)}
+          </div>
+        </li>
+      ))}
+      <li class="mcb-placa" style={`--i:${marcas.length}`}>
+        <a href={preguntarMarca} target="_blank" rel="noopener noreferrer" class="mcb-cara mcb-pregunta">
+          <span class="font-display text-xl leading-none font-extrabold uppercase">¿No ves tu marca?</span>
+          <span class="type-body-s underline underline-offset-4">Preguntar por WhatsApp</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { alAparecer } from '../../lib/scroll-progreso';
+  const sec = document.querySelector<HTMLElement>('[data-mcb]');
+  if (sec) alAparecer([sec], 0.15);
+</script>
+
+<style>
+  .mcb-tablero { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 40rem) { .mcb-tablero { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 64rem) { .mcb-tablero { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+  .mcb-cara {
+    --chamfer: 14px;
+    position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden;
+    background: #fff;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
+    box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+    transition: translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms;
+  }
+  .mcb-cara:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-green-800); }
+  .mcb-logo { width: 88%; height: 88%; object-fit: cover; transition: translate 300ms ease, scale 300ms ease; }
+  .mcb-nombre {
+    position: absolute; inset-inline: 0; bottom: 0; padding: 0.3rem 0.6rem;
+    background: var(--color-green-800); color: #fff; font-weight: 600; font-size: 0.8rem; text-align: center;
+    translate: 0 100%; transition: translate 250ms ease;
+  }
+  .mcb-cara:hover .mcb-nombre, .mcb-cara:focus-visible .mcb-nombre { translate: 0 0; }
+  .mcb-cara:hover .mcb-logo, .mcb-cara:focus-visible .mcb-logo { translate: 0 -8%; scale: 0.92; }
+
+  .mcb-pregunta { gap: 0.5rem; align-content: center; padding: 1rem; background: var(--color-accent-primary); color: var(--color-neutral-1000); text-align: center; box-shadow: none; }
+
+  /* Tornillo: cabeza gris con ranura */
+  .mcb-tornillo {
+    position: absolute; width: 9px; height: 9px; border-radius: 50%;
+    background: radial-gradient(circle, var(--color-neutral-300) 55%, var(--color-neutral-400) 56%);
+  }
+  .mcb-tornillo::after { content: ""; position: absolute; inset: 4px 1px; background: var(--color-neutral-500); }
+  .mcb-tl { top: 7px; left: 7px; } .mcb-tr { top: 7px; right: 7px; }
+  .mcb-bl { bottom: 7px; left: 7px; } .mcb-br { bottom: 7px; right: 7px; display: none; }
+
+  /* Cascada al aparecer */
+  :global(html.js) .mcb .mcb-placa { opacity: 0; translate: 0 -24px; }
+  :global(html.js) .mcb .mcb-tornillo { rotate: -180deg; }
+  :global(html.js) .mcb.is-visible .mcb-placa {
+    opacity: 1; translate: 0 0;
+    transition: opacity 400ms ease calc(var(--i) * 35ms), translate 500ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 35ms);
+  }
+  :global(html.js) .mcb.is-visible .mcb-tornillo { rotate: 0deg; transition: rotate 500ms ease calc(var(--i) * 35ms + 350ms); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .mcb .mcb-placa, :global(html.js) .mcb.is-visible .mcb-placa { opacity: 1; translate: none; transition: none; }
+    :global(html.js) .mcb .mcb-tornillo { rotate: 0deg; transition: none; }
+    .mcb-cara, .mcb-logo, .mcb-nombre { transition: none; }
+  }
+</style>

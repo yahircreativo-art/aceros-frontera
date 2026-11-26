@@ -55,6 +55,21 @@ import ServiciosG from '../../components/servicios-propuestas/ServiciosG.astro';
 import ServiciosH from '../../components/servicios-propuestas/ServiciosH.astro';
 import ServiciosI from '../../components/servicios-propuestas/ServiciosI.astro';
 import ServiciosJ from '../../components/servicios-propuestas/ServiciosJ.astro';
+import MarcasA from '../../components/marcas-propuestas/MarcasA.astro';
+import MarcasB from '../../components/marcas-propuestas/MarcasB.astro';
+import MarcasC from '../../components/marcas-propuestas/MarcasC.astro';
+import MarcasD from '../../components/marcas-propuestas/MarcasD.astro';
+import MarcasE from '../../components/marcas-propuestas/MarcasE.astro';
+import Bocetos from '../../components/home/Bocetos.astro';
+import PerfilObra from '../../components/home/PerfilObra.astro';
+import PlanosC from '../../components/planos-propuestas/PlanosC.astro';
+import PlanosD from '../../components/planos-propuestas/PlanosD.astro';
+import PlanosE from '../../components/planos-propuestas/PlanosE.astro';
+import PreguntasA from '../../components/preguntas-propuestas/PreguntasA.astro';
+import PreguntasB from '../../components/preguntas-propuestas/PreguntasB.astro';
+import PreguntasC from '../../components/preguntas-propuestas/PreguntasC.astro';
+import PreguntasD from '../../components/preguntas-propuestas/PreguntasD.astro';
+import PreguntasE from '../../components/preguntas-propuestas/PreguntasE.astro';
 import FooterA from '../../components/footers/FooterA.astro';
 import FooterB from '../../components/footers/FooterB.astro';
 import FooterC from '../../components/footers/FooterC.astro';
@@ -90,6 +105,9 @@ const componentes: Record<SeccionPropuesta, Record<string, any>> = {
   catalogo: { A: CatalogoA, B: CatalogoB, C: CatalogoC, D: CatalogoD, E: CatalogoE },
   resenas: { A: ResenasA, B: ResenasB, C: ResenasC, D: ResenasD, E: ResenasE, F: ResenasF, G: ResenasG },
   servicios: { A: ServiciosA, B: ServiciosB, C: ServiciosC, D: ServiciosD, E: ServiciosE, F: ServiciosF, G: ServiciosG, H: ServiciosH, I: ServiciosI, J: ServiciosJ },
+  marcas: { A: MarcasA, B: MarcasB, C: MarcasC, D: MarcasD, E: MarcasE },
+  planos: { A: Bocetos, B: PerfilObra, C: PlanosC, D: PlanosD, E: PlanosE },
+  preguntas: { A: PreguntasA, B: PreguntasB, C: PreguntasC, D: PreguntasD, E: PreguntasE },
   footer: { A: FooterA, B: FooterB, C: FooterC, D: FooterD, E: FooterE },
   contacto: { A: ContactoA, B: ContactoB, C: ContactoC, D: ContactoD, E: ContactoE },
 };
@@ -110,6 +128,9 @@ const ruta = Astro.params.variante ? `/propuestas/${Astro.params.variante}/` : '
   Contacto={componentes.contacto[seleccion.contacto]}
   Pie={componentes.footer[seleccion.footer]}
   ServiciosSec={componentes.servicios[seleccion.servicios]}
+  Marcas={seleccion.marcas ? componentes.marcas[seleccion.marcas] : undefined}
+  Planos={componentes.planos[seleccion.planos]}
+  Preguntas={seleccion.preguntas ? componentes.preguntas[seleccion.preguntas] : undefined}
 >
   <PanelPropuestas seleccion={seleccion} vista={vista} />
 </Portada>

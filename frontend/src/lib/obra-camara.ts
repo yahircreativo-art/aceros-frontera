@@ -84,9 +84,14 @@ export interface OpcionesObra {
   unaVez?: boolean;
   /** Con `unaVez`: se llama una vez, cuando la obra queda terminada. */
   alTerminar?: () => void;
+  /**
+   * Avance controlado desde fuera (p. ej. el scroll), 0–1: dibuja la primera
+   * escena hasta ese punto y mueve la cámara por todas sus tomas. Sin bucle ni borrado.
+   */
+  progreso?: () => number;
 }
 
-export function iniciarObra({ svg, escenas, centroX = () => 0.5, escala: escalaExtra = () => 1, alCambiar, alAvanzar, unaVez = false, alTerminar }: OpcionesObra) {
+export function iniciarObra({ svg, escenas, centroX = () => 0.5, escala: escalaExtra = () => 1, alCambiar, alAvanzar, unaVez = false, alTerminar, progreso }: OpcionesObra) {
   const listas = escenas.map(preparar);
   const max = Math.max(...listas.map((l) => l.piezas.length));
   const capa = document.createElementNS(SVG, 'g');
@@ -149,7 +154,10 @@ export function iniciarObra({ svg, escenas, centroX = () => 0.5, escala: escalaE
     raf = requestAnimationFrame(cuadro);
     let t = (ahora - inicio) / 1000;
     let L = listas[indice];
-    if (unaVez) {
+    const avance = progreso ? limitar(progreso()) : -1;
+    if (progreso) {
+      t = avance * L.dibujo;
+    } else if (unaVez) {
       if (t >= L.dibujo) {
         t = L.dibujo;
         if (!terminada) { terminada = true; alTerminar?.(); }
@@ -161,11 +169,11 @@ export function iniciarObra({ svg, escenas, centroX = () => 0.5, escala: escalaE
       L = listas[indice];
       alCambiar?.(indice);
     }
-    alAvanzar?.(indice, unaVez ? t / L.dibujo : t / L.total);
+    alAvanzar?.(indice, progreso ? avance : unaVez ? t / L.dibujo : t / L.total);
 
     px += (tpx - px) * 0.04;
     py += (tpy - py) * 0.04;
-    const cam = camara(L.tomas, t / L.total);
+    const cam = camara(L.tomas, progreso ? avance : t / L.total);
     const az = ((Math.min(80, Math.max(10, cam.az + px * 6))) * Math.PI) / 180;
     const el = ((Math.min(60, Math.max(8, cam.el - py * 4))) * Math.PI) / 180;
     const ce = Math.cos(el), se = Math.sin(el), ca = Math.cos(az), sa = Math.sin(az);

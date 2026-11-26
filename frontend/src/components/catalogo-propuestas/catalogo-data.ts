@@ -3,9 +3,10 @@
  * (CatalogoA…E). Cada familia lleva su boceto isométrico de línea
  * (mismo motor que la sección "Planos": src/lib/planos.ts).
  */
-import { familias, rutaFamilia, type Familia } from '../../data/familias';
+import { existsSync } from 'node:fs';
+import { familias, rutaFamilia, slugFamilia, type Familia } from '../../data/familias';
 import { piezasPlano, crearPlano, type Plano, type Punto } from '../../lib/planos';
-import { rutaInterna } from '../../lib/asset-url';
+import { assetUrl, rutaInterna } from '../../lib/asset-url';
 import { rutaCategoria } from '../../lib/categorias';
 import { whatsappUrl } from '../../lib/seo';
 import type { Producto } from '../../lib/types';
@@ -61,6 +62,14 @@ export interface FamiliaCatalogo extends Familia {
   plano: Plano;
   pieza: string;
   spec: string;
+  /** Foto de bodegón de la familia, si existe en public/images/bodegones-imagenes/. */
+  foto?: string;
+}
+
+/** Bodegón por familia: basta con dejar `bodegon-<slug>.webp` en la carpeta. */
+function fotoBodegon(f: Familia): string | undefined {
+  const ruta = `/images/bodegones-imagenes/bodegon-${slugFamilia(f)}.webp`;
+  return existsSync(`public${ruta}`) ? assetUrl(ruta) : undefined;
 }
 
 /** Familias con enlace a su categoría del catálogo en línea y su boceto. */
@@ -72,6 +81,7 @@ export function prepararFamilias(productos: Producto[]): FamiliaCatalogo[] {
     href: rutaInterna(rutaFamilia(f, categoriasSitio)),
     ...bocetos[f.icono],
     spec: bocetos[f.icono].spec.replace(/ · /g, ', '),
+    foto: fotoBodegon(f),
   }));
 }
 

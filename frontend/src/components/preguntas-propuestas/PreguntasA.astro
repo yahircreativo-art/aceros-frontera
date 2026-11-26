@@ -1,0 +1,77 @@
+---
+/**
+ * PREGUNTAS A · "Acordeón"
+ * Fondo claro. A la izquierda (fija en escritorio) el titular y el botón
+ * para hacer otra pregunta por WhatsApp; a la derecha las preguntas en
+ * acordeón: una abierta a la vez, con un "+" en placa de esquina cortada que
+ * gira a "×". Hecho con <details>, así que funciona sin JavaScript.
+ *
+ * Uso: <PreguntasA />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
+---
+
+<section id="preguntas" class="pra scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-16">
+    <div class="min-w-0 lg:sticky lg:top-28 lg:self-start">
+      <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Preguntas frecuentes</h2>
+      <Cota texto={cotaPreguntas} class="mt-4 text-green-800" />
+      <p class="mt-6 max-w-sm type-body-m text-text-secondary">¿No encuentras tu respuesta? Escríbenos y te respondemos por WhatsApp.</p>
+      <div class="mt-8">
+        <Button href={preguntarOtra()} target="_blank" rel="noopener noreferrer" variant="primary" icon="whatsapp" iconPosition="right" label="Hacer otra pregunta" />
+      </div>
+    </div>
+
+    <div class="min-w-0 border-t-2 border-green-800">
+      {preguntas.map((p, i) => (
+        <details name="preguntas-a" class="pra-item" open={i === 0}>
+          <summary class="pra-pregunta">
+            <span class="font-display text-[clamp(1.35rem,2.2vw,1.75rem)] leading-tight font-extrabold uppercase">{p.pregunta}</span>
+            <span class="pra-signo" aria-hidden="true"><i></i><i></i></span>
+          </summary>
+          <div class="pra-respuesta">
+            <p class="max-w-2xl type-body-m text-text-secondary">{p.respuesta}</p>
+            {p.enlace && (
+              <a href={p.enlace.href} target={p.enlace.externo ? '_blank' : undefined} rel={p.enlace.externo ? 'noopener noreferrer' : undefined} class="mt-4 inline-flex w-fit border-b-2 border-accent-primary pb-0.5 type-button-s text-green-900 hover:text-green-700">{p.enlace.texto}</a>
+            )}
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .pra-item { border-bottom: 1px solid var(--color-neutral-300); }
+  .pra-pregunta { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.4rem; cursor: pointer; list-style: none; transition: color 150ms; }
+  .pra-pregunta::-webkit-details-marker { display: none; }
+  .pra-pregunta:hover { color: var(--color-green-800); }
+  .pra-pregunta:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--color-accent-primary); }
+
+  /* "+" en placa con chaflán; abierto gira a "×" y se pone amarillo */
+  .pra-signo {
+    position: relative; display: block; width: 2.5rem; height: 2.5rem; flex-shrink: 0;
+    background: var(--color-green-800);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+    transition: background-color 250ms, rotate 300ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .pra-signo i { position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; translate: -50% -50%; background: #fff; transition: background-color 250ms; }
+  .pra-signo i + i { rotate: 90deg; }
+  .pra-item[open] .pra-signo { background: var(--color-accent-primary); rotate: 45deg; }
+  .pra-item[open] .pra-signo i { background: var(--color-neutral-1000); }
+
+  .pra-respuesta { padding-bottom: 1.6rem; padding-right: 4rem; display: flex; flex-direction: column; }
+
+  /* Apertura suave donde el navegador lo permite */
+  @supports (interpolate-size: allow-keywords) {
+    .pra { interpolate-size: allow-keywords; }
+    .pra-item::details-content { height: 0; overflow: clip; transition: height 350ms cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 350ms allow-discrete; }
+    .pra-item[open]::details-content { height: auto; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pra-signo, .pra-signo i, .pra-item::details-content { transition: none; }
+  }
+</style>

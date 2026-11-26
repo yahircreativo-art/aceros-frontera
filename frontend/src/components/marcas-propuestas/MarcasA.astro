@@ -1,0 +1,262 @@
+---
+/**
+ * MARCAS A · "Obra en elevación"
+ * Un edificio visto de lado (elevación de plano) que se construye con el
+ * scroll: primero la cimentación; luego, piso por piso, crecen las columnas,
+ * la grúa baja la viga de la losa y en los claros aparecen las placas con los
+ * logos de las marcas. Una cota vertical sigue la altura de la obra y, a la
+ * izquierda, el contador dice cuántas marcas van "en obra".
+ *
+ * La sección se queda fija mientras se recorre (sticky). Sin JavaScript o con
+ * "reducir movimiento" el edificio aparece completo y la sección no es alta.
+ *
+ * Uso: <MarcasA />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { marcas, cotaMarcas, preguntarMarca, enGrupos } from './marcas-data';
+
+/* Geometría del plano (unidades del viewBox) */
+const BAHIAS = 3;
+const CLARO = 130;
+const ALTO_PISO = 78;
+const X0 = 110;
+const SUELO = 880;
+const PLUMA = 70;
+const MASTIL = 572;
+const CENTRO = X0 + (BAHIAS * CLARO) / 2;
+const VB_ANCHO = 640;
+const VB_ALTO = 930;
+
+const pisos = enGrupos(marcas, BAHIAS);
+const columnasX = Array.from({ length: BAHIAS + 1 }, (_, i) => X0 + i * CLARO);
+const ancho = BAHIAS * CLARO;
+
+/* Celosía de la grúa: mástil y pluma como dos cuerdas con diagonales en zigzag. */
+const zigzagV = (x: number, y0: number, y1: number, a: number, paso: number) => {
+  let d = `M${x - a} ${y0}V${y1}M${x + a} ${y0}V${y1}M${x - a} ${y0}`;
+  for (let y = y0, i = 0; y > y1; y -= paso, i++) d += `L${i % 2 ? x - a : x + a} ${Math.max(y1, y - paso)}`;
+  return d;
+};
+const zigzagH = (y: number, x0: number, x1: number, a: number, paso: number) => {
+  let d = `M${x0} ${y - a}H${x1}M${x0} ${y + a}H${x1}M${x0} ${y + a}`;
+  for (let x = x0, i = 0; x < x1; x += paso, i++) d += `L${Math.min(x1, x + paso)} ${i % 2 ? y + a : y - a}`;
+  return d;
+};
+const mastil = zigzagV(MASTIL, SUELO, PLUMA + 8, 9, 22);
+const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
+---
+
+<section id="marcas" data-mca class="mca relative scroll-mt-24 bg-green-950 text-text-inverse" style={`--pisos:${pisos.length}`}>
+  <div class="mca-fijo container-page grid h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden py-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-1 lg:items-center lg:gap-10 lg:py-10">
+    <div class="min-w-0">
+      <Cota texto={cotaMarcas} class="text-text-accent" />
+      <h2 class="mt-3 font-display text-[clamp(2.25rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Marcas que manejamos</h2>
+      <p class="mt-4 hidden max-w-md type-body-m text-text-inverse-muted sm:block">Pregunta por la marca que usas en tu obra o taller.</p>
+
+      <p class="mt-4 flex items-baseline gap-3 lg:mt-10" aria-hidden="true">
+        <span data-mca-n class="font-display text-[clamp(3rem,7vw,6rem)] leading-none font-extrabold text-accent-primary">{marcas.length}</span>
+        <span class="type-body-m text-text-inverse-muted">de {marcas.length} marcas en obra</span>
+      </p>
+      <p data-mca-piso class="mt-2 hidden min-h-[3em] max-w-sm type-body-s text-text-inverse-muted lg:block" aria-hidden="true"></p>
+
+      <div class="mt-8 hidden lg:block">
+        <Button href={preguntarMarca} target="_blank" rel="noopener noreferrer" variant="secondary" icon="whatsapp" iconPosition="right" label="Preguntar por una marca" />
+      </div>
+
+      <ul class="sr-only">
+        {marcas.map((m) => <li>{m.nombre}</li>)}
+      </ul>
+    </div>
+
+    <div class="mca-lienzo relative min-h-0 min-w-0 self-stretch">
+      <svg viewBox={`0 0 ${VB_ANCHO} ${VB_ALTO}`} class="absolute inset-0 size-full" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <defs>
+          <pattern id="mca-tierra" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="10" class="mca-trazo" />
+          </pattern>
+        </defs>
+
+        <!-- Terreno y cimentación (líneas ocultas a trazos) -->
+        <g class="mca-cim">
+          <rect x="0" y={SUELO} width={VB_ANCHO} height="40" fill="url(#mca-tierra)" opacity="0.35" />
+          <line x1="0" y1={SUELO} x2={VB_ANCHO} y2={SUELO} class="mca-trazo" stroke-width="2" />
+          {columnasX.map((x) => (
+            <path d={`M${x - 4} ${SUELO}V${SUELO + 22}H${x - 22}V${SUELO + 36}H${x + 22}V${SUELO + 22}H${x + 4}`} class="mca-oculto" />
+          ))}
+          <path d={`M${MASTIL - 26} ${SUELO}V${SUELO + 38}H${MASTIL + 26}V${SUELO}`} class="mca-oculto" />
+          <rect x={X0 - 10} y={SUELO - 8} width={ancho + 20} height="8" class="mca-viga" />
+        </g>
+
+        <!-- Pisos -->
+        {pisos.map((grupo, i) => {
+          const base = SUELO - 8 - i * ALTO_PISO;
+          const tope = base - ALTO_PISO;
+          return (
+            <g data-mca-p class="mca-piso" data-n={grupo.length}>
+              {columnasX.map((x) => (
+                <rect x={x - 4} y={tope} width="8" height={ALTO_PISO} class="mca-columna" />
+              ))}
+              {grupo.map((m, k) => {
+                const px = X0 + k * CLARO + 12;
+                const py = tope + 14;
+                const w = CLARO - 24;
+                const h = ALTO_PISO - 22;
+                return (
+                  <g class="mca-placa" style={`--k:${k}`}>
+                    <path d={`M${px} ${py}H${px + w}V${py + h - 9}L${px + w - 9} ${py + h}H${px}Z`} class="mca-placa-fondo" />
+                    <image href={m.imagen} x={px + 6} y={py + 4} width={w - 12} height={h - 8} preserveAspectRatio="xMidYMid slice" />
+                  </g>
+                );
+              })}
+              <rect x={X0 - 10} y={tope - 8} width={ancho + 20} height="8" class="mca-viga mca-losa" />
+            </g>
+          );
+        })}
+
+        <!-- Cota vertical de la altura de la obra -->
+        <g class="mca-cota">
+          <line data-mca-cota x1={X0 + ancho + 34} y1={SUELO} x2={X0 + ancho + 34} y2={SUELO} class="mca-trazo" />
+          <line x1={X0 + ancho + 26} y1={SUELO} x2={X0 + ancho + 42} y2={SUELO} class="mca-trazo" />
+          <line data-mca-cota-tope x1={X0 + ancho + 26} y1={SUELO} x2={X0 + ancho + 42} y2={SUELO} class="mca-trazo" />
+        </g>
+
+        <!-- Grúa torre -->
+        <g class="mca-grua">
+          <path d={mastil} class="mca-trazo" />
+          <path d={pluma} class="mca-trazo" />
+          <path d={`M${MASTIL} ${PLUMA - 6}L${MASTIL} 22M60 ${PLUMA - 6}L${MASTIL} 22L628 ${PLUMA - 6}`} class="mca-trazo" />
+          <rect x="600" y={PLUMA + 6} width="28" height="26" class="mca-contrapeso" />
+          <rect x={MASTIL - 14} y={PLUMA + 8} width="28" height="20" class="mca-cabina" />
+          <g data-mca-carro>
+            <rect x={CENTRO - 10} y={PLUMA + 6} width="20" height="8" class="mca-contrapeso" />
+          </g>
+          <g data-mca-carga>
+            <line data-mca-cable x1={CENTRO} y1={PLUMA + 14} x2={CENTRO} y2="140" class="mca-trazo" />
+            <g data-mca-gancho>
+              <rect x={CENTRO - 7} y="-14" width="14" height="14" class="mca-contrapeso" />
+              <g data-mca-viga>
+                <path d={`M${CENTRO} 0L${X0 + 20} 34M${CENTRO} 0L${X0 + ancho - 20} 34`} class="mca-trazo" />
+                <rect x={X0 - 10} y="34" width={ancho + 20} height="8" class="mca-viga" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="lg:hidden">
+      <Button href={preguntarMarca} target="_blank" rel="noopener noreferrer" variant="secondary" size="sm" fullWidth icon="whatsapp" iconPosition="right" label="Preguntar por una marca" />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+
+  const sec = document.querySelector<HTMLElement>('[data-mca]');
+  if (sec) {
+    const pisos = [...sec.querySelectorAll<SVGGElement>('[data-mca-p]')];
+    const n = sec.querySelector<HTMLElement>('[data-mca-n]')!;
+    const etiqueta = sec.querySelector<HTMLElement>('[data-mca-piso]')!;
+    const carga = sec.querySelector<SVGGElement>('[data-mca-carga]')!;
+    const gancho = sec.querySelector<SVGGElement>('[data-mca-gancho]')!;
+    const viga = sec.querySelector<SVGGElement>('[data-mca-viga]')!;
+    const cable = sec.querySelector<SVGLineElement>('[data-mca-cable]')!;
+    const cota = sec.querySelector<SVGLineElement>('[data-mca-cota]')!;
+    const cotaTope = sec.querySelector<SVGLineElement>('[data-mca-cota-tope]')!;
+    const nombresPorPiso = [...sec.querySelectorAll<HTMLLIElement>('.sr-only li')].map((li) => li.textContent ?? '');
+
+    /* Debe coincidir con la geometría del frontmatter */
+    const SUELO = 880, ALTO = 78, ARRIBA = 96;
+    const INICIO = 0.06, FIN = 0.94;
+    const tramo = (FIN - INICIO) / pisos.length;
+    const suave = (t: number) => 1 - Math.pow(1 - t, 3);
+    const lim = (t: number) => Math.min(1, Math.max(0, t));
+    const tamGrupo = Math.max(...pisos.map((p) => Number(p.dataset.n)));
+
+    const pintar = (p: number) => {
+      let colocadas = 0;
+      let alto = SUELO - 8;
+      pisos.forEach((piso, i) => {
+        const f = lim((p - INICIO - i * tramo) / tramo);
+        piso.style.setProperty('--f', f.toFixed(3));
+        const enPiso = Number(piso.dataset.n);
+        for (let k = 0; k < enPiso; k++) if ((f - 0.6 - k * 0.1) / 0.15 >= 0.5) colocadas++;
+        if (f > 0) alto = SUELO - 8 - i * ALTO - ALTO * Math.min(1, f / 0.25);
+        if (f >= 0.6) alto = SUELO - 8 - (i + 1) * ALTO - 8;
+      });
+      n.textContent = String(colocadas);
+
+      /* Grúa: la viga baja de la pluma a su losa; luego el gancho sube vacío. */
+      const activo = Math.min(pisos.length - 1, Math.max(0, Math.floor((p - INICIO) / tramo)));
+      const f = lim((p - INICIO - activo * tramo) / tramo);
+      const losa = SUELO - 8 - (activo + 1) * ALTO - 8 - 34;
+      let y = ARRIBA;
+      let conViga = true;
+      if (p >= FIN) { conViga = false; }
+      else if (f < 0.2) y = ARRIBA;
+      else if (f < 0.6) y = ARRIBA + (losa - ARRIBA) * suave((f - 0.2) / 0.4);
+      else { conViga = false; y = losa + (ARRIBA - losa) * suave(lim((f - 0.6) / 0.25)); }
+      gancho.setAttribute('transform', `translate(0 ${y.toFixed(1)})`);
+      cable.setAttribute('y2', String(y - 14));
+      viga.style.opacity = conViga ? '1' : '0';
+      carga.style.opacity = p >= FIN ? '0' : '1';
+
+      cota.setAttribute('y2', alto.toFixed(1));
+      cotaTope.setAttribute('y1', alto.toFixed(1));
+      cotaTope.setAttribute('y2', alto.toFixed(1));
+
+      const listo = pisos.reduce((a, piso, i) => (Number(piso.style.getPropertyValue('--f')) >= 0.85 ? i : a), -1);
+      etiqueta.textContent = listo < 0
+        ? 'Cimentación'
+        : `Piso ${listo + 1}: ${nombresPorPiso.slice(listo * tamGrupo, listo * tamGrupo + Number(pisos[listo].dataset.n)).join(', ')}`;
+    };
+
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (quieto) pintar(1);
+    else progresoScroll(sec, 'fijo', pintar);
+  }
+</script>
+
+<style>
+  /* Recorrido largo para que cada piso tenga su tramo de scroll. */
+  .mca { height: calc(100svh + var(--pisos) * 45svh); }
+  .mca-fijo { position: sticky; top: 0; }
+  .mca-lienzo {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .mca-trazo { fill: none; stroke: rgb(255 255 255 / 55%); stroke-width: 1.5; }
+  .mca-oculto { fill: none; stroke: rgb(255 255 255 / 40%); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .mca-viga { fill: var(--color-accent-primary); }
+  .mca-columna { fill: rgb(255 255 255 / 85%); }
+  .mca-contrapeso { fill: rgb(255 255 255 / 70%); }
+  .mca-cabina { fill: var(--color-accent-primary); }
+  .mca-placa-fondo { fill: #fff; }
+
+  /* Cada piso recibe --f (0 → 1) desde el script.
+     0–0.25 crecen las columnas · 0.6 llega la losa · 0.6–1 se atornillan las placas. */
+  .mca-piso { --f: 1; }
+  :global(html.js) .mca-piso { --f: 0; }
+  .mca-columna { transform-box: fill-box; transform-origin: bottom; transform: scaleY(clamp(0, calc(var(--f) / 0.25), 1)); }
+  .mca-losa { opacity: clamp(0, calc((var(--f) - 0.6) * 1000), 1); }
+  .mca-placa {
+    --v: clamp(0, calc((var(--f) - 0.6 - var(--k) * 0.1) / 0.15), 1);
+    opacity: var(--v);
+    transform: translateY(calc((1 - var(--v)) * -10px));
+  }
+
+  /* Sin JS: edificio completo, grúa sin carga y sección de alto normal. */
+  :global(html:not(.js)) .mca { height: auto; }
+  :global(html:not(.js)) .mca-fijo { position: static; }
+  :global(html:not(.js)) [data-mca-carga] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mca { height: auto; }
+    .mca-fijo { position: static; }
+  }
+</style>

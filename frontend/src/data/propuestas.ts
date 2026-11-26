@@ -5,7 +5,7 @@
  * Para publicar otra variante: cambia `actual` aquí y el import en
  * src/pages/index.astro.
  */
-export type SeccionPropuesta = 'navbar' | 'hero' | 'nosotros' | 'catalogo' | 'resenas' | 'contacto' | 'footer' | 'servicios';
+export type SeccionPropuesta = 'navbar' | 'hero' | 'nosotros' | 'catalogo' | 'resenas' | 'contacto' | 'footer' | 'servicios' | 'marcas' | 'planos' | 'preguntas';
 
 export interface Propuesta {
   id: SeccionPropuesta;
@@ -21,11 +21,17 @@ export const propuestas: Propuesta[] = [
   { id: 'navbar', titulo: 'Navbar', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'E' },
   { id: 'hero', titulo: 'Hero', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'], actual: 'M' },
   { id: 'nosotros', titulo: 'Nosotros', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'C' },
+  /* '' = la cinta de logos de siempre (components/home/Marcas.astro). */
+  { id: 'marcas', titulo: 'Marcas', letras: ['A', 'B', 'C', 'D', 'E'], actual: '', sinVariante: 'la actual' },
+  /* El perfil exacto para tu obra: A = bento de bocetos (home/Bocetos), B = obra 3D con variantes (home/PerfilObra), C–E en planos-propuestas/. */
+  { id: 'planos', titulo: 'Planos', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'B' },
   { id: 'catalogo', titulo: 'Catálogo', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'C' },
   /* '' = la sección de siempre (components/home/Servicios.astro). */
   { id: 'servicios', titulo: 'Servicios', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'], actual: 'F', sinVariante: 'la actual' },
   /* Publicada la G, pero las reseñas de src/data/resenas.ts todavía son de ejemplo (sale el aviso). */
   { id: 'resenas', titulo: 'Reseñas', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], actual: 'G' },
+  /* Sección nueva: aún no está en la portada. */
+  { id: 'preguntas', titulo: 'Preguntas', letras: ['A', 'B', 'C', 'D', 'E'], actual: '' },
   { id: 'contacto', titulo: 'Contacto', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'D' },
   /* '' = el footer de siempre (components/Footer.astro), que siguen usando las demás páginas. */
   { id: 'footer', titulo: 'Footer', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'D', sinVariante: 'el actual' },
