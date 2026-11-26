@@ -41,6 +41,13 @@ const { oscuro = false } = Astro.props;
           </li>
         ))}
       </ul>
+      <!-- Celular y tablet: flechas sueltas (como en el catálogo) para indicar que hay más tarjetas a los lados -->
+      <button type="button" data-tnc-ant class="tnc-flecha tnc-flecha-ant is-oculta" aria-label="Ver tarjeta anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg>
+      </button>
+      <button type="button" data-tnc-sig class="tnc-flecha tnc-flecha-sig is-pista" aria-label="Ver siguiente tarjeta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg>
+      </button>
     </div>
 
     <div class="container-page tnc-pie" aria-hidden="true">
@@ -51,6 +58,34 @@ const { oscuro = false } = Astro.props;
 
 <script>
   import { progresoScroll } from '../../lib/scroll-progreso';
+
+  /* Flechas (celular y tablet): avanzan una tarjeta; se ocultan en los extremos.
+     La de "siguiente" da un pequeño empujón hasta que el usuario desliza. */
+  {
+    const raiz = document.querySelector<HTMLElement>('[data-tnc]');
+    const carril = raiz?.querySelector<HTMLElement>('[data-tnc-pista]');
+    const ant = raiz?.querySelector<HTMLButtonElement>('[data-tnc-ant]');
+    const sig = raiz?.querySelector<HTMLButtonElement>('[data-tnc-sig]');
+    if (carril && ant && sig) {
+      const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const flechas = () => {
+        const max = carril.scrollWidth - carril.clientWidth;
+        ant.classList.toggle('is-oculta', carril.scrollLeft <= 4);
+        sig.classList.toggle('is-oculta', carril.scrollLeft >= max - 4);
+        if (carril.scrollLeft > 4) sig.classList.remove('is-pista');
+      };
+      const mover = (dir: number) => {
+        const item = carril.querySelector<HTMLElement>('.tnc-item');
+        const paso = (item?.offsetWidth ?? 300) + (parseFloat(getComputedStyle(carril).columnGap) || 16);
+        carril.scrollBy({ left: dir * paso, behavior: reducido ? 'auto' : 'smooth' });
+      };
+      ant.addEventListener('click', () => mover(-1));
+      sig.addEventListener('click', () => mover(1));
+      carril.addEventListener('scroll', flechas, { passive: true });
+      window.addEventListener('resize', flechas);
+      flechas();
+    }
+  }
 
   const sec = document.querySelector<HTMLElement>('[data-tnc]');
   const pista = sec?.querySelector<HTMLElement>('[data-tnc-pista]');
@@ -103,6 +138,26 @@ const { oscuro = false } = Astro.props;
   .tnc-link { width: fit-content; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; color: #fff; text-decoration: underline; text-decoration-color: var(--color-accent-primary); text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .tnc-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-accent-primary); }
   .tnc-pie { display: none; }
+
+  /* Flechas sueltas: solo el trazo, blanco con sombra para leerse sobre las fotos. */
+  .tnc-ventana { position: relative; }
+  .tnc-flecha { display: none; }
+  @media (max-width: 63.99rem) {
+    .tnc-flecha {
+      position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 2.75rem; height: 4rem;
+      translate: 0 -50%; color: #fff; cursor: pointer; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 75%));
+      transition: opacity 250ms ease;
+    }
+    .tnc-flecha svg { width: 2.25rem; height: 2.25rem; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: square; }
+    .tnc-flecha-ant { left: 0.25rem; }
+    .tnc-flecha-sig { right: 0.25rem; }
+    .tnc-flecha:focus-visible { outline: none; color: var(--color-accent-primary); }
+    .tnc-flecha.is-oculta { opacity: 0; pointer-events: none; }
+    .tnc-flecha-sig.is-pista svg { animation: tnc-empujon 2.4s ease-in-out infinite; }
+  }
+  .tnc.is-fijo .tnc-flecha { display: none; }
+  @keyframes tnc-empujon { 0%, 60%, 100% { translate: 0 0; } 75% { translate: 6px 0; } 90% { translate: -2px 0; } }
+  @media (prefers-reduced-motion: reduce) { .tnc-flecha-sig.is-pista svg { animation: none; } }
 
   /* Escritorio: la sección se queda fija y la pista se mueve con el scroll */
   .tnc.is-fijo .tnc-fijo { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; justify-content: center; padding-block: 2rem; overflow: hidden; }

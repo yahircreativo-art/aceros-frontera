@@ -31,7 +31,8 @@ const check = `${assetUrl('/icons.svg')}#check`;
       </div>
     </div>
 
-    <div data-cac-ventana class="cac-ventana mt-10 lg:mt-14">
+    <div class="relative mt-10 lg:mt-14">
+    <div data-cac-ventana class="cac-ventana">
       <ul data-cac-pista class="cac-pista flex gap-5">
         {familias.map((f, i) => (
           <li data-cac-card class:list={['cac-card', tonos[i % tonos.length], f.foto && 'cac-con-foto']}>
@@ -70,6 +71,14 @@ const check = `${assetUrl('/icons.svg')}#check`;
           </div>
         </li>
       </ul>
+    </div>
+    <!-- Celular y tablet: flechas sueltas (sin círculo) para indicar que hay más tarjetas a los lados -->
+    <button type="button" data-cac-ant class="cac-flecha cac-flecha-ant is-oculta" aria-label="Ver categoría anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg>
+    </button>
+    <button type="button" data-cac-sig class="cac-flecha cac-flecha-sig is-pista" aria-label="Ver siguiente categoría">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg>
+    </button>
     </div>
   </div>
 </section>
@@ -164,6 +173,26 @@ const check = `${assetUrl('/icons.svg')}#check`;
       if (!pendienteMovil) { pendienteMovil = true; requestAnimationFrame(pintarMovil); }
     }, { passive: true });
     window.addEventListener('resize', pintarMovil);
+
+    /* Flechas (celular y tablet): avanzan una tarjeta; se ocultan en los extremos.
+       La de "siguiente" da un pequeño empujón hasta que el usuario desliza. */
+    const ant = sec.querySelector<HTMLButtonElement>('[data-cac-ant]')!;
+    const sig = sec.querySelector<HTMLButtonElement>('[data-cac-sig]')!;
+    const flechas = () => {
+      const max = ventana.scrollWidth - ventana.clientWidth;
+      ant.classList.toggle('is-oculta', ventana.scrollLeft <= 4);
+      sig.classList.toggle('is-oculta', ventana.scrollLeft >= max - 4);
+      if (ventana.scrollLeft > 4) sig.classList.remove('is-pista');
+    };
+    const mover = (dir: number) => {
+      const paso = (cards[0]?.offsetWidth ?? 300) + parseFloat(getComputedStyle(pista).columnGap || '20');
+      ventana.scrollBy({ left: dir * paso, behavior: quieto ? 'auto' : 'smooth' });
+    };
+    ant.addEventListener('click', () => mover(-1));
+    sig.addEventListener('click', () => mover(1));
+    ventana.addEventListener('scroll', flechas, { passive: true });
+    window.addEventListener('resize', flechas);
+    flechas();
     escritorio.addEventListener('change', modoMovil);
     modoMovil();
     window.addEventListener('resize', medir);
@@ -176,6 +205,24 @@ const check = `${assetUrl('/icons.svg')}#check`;
   .cac-ventana { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: max(1rem, calc((100vw - 80rem) / 2 + 1.5rem)); }
   .cac-ventana::-webkit-scrollbar { display: none; }
   .cac.is-recorrido .cac-ventana { overflow: visible; scroll-snap-type: none; }
+  /* Flechas sueltas: solo el trazo, blanco con sombra para leerse sobre las fotos. */
+  .cac-flecha { display: none; }
+  @media (max-width: 63.99rem) {
+    .cac-flecha {
+      position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 2.75rem; height: 4rem;
+      translate: 0 -50%; color: #fff; cursor: pointer; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 75%));
+      transition: opacity 250ms ease;
+    }
+    .cac-flecha svg { width: 2.25rem; height: 2.25rem; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: square; }
+    .cac-flecha-ant { left: 0.25rem; }
+    .cac-flecha-sig { right: 0.25rem; }
+    .cac-flecha:focus-visible { outline: none; color: var(--color-accent-primary); }
+    .cac-flecha.is-oculta { opacity: 0; pointer-events: none; }
+    .cac-flecha-sig.is-pista svg { animation: cac-empujon 2.4s ease-in-out infinite; }
+  }
+  @keyframes cac-empujon { 0%, 60%, 100% { translate: 0 0; } 75% { translate: 6px 0; } 90% { translate: -2px 0; } }
+  @media (prefers-reduced-motion: reduce) { .cac-flecha-sig.is-pista svg { animation: none; } }
+
   .cac-pista { width: max-content; padding-bottom: 1rem; will-change: transform; }
 
   .cac-card {

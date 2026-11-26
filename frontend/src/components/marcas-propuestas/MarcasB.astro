@@ -5,8 +5,10 @@
  * tornillos. Al entrar en pantalla las placas caen fila por fila: cada fila
  * se anima cuando llega a la pantalla, de izquierda a derecha (solo opacidad
  * y desplazamiento, que no traban el scroll).
- * En celular es un carrusel de dos filas que se desliza con el dedo (con imán);
- * se asoma la siguiente columna para invitar a deslizar. Al pasar el cursor (o con foco) la placa se
+ * En celular y tablet (iPad) son dos cintas en bucle infinito: la de arriba
+ * avanza a la izquierda y la de abajo a la derecha. Se detienen al tocarlas
+ * o al pasar el cursor; con "reducir movimiento" quedan quietas y se deslizan
+ * con el dedo. Al pasar el cursor (o con foco) la placa se
  * levanta y muestra el nombre. La última placa invita a preguntar por una
  * marca que no esté en la lista.
  *
@@ -14,6 +16,10 @@
  */
 import Cota from '../ui/Cota.astro';
 import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
+
+/* Celular y tablet: dos cintas infinitas en sentidos opuestos, con la mitad de las marcas cada una. */
+const mitad = Math.ceil(marcas.length / 2);
+const cintas = [marcas.slice(0, mitad), marcas.slice(mitad)];
 ---
 
 <section id="marcas" data-mcb class="mcb scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28">
@@ -27,7 +33,7 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
     </div>
 
     <ul class="mcb-tablero mt-12" role="list">
-      {marcas.map((m, i) => (
+      {marcas.map((m) => (
         <li class="mcb-placa">
           <div class="mcb-cara" tabindex="0">
             <img src={m.imagen} alt={m.nombre} loading="lazy" decoding="async" width="300" height="300" class="mcb-logo" />
@@ -42,6 +48,26 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
         </a>
       </li>
     </ul>
+
+    <!-- Celular y tablet: cintas infinitas (cada una lleva sus logos dos veces para que el bucle no se note) -->
+    <div class="mcb-cintas mt-10" aria-label="Marcas que manejamos" role="group">
+      {cintas.map((lista, f) => (
+        <div class:list={['mcb-cinta', { 'mcb-reversa': f === 1 }]} style={`--dur:${lista.length * 3.2}s`}>
+          <ul class="mcb-pista" role="list">
+            {[0, 1].map((copia) =>
+              lista.map((m) => (
+                <li class="mcb-item" aria-hidden={copia === 1 ? 'true' : undefined}>
+                  <div class="mcb-cara">
+                    <img src={m.imagen} alt={copia === 1 ? '' : m.nombre} loading="lazy" decoding="async" width="300" height="300" class="mcb-logo" />
+                  </div>
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
+      ))}
+      <a href={preguntarMarca} target="_blank" rel="noopener noreferrer" class="mcb-pregunta-movil mt-6">¿No ves tu marca? Preguntar por WhatsApp</a>
+    </div>
   </div>
 </section>
 
@@ -53,10 +79,7 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
     const placas = [...tablero.querySelectorAll<HTMLElement>('.mcb-placa')];
     /* Columna de cada placa según las columnas actuales: el retraso va por columna,
        así cada fila entra de izquierda a derecha cuando llega a la pantalla. */
-    const carrusel = window.matchMedia('(max-width: 39.99rem)');
     const columnas = () => {
-      /* En el carrusel cada columna entra sola al deslizar: solo un pequeño desfase entre sus dos filas. */
-      if (carrusel.matches) { placas.forEach((p, i) => p.style.setProperty('--col', String(i % 2))); return; }
       const n = getComputedStyle(tablero).gridTemplateColumns.split(' ').length || 1;
       placas.forEach((p, i) => p.style.setProperty('--col', String(i % n)));
     };
@@ -66,7 +89,8 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
 
     /* Decodifica los logos un poco antes de que la sección llegue a la pantalla,
        para que el primer pintado no tenga que hacerlo todo de golpe. */
-    const logos = [...tablero.querySelectorAll<HTMLImageElement>('img')];
+    const escritorio = window.matchMedia('(min-width: 64rem)').matches;
+    const logos = [...sec.querySelectorAll<HTMLImageElement>(escritorio ? '.mcb-tablero img' : '.mcb-cintas img')];
     const previo = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       previo.disconnect();
@@ -81,17 +105,33 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
 
 <style>
   .mcb-tablero { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (min-width: 40rem) { .mcb-tablero { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  /* Celular: carrusel de dos filas, de orilla a orilla, con imán. */
-  @media (max-width: 39.99rem) {
-    .mcb-tablero {
-      grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: 38vw;
-      overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-      margin-inline: calc(-1 * var(--container-gutter, 1.25rem)); padding: 0.25rem var(--container-gutter, 1.25rem) 0.5rem;
-      scroll-padding-inline: var(--container-gutter, 1.25rem);
+  /* Celular y tablet (iPad): cintas en lugar del tablero. */
+  .mcb-cintas { display: none; }
+  @media (max-width: 63.99rem) {
+    .mcb-tablero { display: none; }
+    .mcb-cintas { display: flex; flex-direction: column; gap: 0.75rem; }
+    .mcb-cinta {
+      margin-inline: calc(-1 * var(--container-gutter, 1.25rem)); overflow: hidden;
+      /* Desvanece las orillas */
+      mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
     }
-    .mcb-tablero::-webkit-scrollbar { display: none; }
-    .mcb-placa { scroll-snap-align: start; }
+    .mcb-pista { display: flex; width: max-content; animation: mcb-cinta var(--dur, 40s) linear infinite; }
+    .mcb-reversa .mcb-pista { animation-direction: reverse; }
+    .mcb-cinta:hover .mcb-pista, .mcb-cinta:active .mcb-pista { animation-play-state: paused; }
+    /* El espacio va como margen de cada placa (no gap) para que las dos copias midan igual y el -50 % cierre exacto. */
+    .mcb-item { flex: none; width: 38vw; margin-right: 0.75rem; }
+    .mcb-pregunta-movil {
+      align-self: flex-start; display: inline-flex; padding: 0.8rem 1.2rem; background: var(--color-accent-primary); color: var(--color-neutral-1000);
+      font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+    }
+    .mcb-pregunta-movil:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-green-800); }
+  }
+  @media (min-width: 40rem) and (max-width: 63.99rem) { .mcb-item { width: 22vw; } }
+  @keyframes mcb-cinta { to { translate: -50% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .mcb-pista { animation: none; }
+    .mcb-cinta { overflow-x: auto; mask-image: none; }
   }
   @media (min-width: 64rem) { .mcb-tablero { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
   .mcb-cara {
@@ -109,7 +149,7 @@ import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
     pointer-events: none;
   }
   .mcb-cara:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-green-800); }
-  .mcb-logo { width: 88%; height: 88%; object-fit: cover; transition: translate 300ms ease, scale 300ms ease; }
+  .mcb-logo { width: 70%; height: 88%; object-fit: contain; transition: translate 300ms ease, scale 300ms ease; }
   .mcb-nombre {
     position: absolute; inset-inline: 0; bottom: 0; padding: 0.3rem 0.6rem;
     background: var(--color-green-800); color: #fff; font-weight: 600; font-size: 0.8rem; text-align: center;

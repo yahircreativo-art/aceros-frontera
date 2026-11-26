@@ -3,6 +3,7 @@
  * "Planos de producto": bento grid de bocetos isométricos de línea
  * (inspirado en el "Build the perfect tools" de raycast.com).
  * Cada boceto se traza una sola vez cuando su celda entra en pantalla.
+ * Bento de 3 columnas desde tablet (md, 768 px); en celular, una columna.
  * Geometría y textos de las piezas en src/lib/planos.ts.
  */
 import { whatsappUrl } from '../../lib/seo';
@@ -16,7 +17,7 @@ const cotizar = (nombre: string) => whatsappUrl(`Hola, quiero cotizar ${nombre}.
 
 /* Clases compartidas de las celdas. */
 const celda = 'relative border-r border-b border-white/10';
-const celdaDibujoAncha = `${celda} h-72 sm:h-96 lg:col-span-2 lg:h-[27rem]`;
+const celdaDibujoAncha = `${celda} h-72 sm:h-96 md:col-span-2 md:h-[22rem] lg:h-[27rem]`;
 const celdaTexto = `${celda} group flex min-h-56 flex-col justify-end p-6 transition-colors hover:bg-white/[0.03] sm:p-8`;
 const dibujo = 'absolute inset-x-4 top-10 bottom-4 h-[calc(100%-3.5rem)] w-[calc(100%-2rem)]';
 ---
@@ -28,11 +29,11 @@ const dibujo = 'absolute inset-x-4 top-10 bottom-4 h-[calc(100%-3.5rem)] w-[calc
   <div aria-hidden="true" class="planos-reticula absolute inset-0 -z-10"></div>
 
   <div class="container-page">
-    <div class="grid border-t border-l border-white/10 lg:grid-cols-3">
+    <div class="grid border-t border-l border-white/10 md:grid-cols-3">
       <!-- Intro -->
-      <div class={`${celda} flex flex-col justify-between gap-10 p-6 sm:p-8 lg:p-10`}>
+      <div class={`${celda} flex flex-col justify-between gap-10 p-6 sm:p-8 md:p-7 lg:p-10`}>
         <div>
-          <h2 class="font-display text-5xl leading-[0.9] font-extrabold uppercase sm:text-6xl">
+          <h2 class="font-display text-5xl leading-[0.9] font-extrabold uppercase sm:text-6xl md:text-5xl lg:text-6xl">
             El perfil<br />exacto para<br />tu obra
           </h2>
           <p class="mt-6 type-body-m text-text-inverse-muted">
@@ -58,7 +59,7 @@ const dibujo = 'absolute inset-x-4 top-10 bottom-4 h-[calc(100%-3.5rem)] w-[calc
       </div>
 
       <!-- FIG 02 · PTR -->
-      <div class="flex flex-col lg:contents">
+      <div class="flex flex-col md:contents">
         <div class={celdaDibujoAncha}>
           <PlanoDibujo plano={ptr.plano} nombre={ptr.nombre} indice={1} class={dibujo} />
         </div>
@@ -98,8 +99,8 @@ const dibujo = 'absolute inset-x-4 top-10 bottom-4 h-[calc(100%-3.5rem)] w-[calc
       </a>
 
       <!-- FIG 05 · Tubo (texto a la izquierda en escritorio) -->
-      <div class="flex flex-col lg:contents">
-        <a href={cotizar(tubo.nombre)} target="_blank" rel="noopener noreferrer" class={`${celdaTexto} order-2 lg:order-none`}>
+      <div class="flex flex-col md:contents">
+        <a href={cotizar(tubo.nombre)} target="_blank" rel="noopener noreferrer" class={`${celdaTexto} order-2 md:order-none`}>
           <Texto pieza={tubo} />
         </a>
         <div class={celdaDibujoAncha}>
@@ -108,7 +109,7 @@ const dibujo = 'absolute inset-x-4 top-10 bottom-4 h-[calc(100%-3.5rem)] w-[calc
       </div>
 
       <!-- FIG 06 · Lámina -->
-      <div class="flex flex-col lg:contents">
+      <div class="flex flex-col md:contents">
         <div class={celdaDibujoAncha}>
           <PlanoDibujo plano={lamina.plano} nombre={lamina.nombre} indice={5} class={dibujo} />
         </div>

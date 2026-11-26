@@ -48,17 +48,20 @@ const datos = [
     </div>
   </section>
 
-  <!-- 2. Historia: el logo en su placa -->
+  <!-- 2. Historia: el logo en su placa cuadrada -->
   <section class="vj-dos relative bg-neutral-100 py-20 text-text-primary lg:py-28">
     <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-center lg:gap-20">
       <figure class="vj-placa min-w-0 justify-self-center lg:justify-self-start">
         <div class="vj-marco">
-          <span class="vj-reg vj-reg-1" aria-hidden="true"></span>
-          <span class="vj-reg vj-reg-2" aria-hidden="true"></span>
-          <span class="vj-reg vj-reg-3" aria-hidden="true"></span>
-          <span class="vj-reg vj-reg-4" aria-hidden="true"></span>
-          <div data-vj-b class="vj-hueco vj-hueco-b">
-            <IsotipoPiezas uid="vj-b" e={0} class="vj-estatico" />
+          <!-- Marcas de registro: van alrededor del logo, todas a la misma distancia -->
+          <div class="vj-mira">
+            <span class="vj-reg vj-reg-1" aria-hidden="true"></span>
+            <span class="vj-reg vj-reg-2" aria-hidden="true"></span>
+            <span class="vj-reg vj-reg-3" aria-hidden="true"></span>
+            <span class="vj-reg vj-reg-4" aria-hidden="true"></span>
+            <div data-vj-b class="vj-hueco vj-hueco-b">
+              <IsotipoPiezas uid="vj-b" e={0} class="vj-estatico" />
+            </div>
           </div>
         </div>
         <figcaption class="vj-razon mt-5 text-center type-body-s text-text-secondary">{siteSeo.legalName}</figcaption>
@@ -122,7 +125,10 @@ const datos = [
          mientras la página pasa por debajo, y "baja" a su lugar. */
       const arriba = r0.top + window.scrollY;
       sA = Math.max(0, arriba + a.y + a.s / 2 - vh / 2);
-      sB = Math.max(sA + 1, arriba + b.y + b.s / 2 - vh / 2);
+      /* En celular y tablet aterriza un poco antes (con la placa algo abajo del centro),
+         para que no quede "colgado" mientras la placa sube. */
+      const llegada = window.innerWidth < 1024 ? 0.58 : 0.5;
+      sB = Math.max(sA + 1, arriba + b.y + b.s / 2 - vh * llegada);
       pintar();
     };
 
@@ -138,6 +144,10 @@ const datos = [
       const s = a.s + (b.s - a.s) * m;
       flot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       flot.style.width = flot.style.height = `${s.toFixed(1)}px`;
+      /* En reposo (antes de salir o ya aterrizado) se muestra el logo fijo de su hueco
+         y se oculta el que viaja: así queda exacto en su lugar aunque en Safari de
+         iPhone o iPad cambie el alto de la pantalla al ocultarse la barra de dirección. */
+      raiz.classList.toggle('is-inicio', t <= 0.001);
       const llego = t >= 0.995;
       if (llego !== asentado) {
         asentado = llego;
@@ -173,17 +183,19 @@ const datos = [
 
   /* Placa clara con esquina cortada donde aterriza el logo */
   .vj-marco {
-    --chamfer: 28px;
-    position: relative; padding: clamp(2rem, 4vw, 3.25rem);
+    /* Placa cuadrada (sin esquina cortada) para que rodee parejo las marcas de registro.
+       Mide lo que el logo y va centrada: la razón social de abajo puede ser más ancha
+       y antes estiraba la placa, dejando el logo cargado a la izquierda. */
+    position: relative; width: fit-content; margin-inline: auto; padding: clamp(2.75rem, 5vw, 3.5rem);
     background: var(--color-neutral-0);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
   }
-  /* Marcas de registro (como en un plano) en las cuatro esquinas del hueco */
+  /* Marcas de registro (como en un plano): a 16 px fuera del logo en las cuatro esquinas. */
+  .vj-mira { position: relative; }
   .vj-reg { position: absolute; width: 18px; height: 18px; border-color: var(--color-green-800); border-style: solid; border-width: 0; }
-  .vj-reg-1 { top: 12px; left: 12px; border-top-width: 2px; border-left-width: 2px; --sx: -10px; --sy: -10px; }
-  .vj-reg-2 { top: 12px; right: 12px; border-top-width: 2px; border-right-width: 2px; --sx: 10px; --sy: -10px; }
-  .vj-reg-3 { bottom: 12px; left: 12px; border-bottom-width: 2px; border-left-width: 2px; --sx: -10px; --sy: 10px; }
-  .vj-reg-4 { bottom: 34px; right: 34px; border-bottom-width: 2px; border-right-width: 2px; --sx: 10px; --sy: 10px; }
+  .vj-reg-1 { top: -16px; left: -16px; border-top-width: 2px; border-left-width: 2px; --sx: -10px; --sy: -10px; }
+  .vj-reg-2 { top: -16px; right: -16px; border-top-width: 2px; border-right-width: 2px; --sx: 10px; --sy: -10px; }
+  .vj-reg-3 { bottom: -16px; left: -16px; border-bottom-width: 2px; border-left-width: 2px; --sx: -10px; --sy: 10px; }
+  .vj-reg-4 { bottom: -16px; right: -16px; border-bottom-width: 2px; border-right-width: 2px; --sx: 10px; --sy: 10px; }
 
   /* Logo que viaja: capa absoluta sobre las dos secciones */
   .vj-flot { display: none; position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
@@ -200,7 +212,14 @@ const datos = [
   .vj.is-viaje.is-asentado .vj-reg { opacity: 1; translate: 0 0; }
   .vj.is-viaje.is-asentado .vj-razon,
   .vj.is-viaje.is-asentado .vj-dato { opacity: 1; translate: 0 0; }
-  .vj.is-viaje.is-asentado .vj-logo { animation: vj-golpe 380ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .vj.is-viaje.is-inicio .vj-flot,
+  .vj.is-viaje.is-asentado .vj-flot { visibility: hidden; }
+  .vj.is-viaje.is-inicio .vj-hueco-a :global(.vj-estatico),
+  .vj.is-viaje.is-asentado .vj-hueco-b :global(.vj-estatico) { visibility: visible; }
+  /* En la portada oscura, sombra marcada; ya en la placa blanca, apenas una sombra corta para que no ensucie las separaciones del logo. */
+  .vj-hueco-a :global(.vj-estatico) { filter: drop-shadow(0 24px 30px rgb(0 0 0 / 28%)); }
+  .vj-hueco-b :global(.vj-estatico) { filter: drop-shadow(0 6px 8px rgb(0 0 0 / 12%)); }
+  .vj.is-viaje.is-asentado .vj-hueco-b :global(.vj-estatico) { animation: vj-golpe 380ms cubic-bezier(0.3, 1.6, 0.5, 1); }
   @keyframes vj-golpe { 0% { scale: 1.06; } 100% { scale: 1; } }
 
   .vj-dato { display: flex; flex-direction: column; }
