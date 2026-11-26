@@ -10,6 +10,8 @@ import Contacto from "../components/contacto-propuestas/ContactoD.astro";
 import ServiciosSec from "../components/servicios-propuestas/ServiciosF.astro";
 import Resenas from "../components/resenas/ResenasG.astro";
 import Pie from "../components/footers/FooterD.astro";
+import Marcas from "../components/marcas-propuestas/MarcasB.astro";
+import Planos from "../components/home/Bocetos.astro";
 import { obtenerProductos } from "../lib/productos";
 
 // Catálogo desde Supabase (sin credenciales, la portada se genera sin productos).
@@ -26,4 +28,6 @@ const productos = await obtenerProductos();
   ServiciosSec={ServiciosSec}
   Resenas={Resenas}
   Pie={Pie}
+  Marcas={Marcas}
+  Planos={Planos}
 />

@@ -9,8 +9,11 @@
  * encima queda abierta la primera.
  * En celular todas van abiertas, una debajo de otra.
  *
- * Solo CSS: funciona igual sin JavaScript. Con "reducir movimiento" se abre
- * sin transición.
+ * Con scroll (escritorio): la sección se queda fija y, al bajar, las franjas
+ * se van abriendo solas, una por una, sin tener que pasar el cursor. El enlace
+ * /#corte-de-placa (y los demás) baja hasta el tramo de ese servicio.
+ *
+ * Sin JavaScript o con "reducir movimiento": la versión de cursor (solo CSS).
  *
  * Uso: <ServiciosF />
  */
@@ -19,8 +22,8 @@ import Cota from '../ui/Cota.astro';
 import { servicios, infoUrl, cotaServicios, encabezado } from './servicios-data';
 ---
 
-<section id="servicios" data-svf class="svf relative scroll-mt-24 bg-neutral-950 py-20 text-text-inverse lg:py-24">
-  <div class="container-page">
+<section id="servicios" data-svf class="svf relative scroll-mt-24 bg-neutral-950 text-text-inverse" style={`--n:${servicios.length}`}>
+  <div class="svf-fijo"><div class="container-page">
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
       <div>
         <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.92] font-extrabold uppercase">{encabezado.titulo}</h2>
@@ -44,12 +47,58 @@ import { servicios, infoUrl, cotaServicios, encabezado } from './servicios-data'
         </li>
       ))}
     </ul>
-  </div>
+  </div></div>
 </section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+
+  const sec = document.querySelector<HTMLElement>('[data-svf]');
+  const escritorio = window.matchMedia('(min-width: 64rem)');
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (sec && !quieto) {
+    const tiras = [...sec.querySelectorAll<HTMLElement>('.svf-tira')];
+    const n = tiras.length;
+    let actual = 0;
+    const abrir = (i: number) => {
+      if (i === actual) return;
+      actual = i;
+      tiras.forEach((t, k) => t.classList.toggle('is-on', k === i));
+    };
+    /* Cada servicio tiene su tramo de scroll; el último se queda abierto hasta soltar la sección. */
+    progresoScroll(sec, 'fijo', (p) => {
+      if (sec.classList.contains('is-scroll')) abrir(Math.min(n - 1, Math.floor(p * n)));
+    });
+
+    /* /#corte-de-placa y demás: baja al centro del tramo de ese servicio. */
+    const irAServicio = (id: string, suave: boolean) => {
+      const i = tiras.findIndex((t) => t.id === id);
+      if (i < 0 || !sec.classList.contains('is-scroll')) return false;
+      const r = sec.getBoundingClientRect();
+      const y = r.top + window.scrollY + ((i + 0.5) / n) * (r.height - window.innerHeight);
+      window.scrollTo({ top: y, behavior: suave ? 'smooth' : 'auto' });
+      return true;
+    };
+
+    const modo = () => sec.classList.toggle('is-scroll', escritorio.matches);
+    modo();
+    escritorio.addEventListener('change', modo);
+
+    if (location.hash) requestAnimationFrame(() => irAServicio(decodeURIComponent(location.hash.slice(1)), false));
+    window.addEventListener('hashchange', () => irAServicio(decodeURIComponent(location.hash.slice(1)), true));
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element | null)?.closest?.('a[href*="#"]') as HTMLAnchorElement | null;
+      if (!a || a.pathname !== location.pathname) return;
+      if (irAServicio(decodeURIComponent(a.hash.slice(1)), true)) { e.preventDefault(); history.pushState(null, '', a.hash); }
+    });
+  }
+</script>
 
 <style>
   .svf-foto { filter: grayscale(1); opacity: 0.55; transition: filter 700ms ease, opacity 700ms ease, scale 1200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
   .svf-tira { min-height: 15rem; background: var(--color-neutral-900); }
+  .svf-fijo { padding-block: 5rem; }
+  @media (min-width: 64rem) { .svf-fijo { padding-block: 6rem; } }
 
   @media (min-width: 64rem) {
     /* Alto fijo de la lista: las franjas se reparten el espacio y la abierta se queda con más. */
@@ -67,6 +116,21 @@ import { servicios, infoUrl, cotaServicios, encabezado } from './servicios-data'
     .svf-tira:hover .svf-foto,
     .svf-tira:focus-within .svf-foto,
     .svf-lista:not(:hover):not(:focus-within) > .svf-tira.is-on .svf-foto { filter: none; opacity: 0.85; scale: 1.04; }
+  }
+
+  /* Con scroll: la sección se queda fija y manda el scroll, no el cursor. */
+  @media (min-width: 64rem) {
+    .svf.is-scroll { height: calc(100svh + var(--n) * 40svh); }
+    .svf.is-scroll .svf-fijo { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; justify-content: center; padding-block: 1.5rem; }
+    .svf.is-scroll .svf-lista { margin-top: 1.75rem; height: clamp(22rem, calc(100svh - 72px - 16rem), 40rem); }
+    /* Se apaga la apertura por cursor; el foco con teclado sigue abriendo. */
+    .svf.is-scroll .svf-tira:hover:not(.is-on):not(:focus-within) { flex-grow: 1; }
+    .svf.is-scroll .svf-tira:hover:not(.is-on):not(:focus-within) .svf-detalle { opacity: 0; translate: 0 8px; pointer-events: none; transition-delay: 0s; }
+    .svf.is-scroll .svf-tira:hover:not(.is-on):not(:focus-within) .svf-foto { filter: grayscale(1); opacity: 0.55; scale: 1; }
+    .svf.is-scroll .svf-lista > .svf-tira.is-on { flex-grow: 4.5; }
+    .svf.is-scroll .svf-lista > .svf-tira.is-on .svf-detalle { opacity: 1; translate: 0 0; pointer-events: auto; transition-delay: 200ms; }
+    .svf.is-scroll .svf-lista > .svf-tira.is-on .svf-foto { filter: none; opacity: 0.85; scale: 1.04; }
+    .svf.is-scroll .svf-lista:focus-within > .svf-tira.is-on:not(:focus-within) { flex-grow: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
