@@ -18,7 +18,7 @@ interface Props {
 const { oscuro = false } = Astro.props;
 ---
 
-<section aria-labelledby="tnc-titulo" data-tnc class:list={['tnc relative', oscuro ? 'tnc-oscuro bg-neutral-1000 text-text-inverse' : 'bg-neutral-100 text-text-primary']}>
+<section aria-labelledby="tnc-titulo" data-tnc class:list={['tnc relative', oscuro ? 'tnc-oscuro text-text-inverse' : 'bg-neutral-100 text-text-primary']}>
   <div class="tnc-fijo">
     <div class="container-page tnc-cabeza">
       <h2 id="tnc-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{tituloTarjetas}</h2>
@@ -121,6 +121,8 @@ const { oscuro = false } = Astro.props;
   .tnc-barra::after { right: 0; }
 
   /* Fondo oscuro: la cota de avance en amarillo sobre línea tenue; tarjetas con borde fino para separarse del fondo. */
+  /* Negro liso en CSS propio (no depende de que Tailwind genere la clase). */
+  .tnc-oscuro { background: #000; }
   .tnc-oscuro .tnc-barra { background: rgb(255 255 255 / 18%); }
   .tnc-oscuro .tnc-barra i, .tnc-oscuro .tnc-barra::before, .tnc-oscuro .tnc-barra::after { background: var(--color-accent-primary); }
   .tnc-oscuro .tnc-tarjeta { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
