@@ -57,6 +57,20 @@ export function articulosDeProductos(productos: Producto[]): ArticuloCatalogo[] 
       const nombre = String(p.Nombre).trim();
       const categoria = String(p.Categoria ?? '').trim() || 'Otros';
       const sku = p.SKU != null && String(p.SKU).trim() ? String(p.SKU).trim() : '';
+      /* Master nuevo: una tarjeta por página (grupo de medidas) con filtros de datos reales. */
+      if (p.Slug) {
+        return {
+          id: `g-${p.Slug}`,
+          tipo: categoria,
+          categoria,
+          nombre,
+          medida: (p.NumVariantes ?? 1) > 1 ? String(p.DescripcionCorta ?? '') : sku ? `Clave ${sku}` : categoria,
+          props: p.Filtros ?? {},
+          ...((p.NumVariantes ?? 1) > 1 ? { variantes: p.NumVariantes ?? 0 } : {}),
+          ...(p.Imagen ? { imagen: p.Imagen } : {}),
+          href: rutaInterna(`${rutaProducto(p)}/`),
+        };
+      }
       return {
         id: `s-${sku || p.ID || nombre}`,
         tipo: categoria,

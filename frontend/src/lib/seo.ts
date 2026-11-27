@@ -29,12 +29,18 @@ export type TipoCotizacion = 'Herramienta' | 'Accesorio' | 'Material' | 'Mixto';
 /* Por palabras del nombre de la categoría (sin acentos). Lo que no coincide es Accesorio. */
 const PALABRAS_HERRAMIENTA = ['bosch', 'truper', 'herramienta'];
 /* Familias de acero (páginas /acero/<familia>/). "Ferretería" no entra: es categoría de Supabase. */
-const PALABRAS_MATERIAL = ['lamina', 'construccion', 'perfil', 'plano', 'estructural', 'tuberia', 'acero'];
+const PALABRAS_MATERIAL = [
+  'lamina', 'construccion', 'perfil', 'plano', 'estructural', 'tuberia', 'acero',
+  /* Familias del master nuevo (CATALOGO_FUENTE=master). */
+  'ptr', 'placa', 'solera', 'angulo', 'canal', 'polin', 'solido', 'viga', 'varilla', 'alambre', 'cemento', 'castillo', 'reja', 'malla',
+];
 
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function tipoDeCategoria(categoria: string): Exclude<TipoCotizacion, 'Mixto'> {
   const clave = sinAcentos(categoria);
+  /* "Accesorios para PTR" es accesorio aunque nombre una familia de acero. */
+  if (clave.startsWith('accesorio')) return 'Accesorio';
   if (PALABRAS_HERRAMIENTA.some((p) => clave.includes(p))) return 'Herramienta';
   if (PALABRAS_MATERIAL.some((p) => clave.includes(p))) return 'Material';
   return 'Accesorio';

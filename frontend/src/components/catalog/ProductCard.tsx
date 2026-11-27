@@ -53,7 +53,7 @@ export default function ProductCard({ producto, href }: ProductCardProps) {
       <div className="flex flex-1 flex-col gap-2 p-3 @[12rem]:p-4 @[16rem]:gap-3 @[16rem]:p-6">
         {meta ? <p className="truncate type-overline text-text-muted">{meta}</p> : null}
 
-        <h3 className="font-display text-lg leading-tight font-semibold text-text-primary lowercase first-letter:uppercase @[16rem]:type-h4">
+        <h3 className={`font-display text-lg leading-tight font-semibold text-text-primary @[16rem]:type-h4 ${producto.Slug ? '' : 'lowercase first-letter:uppercase'}`}>
           <span className="line-clamp-2">{nombre}</span>
         </h3>
 

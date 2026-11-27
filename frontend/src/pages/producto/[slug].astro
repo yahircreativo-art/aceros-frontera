@@ -9,7 +9,9 @@ import Footer from '../../components/Footer.astro';
 import ProductCard from '../../components/catalog/ProductCard';
 import Button from '../../components/ui/Button.astro';
 import { badgeClasses } from '../../components/ui/badge-styles';
-import { obtenerProductos } from '../../lib/productos';
+import { obtenerProductos, usaMaster } from '../../lib/productos';
+import { obtenerFicha } from '../../lib/catalogo-web';
+import FichaProducto from '../../components/producto/FichaProducto';
 import { rutaCategoria } from '../../lib/categorias';
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
 import { normalizar } from '../../lib/format';
@@ -34,6 +36,8 @@ export async function getStaticPaths() {
 }
 
 const { producto, productos } = Astro.props;
+/* Master nuevo: la página es un grupo de medidas con selectores y tabla (components/producto/FichaProducto). */
+const ficha = usaMaster && producto.Slug ? await obtenerFicha(producto.Slug) : undefined;
 
 const nombre = producto.Nombre ?? 'Producto';
 const sku = producto.SKU != null ? String(producto.SKU) : '';
@@ -52,7 +56,7 @@ const relacionados = productos
 
 const mensaje = conCategoria(`Hola, quiero cotizar el producto: ${nombre}${sku ? ` (SKU: ${sku})` : ''}.`, categoria);
 /* SEO: título de 60 caracteres o menos y descripción de 140–155 con las ciudades con sucursal. */
-const legible = nombreLegible(nombre);
+const legible = ficha ? nombre : nombreLegible(nombre);
 const sufijo = ' | Aceros Frontera';
 const title = recortarTexto(legible, 60 - sufijo.length) + sufijo;
 const base = mostrarCorta ? descripcionCorta : descripcion;
@@ -66,8 +70,30 @@ const description = recortarTexto(
 const sitio = Astro.site ?? new URL(siteSeo.baseUrl);
 const absoluta = (ruta: string) => new URL(rutaInterna(ruta.replace(/\/?$/, '/')), sitio).toString();
 const urlProducto = absoluta(rutaProducto(producto));
+/* Con varias medidas: ProductGroup con una variante (Product) por SKU, como pide Google. */
+const nodoProducto = ficha && ficha.variantes.length > 1
+  ? {
+      '@type': 'ProductGroup',
+      '@id': `${urlProducto}#producto`,
+      name: legible,
+      url: urlProducto,
+      productGroupID: ficha.id,
+      ...(producto.Imagen ? { image: producto.Imagen } : {}),
+      ...(categoria ? { category: categoria } : {}),
+      ...(ficha.marca ? { brand: { '@type': 'Brand', name: ficha.marca } } : {}),
+      description: recortarTexto(ficha.descripcion || plantilla, 500),
+      variesBy: ficha.ejes.map((e) => e.etiqueta),
+      hasVariant: ficha.variantes.map((v) => ({
+        '@type': 'Product',
+        sku: v.clave,
+        name: `${legible} ${Object.values(v.valores).join(' ')}`.trim(),
+        url: `${urlProducto}?clave=${encodeURIComponent(v.clave)}`,
+        ...(v.imagenes[0] ? { image: v.imagenes[0].url } : {}),
+      })),
+    }
+  : null;
 const extraLd = [
-  {
+  nodoProducto ?? {
     '@type': 'Product',
     '@id': `${urlProducto}#producto`,
     name: legible,
@@ -114,9 +140,12 @@ const extraLd = [
           )
         }
         <span aria-hidden="true">/</span>
-        <span class="line-clamp-1 text-text-secondary lowercase first-letter:uppercase">{nombre}</span>
+        <span class:list={['line-clamp-1 text-text-secondary', !ficha && 'lowercase first-letter:uppercase']}>{nombre}</span>
       </nav>
 
+      {ficha ? (
+        <FichaProducto client:load ficha={ficha} whatsapp={siteSeo.whatsapp} telefono={siteSeo.phone} telefonoHref={siteSeo.phoneHref} />
+      ) : (
       <article class="grid overflow-hidden bg-surface-primary md:grid-cols-2">
         <div class="media-steel flex min-h-72 items-center justify-center p-6 sm:min-h-[28rem] sm:p-12">
           {
@@ -187,6 +216,7 @@ const extraLd = [
           </a>
         </div>
       </article>
+      )}
 
       {
         relacionados.length > 0 && (

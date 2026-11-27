@@ -28,4 +28,6 @@ export interface ArticuloCatalogo {
   imagen?: string;
   /** Subpágina del artículo, ya con la base aplicada. */
   href?: string;
+  /** Página con varias medidas (master nuevo): en lugar de agregar a la lista se elige la medida. */
+  variantes?: number;
 }

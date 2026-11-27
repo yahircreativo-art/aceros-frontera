@@ -11,9 +11,13 @@ interface Props {
   canonicalPath?: string;
   /** La página muestra fotos de Supabase arriba (catálogo, producto): abre la conexión antes. */
   imagenesSupabase?: boolean;
+  /** Imagen para Open Graph, tipo OG y nodos JSON-LD propios (Product, BreadcrumbList…): pasan a Seo. */
+  image?: string;
+  ogType?: string;
+  extraLd?: Record<string, unknown>[];
 }
 
-const { page = 'home', title, description, canonicalPath, imagenesSupabase = false } = Astro.props;
+const { page = 'home', title, description, canonicalPath, imagenesSupabase = false, image, ogType, extraLd } = Astro.props;
 let origenSupabase = '';
 try { origenSupabase = imagenesSupabase ? new URL(import.meta.env.SUPABASE_URL).origin : ''; } catch { /* sin credenciales */ }
 /* Rango "latin" de Google Fonts (incluye á, é, ñ, ¿, ¡ y €). */
@@ -42,7 +46,7 @@ const latin = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+
       @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 800; font-display: swap; src: url('${assetUrl('/fonts/barlow-condensed-800.woff2')}') format('woff2'); unicode-range: ${latin}; }
     `} />
 
-    <Seo page={page} title={title} description={description} path={canonicalPath} />
+    <Seo page={page} title={title} description={description} path={canonicalPath} image={image} ogType={ogType} extraLd={extraLd} />
     <slot name="head" />
   </head>
 

@@ -12,6 +12,7 @@ import { buttonClasses } from '../ui/button-styles';
 import type { FormaDibujo } from '../../data/medidas-acero';
 import type { ArticuloCatalogo } from '../../lib/catalogo';
 import { conCategoria } from '../../lib/seo';
+import { describirItem, mensajeLista, pesoTotal, renglonItem, useListaCotizacion } from '../../lib/lista-cotizacion';
 
 interface Props {
   articulos: ArticuloCatalogo[];
@@ -51,13 +52,6 @@ const comparar = (a: ArticuloCatalogo, b: ArticuloCatalogo) =>
 const pesoPieza = (p: ArticuloCatalogo) => {
   const [etiqueta, valor] = p.pesos?.[0] ?? ['', ''];
   return /^(Tramo|Pieza) de/.test(etiqueta) && / kg$/.test(valor) ? parseFloat(valor) : null;
-};
-/* "tramo de 6.1 m" / "tramos de 6.1 m"; si no hay largo, "pieza(s)". */
-const unidad = (p: ArticuloCatalogo, n: number) => {
-  const etiqueta = p.pesos?.[0]?.[0] ?? '';
-  const largo = etiqueta.match(/^(?:Tramo|Pieza) de (.+)$/)?.[1];
-  const base = largo && etiqueta.startsWith('Tramo') ? 'tramo' : 'pieza';
-  return `${base}${n === 1 ? '' : 's'}${largo ? ` de ${largo}` : ''}`;
 };
 
 /* Orden de las opciones: medidas por valor (1 1/4″, .109″, 12 mm, Cal. 12, 6 m); texto por abecedario. */
@@ -195,8 +189,8 @@ export default function CatalogoFiltros({
   const [pagina, setPagina] = useState(1);
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
   const [verFiltros, setVerFiltros] = useState(false);
-  /* Lista de cotización: id del artículo → cantidad. */
-  const [lista, setLista] = useState<Record<string, number>>({});
+  /* Lista de cotización compartida con el resto del sitio (localStorage). */
+  const lista = useListaCotizacion();
 
   const ordenados = useMemo(
     () => [...articulos].sort((a, b) => tipos.indexOf(a.tipo) - tipos.indexOf(b.tipo) || comparar(a, b)),
@@ -261,40 +255,33 @@ export default function CatalogoFiltros({
   ];
   const limpiar = () => { setBusqueda(''); setTiposSel([]); setFiltros({}); setPesoMin(''); setPesoMax(''); };
 
-  const cantidad = (id: string) => lista[id] ?? 0;
-  const enLista = (id: string) => cantidad(id) > 0;
-  const fijarCantidad = (id: string, n: number) =>
-    setLista((l) => {
-      const copia = { ...l };
-      if (n > 0) copia[id] = Math.min(Math.round(n), 9999);
-      else delete copia[id];
-      return copia;
-    });
-  const alternarLista = (id: string) => fijarCantidad(id, enLista(id) ? 0 : 1);
-  const enMiLista = ordenados.filter((p) => enLista(p.id));
-  const totalPiezas = enMiLista.reduce((t, p) => t + cantidad(p.id), 0);
-  const pesoTotal = enMiLista.length && enMiLista.every((p) => pesoPieza(p) !== null)
-    ? enMiLista.reduce((t, p) => t + (pesoPieza(p) ?? 0) * cantidad(p.id), 0)
-    : null;
-  const describir = (p: ArticuloCatalogo) => `${p.nombre} (${p.medida}${p.norma ? `, ${p.norma}` : ''})`;
-  const renglon = (p: ArticuloCatalogo, n: number) => {
-    const peso = pesoPieza(p);
-    return `${n} ${unidad(p, n)} de ${describir(p)}${peso !== null ? `, aprox. ${kg(peso * n)} kg` : ''}`;
-  };
   /* La línea "Categoría: …" la lee respond.io. La cantidad solo va si el cliente la eligió. */
   const categoriaDe = (p: ArticuloCatalogo) => p.categoria ?? categoria;
+  const itemDe = (p: ArticuloCatalogo) => ({
+    id: p.id,
+    nombre: p.nombre,
+    medida: p.medida,
+    ...(p.norma ? { norma: p.norma } : {}),
+    ...(categoriaDe(p) ? { categoria: categoriaDe(p) } : {}),
+    pesoKg: pesoPieza(p),
+    ...(p.pesos?.[0]?.[0] ? { etiquetaPieza: p.pesos[0][0] } : {}),
+    ...(p.href ? { href: p.href } : {}),
+  });
+  const cantidad = (id: string) => lista.cantidad(id);
+  const enLista = (id: string) => cantidad(id) > 0;
+  const fijarCantidad = (id: string, n: number) => {
+    const p = articulos.find((a) => a.id === id);
+    if (p) lista.fijar(itemDe(p), n);
+  };
+  const alternarLista = (id: string) => fijarCantidad(id, enLista(id) ? 0 : 1);
+  /* Toda la lista del sitio, también lo agregado en otras páginas. */
+  const enMiLista = lista.items;
+  const totalPiezas = enMiLista.reduce((t, i) => t + i.cantidad, 0);
+  const pesoLista = pesoTotal(enMiLista);
   const mensajePieza = (p: ArticuloCatalogo) =>
-    conCategoria(`Hola, quiero cotizar: ${enLista(p.id) ? renglon(p, cantidad(p.id)) : describir(p)}.`, categoriaDe(p));
-  const mensajeLista = () =>
     conCategoria(
-      [
-        'Hola, quiero cotizar estos productos:',
-        ...enMiLista.map((p) => `- ${renglon(p, cantidad(p.id))}`),
-        pesoTotal !== null ? `Peso aproximado total: ${kg(pesoTotal)} kg` : '',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-      ...enMiLista.map(categoriaDe),
+      `Hola, quiero cotizar: ${enLista(p.id) ? renglonItem({ ...itemDe(p), cantidad: cantidad(p.id) }) : describirItem({ ...itemDe(p), cantidad: 1 })}.`,
+      categoriaDe(p),
     );
 
   const irAPagina = (n: number) => {
@@ -528,7 +515,11 @@ export default function CatalogoFiltros({
                     <a href={waUrl(whatsapp, mensajePieza(p))} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: 'secondary', size: 'md', className: `min-w-0 flex-1 px-3! ${enLista(p.id) ? 'max-sm:basis-full' : ''}` })}>
                       Cotizar <Icon name="whatsapp" />
                     </a>
-                    {enLista(p.id) ? (
+                    {p.variantes && p.href ? (
+                      <a href={p.href} className={buttonClasses({ variant: 'tertiary', size: 'md', className: 'min-w-0 flex-1 px-3! sm:basis-full' })}>
+                        Elegir medida
+                      </a>
+                    ) : enLista(p.id) ? (
                       <Cantidad valor={cantidad(p.id)} nombre={p.nombre} cambiar={(n) => fijarCantidad(p.id, n)} className="max-sm:basis-full sm:w-32" />
                     ) : (
                       <button
@@ -558,7 +549,9 @@ export default function CatalogoFiltros({
                   <p className="mt-0.5 type-body-s text-text-secondary">{p.medida}</p>
                   <div className="mt-2 flex items-center gap-4">
                     <a href={waUrl(whatsapp, mensajePieza(p))} target="_blank" rel="noopener noreferrer" className="type-label text-text-brand">Cotizar</a>
-                    {enLista(p.id) ? (
+                    {p.variantes && p.href ? (
+                      <a href={p.href} className="type-label text-text-secondary hover:underline">Elegir medida</a>
+                    ) : enLista(p.id) ? (
                       <Cantidad valor={cantidad(p.id)} nombre={p.nombre} cambiar={(n) => fijarCantidad(p.id, n)} className="w-32" />
                     ) : (
                       <button type="button" onClick={() => alternarLista(p.id)} className="type-label text-text-secondary">Agregar a lista</button>
@@ -600,7 +593,9 @@ export default function CatalogoFiltros({
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-3 whitespace-nowrap">
                           <a href={waUrl(whatsapp, mensajePieza(p))} target="_blank" rel="noopener noreferrer" className="type-label text-text-brand hover:underline">Cotizar</a>
-                          {enLista(p.id) ? (
+                          {p.variantes && p.href ? (
+                            <a href={p.href} className="type-label text-text-secondary hover:text-text-primary hover:underline">Elegir medida</a>
+                          ) : enLista(p.id) ? (
                             <Cantidad valor={cantidad(p.id)} nombre={p.nombre} cambiar={(n) => fijarCantidad(p.id, n)} className="w-32" />
                           ) : (
                             <button type="button" onClick={() => alternarLista(p.id)} className="type-label text-text-secondary hover:text-text-primary hover:underline">Agregar a lista</button>
@@ -642,12 +637,12 @@ export default function CatalogoFiltros({
             <p className="shrink-0 whitespace-nowrap type-body-s">
               <strong className="type-label text-text-accent">{totalPiezas} {totalPiezas === 1 ? 'pieza' : 'piezas'}</strong>
               <span className="hidden sm:inline">
-                {' '}en tu lista{pesoTotal !== null ? `, aprox. ${kg(pesoTotal)} kg` : ''}
+                {' '}en tu lista{pesoLista !== null ? `, aprox. ${kg(pesoLista)} kg` : ''}
               </span>
             </p>
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <button type="button" onClick={() => setLista({})} aria-label="Vaciar la lista" className="grid size-10 place-items-center type-label text-text-inverse-muted hover:text-text-inverse sm:size-auto sm:px-3 sm:py-2"><Icon name="x" className="size-4 sm:hidden" /><span className="hidden sm:inline">Vaciar</span></button>
-              <a href={waUrl(whatsapp, mensajeLista())} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'px-4! sm:px-6!' })}>
+              <button type="button" onClick={() => lista.vaciar()} aria-label="Vaciar la lista" className="grid size-10 place-items-center type-label text-text-inverse-muted hover:text-text-inverse sm:size-auto sm:px-3 sm:py-2"><Icon name="x" className="size-4 sm:hidden" /><span className="hidden sm:inline">Vaciar</span></button>
+              <a href={waUrl(whatsapp, mensajeLista(enMiLista))} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: 'secondary', size: 'md', className: 'px-4! sm:px-6!' })}>
                 <span>Cotizar<span className="hidden sm:inline"> mi lista</span></span> <Icon name="whatsapp" />
               </a>
             </div>

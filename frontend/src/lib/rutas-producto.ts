@@ -6,6 +6,8 @@ import type { Producto } from './types';
  * (p. ej. "abrazadera-de-tension-1-7-8-02-abten-178"). Sin SKU usa el ID.
  */
 export function slugProducto(producto: Producto): string {
+  /* Master nuevo: la página ya trae su identificador estable (grupos_web.grupo_id). */
+  if (producto.Slug) return producto.Slug;
   const nombre = slugCategoria(String(producto.Nombre ?? 'producto')).slice(0, 60).replace(/-+$/, '');
   const clave = producto.SKU ?? producto.ID;
   return clave != null && String(clave).trim() ? `${nombre}-${slugCategoria(String(clave))}` : nombre;
