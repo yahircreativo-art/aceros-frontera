@@ -1,13 +1,12 @@
 /**
- * Datos compartidos por las 5 propuestas de la sección Catálogo
- * (CatalogoA…E). Cada familia lleva su boceto isométrico de línea
- * (mismo motor que la sección "Planos": src/lib/planos.ts).
+ * Datos compartidos por las propuestas de la sección Catálogo (A, C y F).
+ * Cada familia lleva su boceto isométrico de línea (src/lib/planos.ts) y,
+ * si existe, su foto de bodegón.
  */
 import { existsSync } from 'node:fs';
 import { familias, rutaFamilia, slugFamilia, type Familia } from '../../data/familias';
 import { piezasPlano, crearPlano, type Plano, type Punto } from '../../lib/planos';
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
-import { rutaCategoria } from '../../lib/categorias';
 import { whatsappUrl } from '../../lib/seo';
 import type { Producto } from '../../lib/types';
 
@@ -83,26 +82,6 @@ export function prepararFamilias(productos: Producto[]): FamiliaCatalogo[] {
     spec: bocetos[f.icono].spec.replace(/ · /g, ', '),
     foto: fotoBodegon(f),
   }));
-}
-
-/** Categorías reales del catálogo en línea con conteo y muestras con foto. */
-export function prepararCategorias(productos: Producto[], muestras = 8) {
-  const categoriasSitio = [...new Set(productos.map((p) => String(p.Categoria ?? '').trim()).filter(Boolean))];
-  return categoriasSitio
-    .map((nombre) => {
-      const todos = productos.filter((p) => String(p.Categoria ?? '').trim() === nombre);
-      return {
-        nombre,
-        total: todos.length,
-        href: rutaInterna(rutaCategoria(nombre, categoriasSitio)),
-        productos: todos
-          .filter((p) => p.Imagen && p.Nombre)
-          .slice(0, muestras)
-          .map((p) => ({ nombre: String(p.Nombre), imagen: String(p.Imagen) })),
-      };
-    })
-    .filter((c) => c.productos.length > 0)
-    .sort((a, b) => b.total - a.total);
 }
 
 export const catalogoUrl = rutaInterna('/catalogo');

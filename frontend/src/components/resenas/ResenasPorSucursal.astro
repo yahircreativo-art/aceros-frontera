@@ -1,0 +1,99 @@
+---
+/**
+ * Botones de sucursal + botón "Ver reseñas de <sucursal> en Google".
+ * Las reseñas de la sección siguen siendo las de src/data/resenas.ts (a
+ * mano); aquí solo cambia a qué ficha de Google lleva el botón según la
+ * sucursal que elijas. Sin JavaScript el botón lleva a la sucursal de
+ * fichaGoogle (la primera marcada).
+ *
+ * <ResenasPorSucursal tono="claro" variante="primary" alinear="inicio" />
+ *   tono: 'claro' (fondo blanco o gris) u 'oscuro' (fondo verde o negro).
+ */
+import Button from '../ui/Button.astro';
+import type { ButtonVariant } from '../ui/button-styles';
+import { sucursales } from '../../data/sucursales';
+import { fichaGoogle } from './resenas-data';
+
+interface Props {
+  tono?: 'claro' | 'oscuro';
+  variante?: ButtonVariant;
+  alinear?: 'inicio' | 'centro' | 'fin';
+  /** En escritorio, botones de sucursal y botón de Google en una sola fila. */
+  horizontal?: boolean;
+  class?: string;
+}
+
+const { tono = 'claro', variante = 'primary', alinear = 'inicio', horizontal = false, class: clase = '' } = Astro.props;
+
+const corto = (nombre: string) => nombre.replace(/^Sucursal\s+/, '');
+/* La de fichaGoogle trae la liga completa a su ficha; las demás, la de Maps de sucursales.ts. */
+const opciones = sucursales.map((s) => ({
+  id: s.id,
+  nombre: corto(s.nombre),
+  url: s.id === fichaGoogle.sucursal ? fichaGoogle.url : s.mapaUrl,
+}));
+const inicial = opciones.find((o) => o.id === fichaGoogle.sucursal) ?? opciones[0];
+const etiqueta = (nombre: string) => `Ver reseñas de ${nombre} en Google`;
+const lado = { inicio: 'items-start', centro: 'items-center', fin: 'items-start lg:items-end' }[alinear];
+const fila = { inicio: 'justify-start', centro: 'justify-center', fin: 'justify-start lg:justify-end' }[alinear];
+---
+
+<div data-rps class:list={['rps flex flex-col gap-4', lado, tono === 'oscuro' ? 'rps-oscuro' : 'rps-claro', { 'rps-horizontal': horizontal }, clase]}>
+  <div role="group" aria-label="Elige la sucursal" class:list={['flex max-w-xl flex-wrap gap-2', fila]}>
+    {opciones.map((o) => (
+      <button
+        type="button"
+        class="rps-chip chamfer [--chamfer:8px]"
+        aria-pressed={o.id === inicial.id ? 'true' : 'false'}
+        data-rps-url={o.url}
+        data-rps-etiqueta={etiqueta(o.nombre)}
+      >{o.nombre}</button>
+    ))}
+  </div>
+  <Button href={inicial.url} target="_blank" variant={variante} size="lg" icon="star" iconPosition="left" label={etiqueta(inicial.nombre)} data-rps-boton />
+</div>
+
+<script>
+  const raiz = document.querySelector<HTMLElement>('[data-rps]');
+  if (raiz) {
+    const boton = raiz.querySelector<HTMLAnchorElement>('[data-rps-boton]')!;
+    const chips = [...raiz.querySelectorAll<HTMLButtonElement>('.rps-chip')];
+    /* El texto del botón es el nodo de texto entre los iconos. */
+    const texto = [...boton.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+    chips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        boton.href = chip.dataset.rpsUrl!;
+        if (texto) texto.textContent = chip.dataset.rpsEtiqueta!;
+      }),
+    );
+  }
+</script>
+
+<style>
+  .rps-chip {
+    padding: 0.45rem 0.85rem; cursor: pointer;
+    font-size: 0.8125rem; font-weight: 600; line-height: 1.2;
+    transition: background 200ms, color 200ms, box-shadow 200ms;
+  }
+  .rps-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-border-focus); }
+
+  .rps-claro .rps-chip { background: var(--color-neutral-0); color: var(--color-text-primary); box-shadow: inset 0 0 0 1px var(--color-border-default); }
+  .rps-claro .rps-chip:hover { box-shadow: inset 0 0 0 1px var(--color-neutral-950); }
+  .rps-claro .rps-chip[aria-pressed='true'] { background: var(--color-neutral-950); color: var(--color-text-inverse); box-shadow: none; }
+
+  .rps-oscuro .rps-chip { background: rgb(255 255 255 / 0.08); color: var(--color-text-inverse); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18); }
+  .rps-oscuro .rps-chip:hover { background: rgb(255 255 255 / 0.14); }
+  .rps-oscuro .rps-chip[aria-pressed='true'] { background: var(--color-accent-primary); color: var(--color-neutral-1000); box-shadow: none; }
+
+  @media (min-width: 64rem) {
+    .rps-horizontal { flex-direction: row; align-items: center; gap: 1.5rem; }
+    .rps-horizontal > [role='group'] { max-width: none; }
+  }
+
+  /* Celular y tablet: centrado, como los encabezados de sección. */
+  @media (max-width: 63.99rem) {
+    .rps { align-items: center; }
+    .rps > [role='group'] { justify-content: center; }
+  }
+</style>

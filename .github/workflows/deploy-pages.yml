@@ -13,10 +13,11 @@
 
 name: Deploy to GitHub Pages
 
+# Desactivado al hacer push: el sitio (vistas previas y producción) se publica
+# desde Cloudflare (frontend/wrangler.jsonc). GitHub Pages está apagado en el
+# repositorio, así que este flujo fallaría en cada push. Queda solo para
+# lanzarlo a mano (Actions → Run workflow) si algún día se vuelve a activar Pages.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,225 @@
+---
+/**
+ * CONTACTO F · "Ficha de sucursal"
+ * Fondo gris claro. Arriba eliges la sucursal (agrupadas por ciudad); abajo
+ * su ficha: foto, abierto o cerrado en vivo (hora de Tijuana), dirección,
+ * horario, todos sus teléfonos, botones para escribir por WhatsApp, marcar o
+ * mandar correo, y "Cómo llegar"; a la derecha, su mapa.
+ * Al final, una franja verde con el teléfono, el WhatsApp y el correo
+ * generales.
+ *
+ * ⚠ Las fotos son de prueba (ver fotosPrueba en contacto-data.ts).
+ * Sin JavaScript se ven las seis fichas una debajo de otra y el mapa de la
+ * primera.
+ *
+ * Uso: <ContactoF />
+ */
+import Cota from '../ui/Cota.astro';
+import Button from '../ui/Button.astro';
+import { sucursalesCliente, ciudades, icono, contactoGeneral } from './contacto-data';
+
+const primera = sucursalesCliente[0];
+const generales = [
+  { etiqueta: 'Teléfono general', valor: contactoGeneral.telefono, href: contactoGeneral.telefonoHref, icono: 'phone' },
+  { etiqueta: 'WhatsApp para cotizar', valor: contactoGeneral.whatsapp, href: contactoGeneral.whatsappHref, icono: 'whatsapp', externo: true },
+  { etiqueta: 'Correo', valor: contactoGeneral.correo, href: contactoGeneral.correoHref, icono: 'mail' },
+];
+---
+
+<section id="contacto" data-cof class="cof scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28">
+  <script type="application/json" data-cof-datos set:html={JSON.stringify(sucursalesCliente.map(({ id, nombre, mapa, horarios }) => ({ id, nombre, mapa, horarios })))} />
+
+  <div class="container-page">
+    <div class="cof-cabeza">
+    <div>
+    <Cota texto={`${sucursalesCliente.length} sucursales en ${ciudades.join(', ').replace(/, ([^,]*)$/, ' y $1')}`} class="text-text-brand" />
+    <h2 class="mt-5 max-w-[18ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">Visítanos o escríbenos</h2>
+    </div>
+    </div>
+
+    <!-- Selector de sucursal -->
+    <div class="cof-selector mt-10 flex flex-wrap gap-x-8 gap-y-6" role="group" aria-label="Elige la sucursal">
+      {ciudades.map((c) => (
+        <div class="min-w-0">
+          <p class="mb-2 text-xs font-semibold text-text-secondary">{c}</p>
+          <div class="flex flex-wrap gap-2">
+            {sucursalesCliente.filter((s) => s.ciudad === c).map((s) => (
+              <button type="button" data-cof-suc={s.id} aria-pressed={s.id === primera.id ? 'true' : 'false'} class="cof-chip chamfer [--chamfer:8px]">
+                <span class="cof-punto" data-cof-punto={s.id} aria-hidden="true"></span>{s.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Ficha + mapa -->
+    <div class="cof-cuerpo mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div class="cof-fichas flex min-w-0 flex-col gap-6" aria-live="polite">
+        {sucursalesCliente.map((s) => (
+          <article data-cof-ficha={s.id} class:list={['cof-ficha chamfer flex flex-col bg-neutral-0 [--chamfer:24px]', { 'is-on': s.id === primera.id }]}>
+            <img src={s.foto} alt="" loading="lazy" decoding="async" class="cof-foto aspect-[16/9] w-full object-cover" />
+            <div class="cof-info flex flex-1 flex-col p-6 sm:p-8">
+              <p data-cof-estado={s.id} class="cof-estado text-sm font-semibold">&nbsp;</p>
+              <h3 class="mt-2 font-display text-[clamp(2rem,3vw,2.75rem)] leading-[0.92] font-extrabold uppercase">Sucursal {s.nombre}</h3>
+              <p class="mt-2 type-body-m text-text-secondary">{s.direccion}, {s.ciudad}</p>
+
+              <dl class="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+                {s.horarios.map((h) => (
+                  <>
+                    <dt class="text-text-secondary">{h.dias}</dt>
+                    <dd class="font-semibold">{h.horas}</dd>
+                  </>
+                ))}
+              </dl>
+
+              <p class="mt-6 text-xs font-semibold text-text-secondary">Teléfonos</p>
+              <ul class="mt-2 flex flex-wrap gap-2">
+                {s.telefonos.map((t) => (
+                  <li><a href={t.href} class="cof-tel chamfer [--chamfer:6px]">{t.numero}</a></li>
+                ))}
+              </ul>
+
+              <div class="mt-8 flex flex-wrap gap-2">
+                <Button href={s.whatsapp} target="_blank" variant="primary" size="sm" icon="whatsapp" iconPosition="left" label="WhatsApp" />
+                <Button href={s.marcar} variant="outline" size="sm" icon="phone" iconPosition="left" label="Marcar" />
+                <Button href={s.correo} variant="outline" size="sm" icon="mail" iconPosition="left" label="Mandar correo" />
+              </div>
+              <Button href={s.ruta} target="_blank" variant="link" size="sm" icon="pin" iconPosition="left" label="Cómo llegar" class="mt-4 w-fit" />
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="cof-mapa chamfer relative min-h-[22rem] min-w-0 overflow-hidden bg-neutral-200 [--chamfer:24px] lg:min-h-0">
+        <iframe data-cof-mapa title={`Mapa: Sucursal ${primera.nombre}`} src={primera.mapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="absolute inset-0 size-full border-0"></iframe>
+      </div>
+    </div>
+
+    <!-- Contacto general -->
+    <ul class="cof-generales chamfer mt-6 grid grid-cols-[minmax(0,1fr)] bg-green-800 text-text-inverse [--chamfer:24px] md:grid-cols-3" role="list">
+      {generales.map((g) => (
+        <li class="min-w-0">
+          <a href={g.href} target={g.externo ? '_blank' : undefined} rel={g.externo ? 'noopener noreferrer' : undefined} class="cof-general flex items-center gap-4 p-6 sm:px-8">
+            <span class="grid size-11 shrink-0 place-items-center bg-accent-primary text-neutral-1000 chamfer [--chamfer:8px]">
+              <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><use href={icono(g.icono)} /></svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block text-xs text-text-inverse-muted">{g.etiqueta}</span>
+              <span class="cof-valor block font-display leading-tight font-extrabold">{g.valor}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { estado } from '../../lib/horario';
+
+  const sec = document.querySelector<HTMLElement>('[data-cof]');
+  if (sec) {
+    type Dato = { id: string; nombre: string; mapa: string; horarios: { dias: string; horas: string }[] };
+    const datos = JSON.parse(sec.querySelector('[data-cof-datos]')!.textContent!) as Dato[];
+    const mapa = sec.querySelector<HTMLIFrameElement>('[data-cof-mapa]')!;
+    const botones = [...sec.querySelectorAll<HTMLButtonElement>('[data-cof-suc]')];
+
+    /* Abierto o cerrado en vivo (hora de Tijuana), cada minuto. */
+    const refrescar = () => datos.forEach((d) => {
+      const e = estado(d.horarios);
+      sec.querySelector(`[data-cof-punto="${d.id}"]`)?.classList.toggle('is-abierta', e.abierta);
+      const el = sec.querySelector<HTMLElement>(`[data-cof-estado="${d.id}"]`);
+      if (el) { el.textContent = e.texto; el.classList.toggle('is-abierta', e.abierta); }
+    });
+    refrescar();
+    window.setInterval(refrescar, 60_000);
+
+    botones.forEach((b) => b.addEventListener('click', () => {
+      const d = datos.find((x) => x.id === b.dataset.cofSuc)!;
+      botones.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      sec.querySelectorAll<HTMLElement>('[data-cof-ficha]').forEach((f) => f.classList.toggle('is-on', f.dataset.cofFicha === d.id));
+      mapa.title = `Mapa: Sucursal ${d.nombre}`;
+      mapa.src = d.mapa;
+    }));
+  }
+</script>
+
+<style>
+  .cof-chip {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.95rem; cursor: pointer;
+    background: var(--color-neutral-0); font-size: 0.875rem; font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--color-border-default);
+    transition: background 200ms, color 200ms, box-shadow 200ms;
+  }
+  .cof-chip:hover { box-shadow: inset 0 0 0 1px var(--color-green-800); }
+  .cof-chip[aria-pressed='true'] { background: var(--color-green-800); color: var(--color-text-inverse); box-shadow: none; }
+  .cof-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+  .cof-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--color-neutral-400); }
+  .cof-punto:global(.is-abierta) { background: var(--color-success-500); }
+
+  .cof-estado { color: var(--color-error-500); }
+  .cof-estado:global(.is-abierta) { color: var(--color-text-brand); }
+
+  .cof-tel {
+    display: inline-block; padding: 0.45rem 0.8rem; background: var(--color-neutral-100);
+    font-weight: 600; font-size: 0.9375rem; transition: background 200ms, color 200ms;
+  }
+  .cof-tel:hover { background: var(--color-neutral-950); color: var(--color-text-inverse); }
+  .cof-tel:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-border-focus); }
+
+  /* El correo es largo: en celular baja de tamaño y puede partirse. */
+  .cof-valor { font-size: clamp(1.25rem, 5.5vw, 1.5rem); overflow-wrap: anywhere; }
+
+  .cof-generales > li + li { border-top: 1px solid rgb(255 255 255 / 0.12); }
+  @media (min-width: 48rem) {
+    .cof-generales > li + li { border-top: 0; border-left: 1px solid rgb(255 255 255 / 0.12); }
+  }
+  .cof-general { transition: background 200ms; }
+  .cof-general:hover { background: rgb(255 255 255 / 0.06); }
+  .cof-general:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  /* Con JS solo se ve la ficha elegida, que entra con un pequeño deslizamiento. */
+  :global(html.js) .cof-ficha:not(.is-on) { display: none; }
+  :global(html.js) .cof-ficha.is-on { animation: cof-entra 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes cof-entra { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+  /* Sin JS no hay selector: se ven todas las fichas. */
+  :global(html:not(.js)) .cof-selector { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .cof-ficha.is-on { animation: none; }
+    .cof-chip, .cof-tel, .cof-general { transition: none; }
+  }
+
+  /* Pantalla completa (escritorio): la ficha va horizontal (foto a un lado,
+     datos al otro) a la izquierda; a la derecha, el mapa y debajo el contacto
+     general. Todo más compacto, para que la sección quepa en una vista. */
+  @media (min-width: 64rem) {
+    .cof > .container-page {
+      display: grid; column-gap: 1.5rem;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+    }
+    .cof-cabeza, .cof-selector { grid-column: 1 / -1; }
+    .cof-cabeza h2 { max-width: none; }
+    .cof-selector { margin-top: 1.5rem; }
+    .cof-cuerpo { display: contents; }
+    .cof-fichas { grid-column: 1; grid-row: 3 / span 2; margin-top: 1.5rem; }
+    .cof-mapa { grid-column: 2; grid-row: 3; margin-top: 1.5rem; min-height: 14rem; }
+    .cof-generales { grid-column: 2; grid-row: 4; margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr); }
+    .cof-generales > li + li { border-left: 0; border-top: 1px solid rgb(255 255 255 / 0.12); }
+    .cof-general { padding: 0.55rem 1.25rem; gap: 0.75rem; }
+    .cof-valor { font-size: 1.25rem; }
+    .cof-ficha { flex-direction: row; height: 100%; }
+    .cof-foto { width: 34%; aspect-ratio: auto; height: auto; flex-shrink: 0; }
+    .cof-info { padding: 1.5rem 1.75rem; }
+    .cof-info dl, .cof-info dl + p { margin-top: 1rem; }
+    .cof-info .mt-8 { margin-top: 1.25rem; }
+  }
+
+  /* Celular y tablet: selector de sucursal centrado. */
+  @media (max-width: 63.99rem) {
+    .cof-selector { justify-content: center; text-align: center; }
+    .cof-selector > div > .flex { justify-content: center; }
+  }
+</style>

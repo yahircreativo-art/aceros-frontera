@@ -7,6 +7,7 @@
  * tarjeta flotante con dirección, teléfono y "Cómo llegar".
  * Un mini mapa SVG de Baja California marca la sucursal elegida con un pulso.
  */
+import Cota from '../ui/Cota.astro';
 import { sucursalesCliente, ciudades, icono, siteSeo, whatsappUrl } from './contacto-data';
 
 /* Posición aproximada de cada sucursal en el mini mapa (proyección lineal). */
@@ -24,8 +25,8 @@ const primera = sucursalesCliente[0];
   <div class="container-page">
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div>
-        <p class="type-overline text-text-brand">Visítanos</p>
-        <h2 class="mt-3 type-h1">{sucursalesCliente.length} sucursales, <span class="text-text-brand">una cerca de ti</span></h2>
+        <Cota texto={`${ciudades.length} ciudades: ${ciudades.join(', ').replace(/, ([^,]*)$/, ' y $1')}`} class="text-text-brand" />
+        <h2 class="mt-5 max-w-[16ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">{sucursalesCliente.length} sucursales, una cerca de ti</h2>
       </div>
       <div class="flex flex-wrap gap-3">
         <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" class="coc-btn coc-btn-wa">
@@ -37,9 +38,9 @@ const primera = sucursalesCliente[0];
       </div>
     </div>
 
-    <div class="mt-10 grid gap-6 lg:grid-cols-[22rem_1fr]">
+    <div class="coc-cuerpo mt-10 grid gap-6 lg:grid-cols-[22rem_1fr]">
       <!-- Lista -->
-      <div class="flex flex-col gap-6">
+      <div class="coc-lista flex flex-col gap-6">
         {ciudades.map((c) => (
           <div>
             <p class="mb-2 type-overline text-text-muted">{c}</p>
@@ -62,7 +63,7 @@ const primera = sucursalesCliente[0];
       </div>
 
       <!-- Mapa -->
-      <div class="relative min-h-[28rem] overflow-hidden rounded-3xl bg-neutral-100 lg:min-h-[36rem]">
+      <div class="coc-mapa relative min-h-[28rem] overflow-hidden rounded-3xl bg-neutral-100 lg:min-h-[36rem]">
         <div data-coc-mapas class="absolute inset-0">
           <iframe data-coc-iframe title={`Mapa: ${primera.nombre}`} src={primera.mapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="absolute inset-0 size-full border-0"></iframe>
         </div>
@@ -193,5 +194,14 @@ const primera = sucursalesCliente[0];
 
   @media (prefers-reduced-motion: reduce) {
     .coc *, .coc-card { animation: none !important; transition: none !important; }
+  }
+
+  /* Pantalla completa (escritorio): lista más compacta y mapa con alto
+     según la pantalla, para que la sección quepa en una vista. */
+  @media (min-width: 64rem) {
+    .coc-cuerpo { margin-top: 2rem; }
+    .coc-lista { gap: 1rem; }
+    .coc-item { padding-block: 0.55rem; }
+    .coc-mapa { min-height: clamp(26rem, 52svh, 36rem); }
   }
 </style>

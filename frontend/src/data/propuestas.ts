@@ -5,7 +5,7 @@
  * Para publicar otra variante: cambia `actual` aquí y el import en
  * src/pages/index.astro.
  */
-export type SeccionPropuesta = 'navbar' | 'hero' | 'nosotros' | 'catalogo' | 'resenas' | 'contacto' | 'footer' | 'servicios' | 'marcas' | 'planos' | 'preguntas';
+export type SeccionPropuesta = 'navbar' | 'hero' | 'nosotros' | 'catalogo' | 'resenas' | 'contacto' | 'footer' | 'servicios' | 'marcas' | 'preguntas';
 
 export interface Propuesta {
   id: SeccionPropuesta;
@@ -18,23 +18,21 @@ export interface Propuesta {
 }
 
 export const propuestas: Propuesta[] = [
-  { id: 'navbar', titulo: 'Navbar', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'E' },
-  { id: 'hero', titulo: 'Hero', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'], actual: 'M' },
-  { id: 'nosotros', titulo: 'Nosotros', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'C' },
+  { id: 'navbar', titulo: 'Navbar', letras: ['A', 'B', 'E'], actual: 'E' },
+  { id: 'hero', titulo: 'Hero', letras: ['G', 'M', 'N'], actual: 'M' },
+  { id: 'nosotros', titulo: 'Nosotros', letras: ['A', 'C', 'D'], actual: 'D' },
   /* Publicada la B (placas atornilladas). '' sería la cinta de logos de siempre (components/home/Marcas.astro). */
-  { id: 'marcas', titulo: 'Marcas', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'B', sinVariante: 'la actual' },
-  /* El perfil exacto para tu obra: A = bento de bocetos (home/Bocetos), B = obra 3D con variantes (home/PerfilObra), C–E en planos-propuestas/. */
-  { id: 'planos', titulo: 'Planos', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'A' },
-  { id: 'catalogo', titulo: 'Catálogo', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'C' },
+  { id: 'marcas', titulo: 'Marcas', letras: ['A', 'B', 'C'], actual: 'B', sinVariante: 'la actual' },
+  { id: 'catalogo', titulo: 'Catálogo', letras: ['A', 'C', 'F'], actual: 'C' },
   /* '' = la sección de siempre (components/home/Servicios.astro). */
-  { id: 'servicios', titulo: 'Servicios', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'], actual: 'F', sinVariante: 'la actual' },
+  { id: 'servicios', titulo: 'Servicios', letras: ['G', 'H', 'I'], actual: 'H', sinVariante: 'la actual' },
   /* Publicada la G, pero las reseñas de src/data/resenas.ts todavía son de ejemplo (sale el aviso). */
-  { id: 'resenas', titulo: 'Reseñas', letras: ['A', 'B', 'C', 'D', 'E', 'F', 'G'], actual: 'G' },
+  { id: 'resenas', titulo: 'Reseñas', letras: ['C', 'F', 'G'], actual: 'G' },
   /* Sección nueva: aún no está en la portada. */
-  { id: 'preguntas', titulo: 'Preguntas', letras: ['A', 'B', 'C', 'D', 'E'], actual: '' },
-  { id: 'contacto', titulo: 'Contacto', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'D' },
+  { id: 'preguntas', titulo: 'Preguntas', letras: ['D', 'E'], actual: 'E' },
+  { id: 'contacto', titulo: 'Contacto', letras: ['C', 'F', 'G'], actual: 'F' },
   /* '' = el footer de siempre (components/Footer.astro), que siguen usando las demás páginas. */
-  { id: 'footer', titulo: 'Footer', letras: ['A', 'B', 'C', 'D', 'E'], actual: 'D', sinVariante: 'el actual' },
+  { id: 'footer', titulo: 'Footer', letras: ['E', 'F'], actual: 'F', sinVariante: 'el actual' },
 ];
 
 export type Seleccion = Record<SeccionPropuesta, string>;

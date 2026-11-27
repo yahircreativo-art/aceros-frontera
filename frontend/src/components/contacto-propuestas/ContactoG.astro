@@ -1,0 +1,202 @@
+---
+/**
+ * CONTACTO G · "Mapa a lo ancho"
+ * Fondo verde oscuro. Arriba, el titular y a su lado el contacto general
+ * (teléfono, WhatsApp y correo) en grande. Debajo, el mapa a todo lo ancho
+ * del contenedor con las sucursales como pestañas encima y, flotando sobre
+ * el mapa, la tarjeta de la sucursal: foto, abierto o cerrado en vivo,
+ * dirección, horario, teléfonos, WhatsApp, marcar, mandar correo y "Cómo
+ * llegar". En celular la tarjeta va
+ * debajo del mapa.
+ *
+ * ⚠ Las fotos son de prueba (ver fotosPrueba en contacto-data.ts).
+ * Sin JavaScript se ven las seis tarjetas una tras otra y el mapa de la
+ * primera.
+ *
+ * Uso: <ContactoG />
+ */
+import Cota from '../ui/Cota.astro';
+import Button from '../ui/Button.astro';
+import { sucursalesCliente, icono, contactoGeneral } from './contacto-data';
+
+const primera = sucursalesCliente[0];
+const generales = [
+  { etiqueta: 'Teléfono general', valor: contactoGeneral.telefono, href: contactoGeneral.telefonoHref, icono: 'phone' },
+  { etiqueta: 'WhatsApp para cotizar', valor: contactoGeneral.whatsapp, href: contactoGeneral.whatsappHref, icono: 'whatsapp', externo: true },
+  { etiqueta: 'Correo', valor: contactoGeneral.correo, href: contactoGeneral.correoHref, icono: 'mail' },
+];
+---
+
+<section id="contacto" data-cog class="cog scroll-mt-24 bg-green-950 py-20 text-text-inverse lg:py-28">
+  <script type="application/json" data-cog-datos set:html={JSON.stringify(sucursalesCliente.map(({ id, nombre, mapa, horarios }) => ({ id, nombre, mapa, horarios })))} />
+
+  <div class="container-page">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div class="min-w-0">
+        <Cota texto={`Lunes a sábado desde las 7:30 en las ${sucursalesCliente.length} sucursales`} class="text-text-accent" />
+        <h2 class="mt-5 max-w-[14ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">Aquí estamos</h2>
+      </div>
+
+      <ul class="cog-generales flex min-w-0 flex-col gap-4" role="list">
+        {generales.map((g) => (
+          <li class="min-w-0">
+            <a href={g.href} target={g.externo ? '_blank' : undefined} rel={g.externo ? 'noopener noreferrer' : undefined} class="cog-general group flex items-center gap-4">
+              <span class="grid size-11 shrink-0 place-items-center bg-accent-primary text-neutral-1000 chamfer [--chamfer:8px]">
+                <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true"><use href={icono(g.icono)} /></svg>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs text-text-inverse-muted">{g.etiqueta}</span>
+                <span class="cog-valor block truncate font-display leading-tight font-extrabold">{g.valor}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Pestañas de sucursal -->
+    <div class="cog-pestanas mt-12 flex gap-1 overflow-x-auto" role="group" aria-label="Elige la sucursal">
+      {sucursalesCliente.map((s) => (
+        <button type="button" data-cog-suc={s.id} aria-pressed={s.id === primera.id ? 'true' : 'false'} class="cog-pestana">
+          <span class="block text-[0.7rem] font-semibold opacity-70">{s.ciudad}</span>
+          <span class="block whitespace-nowrap">{s.nombre}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- Mapa con la tarjeta encima -->
+    <div class="cog-escena relative">
+      <div class="cog-mapa relative overflow-hidden bg-neutral-800">
+        <iframe data-cog-mapa title={`Mapa: Sucursal ${primera.nombre}`} src={primera.mapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="absolute inset-0 size-full border-0"></iframe>
+      </div>
+
+      <div class="cog-tarjetas" aria-live="polite">
+        {sucursalesCliente.map((s) => (
+          <article data-cog-tarjeta={s.id} class:list={['cog-tarjeta chamfer bg-neutral-0 text-text-primary [--chamfer:20px]', { 'is-on': s.id === primera.id }]}>
+            <img src={s.foto} alt="" loading="lazy" decoding="async" class="cog-foto w-full object-cover" />
+            <div class="cog-info p-5 sm:p-6">
+              <p data-cog-estado={s.id} class="cog-estado text-sm font-semibold">&nbsp;</p>
+              <h3 class="cog-nombre mt-1 font-display font-extrabold uppercase">Sucursal {s.nombre}</h3>
+              <p class="mt-2 type-body-s text-text-secondary">{s.direccion}, {s.ciudad}</p>
+              <p class="mt-3 text-sm">
+                {s.horarios.map((h) => (
+                  <span class="block"><span class="text-text-secondary">{h.dias}:</span> <b class="font-semibold">{h.horas}</b></span>
+                ))}
+              </p>
+              <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+                {s.telefonos.map((t) => (
+                  <li><a href={t.href} class="cog-tel inline-flex items-center gap-1.5 font-semibold"><svg viewBox="0 0 24 24" class="size-3.5 text-text-brand" aria-hidden="true"><use href={icono('phone')} /></svg>{t.numero}</a></li>
+                ))}
+              </ul>
+              <div class="mt-5 flex flex-wrap gap-2">
+                <Button href={s.whatsapp} target="_blank" variant="primary" size="sm" icon="whatsapp" iconPosition="left" label="WhatsApp" />
+                <Button href={s.marcar} variant="outline" size="sm" icon="phone" iconPosition="left" label="Marcar" />
+                <Button href={s.correo} variant="outline" size="sm" icon="mail" iconPosition="left" label="Mandar correo" />
+              </div>
+              <Button href={s.ruta} target="_blank" variant="link" size="sm" icon="pin" iconPosition="left" label="Cómo llegar" class="mt-3 w-fit" />
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { estado } from '../../lib/horario';
+
+  const sec = document.querySelector<HTMLElement>('[data-cog]');
+  if (sec) {
+    type Dato = { id: string; nombre: string; mapa: string; horarios: { dias: string; horas: string }[] };
+    const datos = JSON.parse(sec.querySelector('[data-cog-datos]')!.textContent!) as Dato[];
+    const mapa = sec.querySelector<HTMLIFrameElement>('[data-cog-mapa]')!;
+    const botones = [...sec.querySelectorAll<HTMLButtonElement>('[data-cog-suc]')];
+
+    /* Abierto o cerrado en vivo (hora de Tijuana), cada minuto. */
+    const refrescar = () => datos.forEach((d) => {
+      const e = estado(d.horarios);
+      const el = sec.querySelector<HTMLElement>(`[data-cog-estado="${d.id}"]`);
+      if (el) { el.textContent = e.texto; el.classList.toggle('is-abierta', e.abierta); }
+    });
+    refrescar();
+    window.setInterval(refrescar, 60_000);
+
+    botones.forEach((b) => b.addEventListener('click', () => {
+      const d = datos.find((x) => x.id === b.dataset.cogSuc)!;
+      botones.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      sec.querySelectorAll<HTMLElement>('[data-cog-tarjeta]').forEach((t) => t.classList.toggle('is-on', t.dataset.cogTarjeta === d.id));
+      mapa.title = `Mapa: Sucursal ${d.nombre}`;
+      mapa.src = d.mapa;
+    }));
+  }
+</script>
+
+<style>
+  .cog-general:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+  .cog-valor { font-size: clamp(1.5rem, 2.4vw, 2rem); transition: color 200ms; }
+  .cog-nombre { font-size: 2rem; line-height: 0.95; }
+  .cog-foto { aspect-ratio: 16 / 8; }
+  @media (min-width: 64rem) { .cog-foto { aspect-ratio: 16 / 6.5; } }
+  .cog-general:hover .cog-valor { color: var(--color-accent-primary); }
+
+  .cog-pestanas { scrollbar-width: none; }
+  .cog-pestana {
+    flex-shrink: 0; padding: 0.7rem 1.1rem 0.75rem; cursor: pointer; text-align: left;
+    background: rgb(255 255 255 / 0.06); color: var(--color-text-inverse);
+    font-size: 0.9375rem; font-weight: 600; line-height: 1.25;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    transition: background 200ms, color 200ms;
+  }
+  .cog-pestana:hover { background: rgb(255 255 255 / 0.12); }
+  .cog-pestana[aria-pressed='true'] { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
+  .cog-pestana:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-neutral-0); }
+
+  /* La pestaña elegida se une con el borde amarillo de arriba del mapa. */
+  .cog-mapa { height: 22rem; border-top: 4px solid var(--color-accent-primary); }
+  @media (min-width: 40rem) { .cog-mapa { height: 26rem; } }
+  @media (min-width: 64rem) { .cog-mapa { height: 43rem; } }
+
+  .cog-tarjetas { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+  @media (min-width: 64rem) {
+    .cog-tarjetas { position: absolute; top: 2rem; left: 2rem; bottom: 2rem; width: 24rem; margin: 0; justify-content: flex-start; }
+    .cog-tarjeta { box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.5); max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
+  }
+
+  .cog-estado { color: var(--color-error-500); }
+  .cog-estado:global(.is-abierta) { color: var(--color-text-brand); }
+  .cog-tel:hover { color: var(--color-text-brand); }
+  .cog-tel:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--color-border-focus); }
+
+  /* Con JS solo se ve la tarjeta elegida. */
+  :global(html.js) .cog-tarjeta:not(.is-on) { display: none; }
+  :global(html.js) .cog-tarjeta.is-on { animation: cog-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes cog-entra { from { opacity: 0; translate: -12px 0; } to { opacity: 1; translate: 0 0; } }
+  /* Sin JS: sin pestañas y las tarjetas en lista debajo del mapa. */
+  :global(html:not(.js)) .cog-pestanas { display: none; }
+  @media (min-width: 64rem) {
+    :global(html:not(.js)) .cog-tarjetas { position: static; width: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .cog-tarjeta.is-on { animation: none; }
+    .cog-pestana, .cog-valor { transition: none; }
+  }
+
+  /* Pantalla completa (escritorio): el mapa llena lo que deja libre el
+     encabezado y la tarjeta va horizontal (foto a un lado, datos al otro).
+     El mapa se recorre a la derecha para que el pin no quede bajo la tarjeta. */
+  @media (min-width: 64rem) {
+    .cog { display: flex; flex-direction: column; }
+    .cog > .container-page { flex: 1; width: 100%; display: flex; flex-direction: column; }
+    .cog-generales { gap: 0.75rem; }
+    .cog-valor { font-size: 1.5rem; }
+    .cog-pestanas { margin-top: 1.5rem; }
+    .cog-escena { flex: 1; min-height: 26rem; display: flex; flex-direction: column; }
+    .cog-mapa { flex: 1; height: auto; }
+    .cog-mapa iframe { width: calc(2 * (100% - 14rem)); }
+    .cog-tarjetas { top: 1rem; bottom: 1rem; left: 1rem; width: min(46rem, 62%); }
+    .cog-tarjeta { display: grid; grid-template-columns: 38% minmax(0, 1fr); }
+    .cog-foto { aspect-ratio: auto; height: 100%; }
+    .cog-info { padding: 1.25rem 1.5rem; }
+  }
+</style>

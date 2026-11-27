@@ -1,6 +1,11 @@
 ---
 /**
- * PREGUNTAS D · "Conversación"
+ * PREGUNTAS D · "Conversación en la laptop"
+ * La plática va en la pantalla de una laptop (dibujada con CSS, en escritorio
+ * y tablet; en celular, la ventana sola porque la laptop quedaría diminuta).
+ * En escritorio la laptop va a la izquierda y los textos a la derecha; en
+ * celular y tablet, los textos arriba.
+ * Cada mensaje sale de la pantalla: nace un poco más chico y se acomoda.
  * Las preguntas como una plática con mostrador: abajo, las preguntas en
  * botones; al tocar una, sale como tu mensaje, aparecen los tres puntos de
  * "escribiendo" y llega la respuesta. Cada pregunta usada se quita de la
@@ -16,8 +21,8 @@ import Cota from '../ui/Cota.astro';
 import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
 ---
 
-<section id="preguntas" data-prd class="prd scroll-mt-24 bg-green-800 py-20 text-text-inverse lg:py-28">
-  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-16">
+<section id="preguntas" data-prd class="prd scroll-mt-24 overflow-hidden bg-green-800 py-20 text-text-inverse lg:py-28">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-center lg:gap-16">
     <div class="min-w-0">
       <h2 class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Preguntas frecuentes</h2>
       <Cota texto={cotaPreguntas} class="mt-4 text-text-accent" />
@@ -27,6 +32,10 @@ import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
       </div>
     </div>
 
+    <!-- Laptop: tapa (bisel + cámara) con la plática en la pantalla, y base -->
+    <div class="prd-laptop min-w-0 lg:order-first">
+    <div class="prd-tapa">
+    <span class="prd-camara" aria-hidden="true"></span>
     <div class="prd-ventana min-w-0">
       <div class="prd-barra">
         <span class="prd-avatar" aria-hidden="true">AF</span>
@@ -57,6 +66,9 @@ import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
           ))}
         </ul>
       </div>
+    </div>
+    </div>
+    <div class="prd-base" aria-hidden="true"></div>
     </div>
   </div>
 </section>
@@ -100,6 +112,32 @@ import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
     background: var(--color-neutral-100); color: var(--color-text-primary);
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
   }
+
+  /* --- Laptop (desde 768 px) --- */
+  .prd-camara { display: none; }
+  @media (min-width: 48rem) {
+    .prd-laptop { position: relative; padding-inline: 5%; filter: drop-shadow(0 28px 36px rgb(0 0 0 / 0.35)); }
+    .prd-tapa {
+      position: relative; padding: 1.6rem 0.9rem 1rem;
+      background: var(--color-neutral-950); border-radius: 1.1rem 1.1rem 0.35rem 0.35rem;
+      box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.12);
+    }
+    .prd-camara { display: block; position: absolute; top: 0.6rem; left: 50%; width: 0.45rem; height: 0.45rem; translate: -50% 0; border-radius: 50%; background: #2a2f2c; box-shadow: inset 0 0 0 1.5px #3c4440; }
+    /* Pantalla 3:2 (la plática necesita altura), sin la esquina cortada:
+       la pantalla es rectangular. El ancho manda; el alto sale de la proporción. */
+    .prd-ventana { width: 100%; height: auto; aspect-ratio: 3 / 2; clip-path: none; border-radius: 0.2rem; }
+    /* Base: más ancha que la tapa, de aluminio, con la muesca para abrirla. */
+    .prd-base {
+      position: relative; height: 0.95rem; margin-inline: -7%;
+      background: linear-gradient(to bottom, #e3e6e5, #b9bebc 70%, #8f9492);
+      border-radius: 0.15rem 0.15rem 1.2rem 1.2rem;
+    }
+    .prd-base::before { content: ""; position: absolute; top: 0; left: 50%; width: 16%; height: 0.4rem; translate: -50% 0; background: #9da2a0; border-radius: 0 0 0.6rem 0.6rem; }
+  }
+
+  /* Cada mensaje sale de la pantalla: más chico y un poco hacia el fondo. */
+  :global(html.js) .prd-par.is-on .prd-tu { transform-origin: right bottom; }
+  :global(html.js) .prd-par.is-respondida .prd-respuesta { transform-origin: left bottom; }
   .prd-barra { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1.25rem; background: var(--color-green-950); color: #fff; }
   .prd-barra small { font-size: 0.75rem; color: rgb(255 255 255 / 70%); }
   .prd-avatar { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--color-accent-primary); color: var(--color-neutral-1000); font-family: var(--font-display); font-weight: 800; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
@@ -123,9 +161,9 @@ import { preguntas, cotaPreguntas, preguntarOtra } from './preguntas-data';
   :global(html.js) .prd-par.is-on { display: flex; }
   :global(html.js) .prd-par .prd-respuesta { display: none; }
   :global(html.js) .prd-par.is-escribiendo .prd-escribe { display: flex; }
-  :global(html.js) .prd-par.is-respondida .prd-respuesta { display: flex; animation: prd-llega 300ms ease; }
-  :global(html.js) .prd-par.is-on .prd-tu { animation: prd-llega 250ms ease; }
-  @keyframes prd-llega { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+  :global(html.js) .prd-par.is-respondida .prd-respuesta { display: flex; animation: prd-llega 380ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  :global(html.js) .prd-par.is-on .prd-tu { animation: prd-llega 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes prd-llega { from { opacity: 0; translate: 0 10px; scale: 0.85; } 70% { scale: 1.02; } to { opacity: 1; translate: 0 0; scale: 1; } }
 
   .prd-opciones { padding: 0.9rem 1.25rem 1.4rem; border-top: 1px solid var(--color-neutral-200); max-height: 40%; overflow-y: auto; }
   :global(html:not(.js)) .prd-opciones { display: none; }

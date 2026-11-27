@@ -1,0 +1,125 @@
+---
+/**
+ * MARCAS C · "Cinta de logos"
+ * Titular grande con cota y, debajo, solo los logos en su color original y
+ * sin fondo (ni en la sección ni detrás de cada logo), en dos filas que
+ * corren en sentidos opuestos sin fin.
+ *
+ * Bucle: cada fila lleva su lista dos veces seguidas y la pista se recorre
+ * el 50 %; al terminar vuelve al inicio sin salto. Los logos cargan de
+ * inmediato (no "lazy"): fuera de la ventana horizontal el navegador no los
+ * pedía y al final de la vuelta aparecían huecos.
+ * Se detiene al pasar el cursor, al tocarla, con el foco o fuera de pantalla.
+ *
+ * Con "reducir movimiento" no corre: cada fila se desliza a mano y la lista
+ * se ve una sola vez.
+ *
+ * Uso: <MarcasC />
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { marcas, cotaMarcas, preguntarMarca } from './marcas-data';
+
+/* La segunda fila empieza a media lista para que no se vean los mismos
+   logos uno encima del otro. */
+const mitad = Math.ceil(marcas.length / 2);
+const filas = [
+  { lista: marcas, reversa: false },
+  { lista: [...marcas.slice(mitad), ...marcas.slice(0, mitad)], reversa: true },
+];
+
+/* Velocidad constante: ~3 s por logo, sin importar cuántos haya. */
+const duracion = Math.max(40, marcas.length * 3);
+---
+
+{
+  marcas.length > 0 && (
+    <section id="marcas" data-mcc aria-labelledby="mcc-titulo" class="mcc scroll-mt-24 overflow-hidden py-16 lg:py-24">
+      <div class="container-page flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div class="min-w-0">
+          <Cota texto={cotaMarcas} class="text-green-800" />
+          <h2 id="mcc-titulo" class="mcc-titulo mt-4 font-display font-extrabold uppercase text-green-950">
+            Marcas que<br />manejamos
+          </h2>
+        </div>
+        <div class="max-w-sm">
+          <p class="type-body-m text-text-secondary">Pregunta por la marca que usas en tu obra o taller.</p>
+          <Button href={preguntarMarca} target="_blank" rel="noopener noreferrer" variant="primary" icon="whatsapp" iconPosition="right" label="Preguntar por una marca" class="mt-5" />
+        </div>
+      </div>
+
+      <div class="mt-12 grid gap-6 lg:mt-16 lg:gap-8">
+        {filas.map(({ lista, reversa }, f) => (
+          <div class="mcc-ventana overflow-hidden">
+            <ul
+              data-mcc-pista
+              data-reversa={reversa ? '' : undefined}
+              class="mcc-pista marquesina-pista flex w-max items-center"
+              style={`--marquesina-duracion:${duracion}s`}
+            >
+              {[...lista, ...lista].map((marca, i) => {
+                /* La primera fila es la que leen los lectores de pantalla;
+                   la segunda y las copias del bucle son decorativas. */
+                const decorativo = f > 0 || i >= lista.length;
+                return (
+                  <li class:list={['mcc-logo flex shrink-0 items-center justify-center', i >= lista.length && 'mcc-copia']} aria-hidden={decorativo ? 'true' : undefined}>
+                    <img src={marca.imagen} alt={decorativo ? '' : marca.nombre} decoding="async" class="max-h-full w-full object-contain" />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+<script>
+  /* Pausa las cintas mientras están fuera de pantalla. */
+  const pistas = document.querySelectorAll<HTMLElement>('[data-mcc-pista]');
+  if (pistas.length && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entradas) => {
+      for (const e of entradas) e.target.classList.toggle('is-fuera', !e.isIntersecting);
+    });
+    pistas.forEach((p) => obs.observe(p));
+  }
+</script>
+
+<style>
+  .mcc-titulo {
+    font-size: clamp(3rem, 9vw, 8.5rem);
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+  }
+
+  /* Desvanecido en las orillas para que los logos entren y salgan suaves. */
+  .mcc-ventana {
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+  /* El espacio va dentro de cada logo (padding), no como gap: así la mitad
+     de la pista mide exactamente una vuelta y el bucle no brinca. */
+  .mcc-logo {
+    width: 8.5rem;
+    height: 4rem;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .mcc-logo { width: 10.5rem; height: 4.5rem; padding-inline: 1.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .mcc-logo { width: 12.5rem; height: 5rem; padding-inline: 2rem; }
+  }
+
+  .mcc-pista:hover,
+  .mcc-pista:active,
+  .mcc-pista:focus-within,
+  .mcc-pista:global(.is-fuera) {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mcc-ventana { overflow-x: auto; mask-image: none; }
+    .mcc-copia { display: none; }
+  }
+</style>

@@ -1,17 +1,19 @@
 ---
 /**
- * SERVICIOS I · "Flujo de taller"
- * Fondo de plano (retícula fina). Los servicios como un diagrama de proceso,
- * del acero a tu obra: Fabricamos (lámina, armex, estribos) → Cortamos
- * (placa) → Entregamos (distribución) → Respaldamos (centro de servicio).
- * Las líneas que unen las etapas se trazan al entrar la sección. Al elegir
- * un servicio (clic, foco o cursor) se muestra abajo su ficha con foto,
- * descripción y botón.
- * En celular las etapas van en columna con una línea vertical, y cada
- * servicio trae su ficha debajo.
+ * SERVICIOS I · "Flujo de taller" (árbol que se despliega)
+ * Fondo de plano (retícula fina). Los servicios agrupados por lo que hacemos:
+ * Fabricamos (lámina, armex, estribos), Cortamos (placa), Entregamos
+ * (distribución) y Respaldamos (centro de servicio).
  *
- * Sin JavaScript las líneas se ven completas y la ficha es la del primer
- * servicio; con "reducir movimiento" no se animan.
+ * Nivel 1: al presionar una etapa se despliega su nivel con los servicios.
+ * Nivel 2: al presionar un servicio se abre su ficha (foto, descripción, botón).
+ * En escritorio los tres niveles van en columnas y una línea de plano une la
+ * etapa elegida con sus servicios y el servicio con su ficha. En celular es
+ * un acordeón anidado: la etapa se abre hacia abajo y cada servicio trae su
+ * ficha debajo.
+ *
+ * Sin JavaScript se ve todo abierto en columna; con "reducir movimiento" no
+ * hay trazo ni entradas animadas.
  *
  * Uso: <ServiciosI />
  */
@@ -33,8 +35,8 @@ const etapas = mapa
   .filter((e) => e.items.length);
 const resto = servicios.filter((s) => !usados.has(s.id));
 if (resto.length) etapas.push({ verbo: 'Además', items: resto });
-const indice = (s: Servicio) => servicios.indexOf(s);
-const primero = etapas[0].items[0];
+const filas = Math.max(etapas.length, ...etapas.map((e) => e.items.length));
+const cuenta = (n: number) => `${n} ${n === 1 ? 'servicio' : 'servicios'}`;
 ---
 
 <section id="servicios" data-svi class="svi relative scroll-mt-24 py-20 text-text-primary lg:py-28">
@@ -47,73 +49,254 @@ const primero = etapas[0].items[0];
       <p class="max-w-md type-body-m text-text-secondary lg:justify-self-end">{encabezado.descripcion}</p>
     </div>
 
-    <!-- Diagrama -->
-    <ol class="svi-flujo mt-12 grid grid-cols-[minmax(0,1fr)] gap-8 lg:mt-16 lg:grid-cols-4 lg:gap-12" role="list">
-      {etapas.map((e, k) => (
-        <li class="svi-etapa flex min-w-0 flex-col" style={`--k:${k}`}>
-          <p class="svi-verbo font-display text-xl font-bold text-text-brand">{e.verbo}</p>
-          <ul class:list={['svi-nodos relative mt-3 flex flex-1 flex-col justify-center gap-3', { 'svi-varios': e.items.length > 1, 'svi-ultima': k === etapas.length - 1 }]} role="list">
-            {e.items.map((s) => (
-              <li id={s.id} class="relative min-w-0 scroll-mt-28">
-                <button type="button" data-svi-nodo={indice(s)} aria-pressed={s === primero ? 'true' : 'false'} aria-controls="svi-ficha" class="svi-nodo chamfer flex w-full items-center gap-4 p-4 text-left [--chamfer:14px]">
-                  <Pictogram name={s.pictograma} class="size-9 shrink-0" />
-                  <span class="font-display text-[1.35rem] leading-[0.95] font-extrabold uppercase">{s.titulo}</span>
-                </button>
-                <!-- Ficha en celular -->
-                <div class="svi-ficha-movil mt-3 lg:hidden">
-                  <img src={s.imagen} alt="" loading="lazy" decoding="async" class="chamfer aspect-[16/9] w-full object-cover [--chamfer:14px]" />
-                  <p class="mt-3 type-body-s text-text-secondary">{s.descripcion}</p>
-                  <Button href={infoUrl(s)} target="_blank" variant="primary" size="sm" icon="whatsapp" iconPosition="right" label="Solicitar información" class="mt-4" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </li>
-      ))}
-    </ol>
+    <div data-svi-arbol class="svi-arbol relative mt-12 lg:mt-16" style={`--filas:${filas}`}>
+      <!-- Líneas de plano entre niveles (escritorio, las dibuja el script). -->
+      <svg data-svi-lineas aria-hidden="true" class="svi-lineas pointer-events-none absolute inset-0 hidden size-full overflow-visible lg:block"></svg>
 
-    <!-- Ficha del servicio elegido (escritorio) -->
-    <div id="svi-ficha" class="svi-ficha relative mt-12 hidden lg:block" aria-live="polite">
-      {servicios.map((s, i) => (
-        <article data-svi-ficha={i} hidden={s !== primero} class="svi-art chamfer grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] overflow-hidden bg-neutral-950 text-text-inverse [--chamfer:28px]">
-          <div class="flex flex-col justify-center p-10">
-            <h3 class="font-display text-4xl leading-none font-extrabold uppercase">{s.titulo}</h3>
-            <p class="mt-4 max-w-md type-body-m text-text-inverse-muted">{s.descripcion}</p>
-            <Button href={infoUrl(s)} target="_blank" variant="secondary" size="md" icon="whatsapp" iconPosition="right" label="Solicitar información" class="mt-6 w-fit" />
+      {etapas.map((e, k) => (
+        <div class="svi-rama" data-svi-rama={k}>
+          <!-- Nivel 1: etapa -->
+          <button
+            type="button"
+            data-svi-etapa={k}
+            aria-expanded={k === 0 ? 'true' : 'false'}
+            aria-controls={`svi-sub-${k}`}
+            class="svi-etapa chamfer flex w-full items-center justify-between gap-4 p-5 text-left [--chamfer:16px]"
+            style={`grid-row:${k + 1}`}
+          >
+            <span class="min-w-0">
+              <span class="block font-display text-[clamp(1.6rem,2.2vw,2rem)] leading-none font-extrabold uppercase">{e.verbo}</span>
+              <span class="mt-1.5 block type-body-s opacity-75">{cuenta(e.items.length)}</span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 16 16" class="svi-chevron size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l5 5-5 5" /></svg>
+          </button>
+
+          <!-- Nivel 2: servicios de la etapa -->
+          <div id={`svi-sub-${k}`} class:list={['svi-sub', { 'is-abierta': k === 0 }]} data-svi-sub={k}>
+            {e.items.map((s, j) => (
+              <div class="svi-item" style={`--j:${j}`}>
+                <button
+                  type="button"
+                  id={s.id}
+                  data-svi-servicio={s.id}
+                  aria-expanded={k === 0 && j === 0 ? 'true' : 'false'}
+                  aria-controls={`svi-ficha-${s.id}`}
+                  class="svi-svc chamfer flex w-full scroll-mt-28 items-center gap-4 p-4 text-left [--chamfer:12px]"
+                  style={`grid-row:${Math.min(k, filas - e.items.length) + j + 1}`}
+                >
+                  <Pictogram name={s.pictograma} class="size-9 shrink-0" />
+                  <span class="font-display text-[1.3rem] leading-[0.95] font-extrabold uppercase">{s.titulo}</span>
+                </button>
+
+                <!-- Nivel 3: ficha del servicio -->
+                <article id={`svi-ficha-${s.id}`} data-svi-ficha={s.id} class:list={['svi-ficha chamfer overflow-hidden bg-neutral-950 text-text-inverse [--chamfer:24px]', { 'is-abierta': k === 0 && j === 0 }]}>
+                  <img src={s.imagen} alt="" loading="lazy" decoding="async" class="aspect-[16/9] w-full object-cover lg:aspect-[2/1]" />
+                  <div class="p-6 lg:p-8">
+                    <h3 class="font-display text-[clamp(1.75rem,2.6vw,2.5rem)] leading-none font-extrabold uppercase">{s.titulo}</h3>
+                    <p class="mt-3 max-w-lg type-body-m text-text-inverse-muted">{s.descripcion}</p>
+                    <Button href={infoUrl(s)} target="_blank" variant="secondary" size="md" icon="whatsapp" iconPosition="right" label="Solicitar información" class="mt-6 w-fit" />
+                  </div>
+                </article>
+              </div>
+            ))}
           </div>
-          <img src={s.imagen} alt="" loading="lazy" decoding="async" class="h-[clamp(16rem,32svh,22rem)] w-full object-cover" />
-        </article>
+        </div>
       ))}
     </div>
   </div>
 </section>
 
 <script>
-  import { progresoScroll } from '../../lib/scroll-progreso';
   const root = document.querySelector<HTMLElement>('[data-svi]');
   if (root) {
-    const nodos = [...root.querySelectorAll<HTMLButtonElement>('[data-svi-nodo]')];
+    const arbol = root.querySelector<HTMLElement>('[data-svi-arbol]')!;
+    const lineas = root.querySelector<SVGSVGElement>('[data-svi-lineas]')!;
+    const etapas = [...root.querySelectorAll<HTMLButtonElement>('[data-svi-etapa]')];
+    const subs = [...root.querySelectorAll<HTMLElement>('[data-svi-sub]')];
+    const botones = [...root.querySelectorAll<HTMLButtonElement>('[data-svi-servicio]')];
     const fichas = [...root.querySelectorAll<HTMLElement>('[data-svi-ficha]')];
-    const elegir = (i: number) => {
-      nodos.forEach((n) => n.setAttribute('aria-pressed', String(Number(n.dataset.sviNodo) === i)));
+    const escritorio = window.matchMedia('(min-width: 64rem)');
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    /* Tiempos del despliegue (ms): línea de la etapa, lomo de la columna y cada servicio. */
+    const T = { linea: 260, columna: 200, servicio: 90 };
+    root.style.setProperty('--t-columna', `${T.linea}ms`);
+    root.style.setProperty('--t-servicio', `${T.servicio}ms`);
+
+    let etapaActiva = 0;
+    let servicioActivo: string | null = botones[0]?.dataset.sviServicio ?? null;
+
+    const reanimar = (el: HTMLElement) => { el.classList.remove('is-entra'); void el.offsetWidth; el.classList.add('is-entra'); };
+
+    /* Celular: abre o cierra un bloque animando su alto (acordeón). */
+    const animarAlto = (el: HTMLElement, abrir: boolean, fin?: () => void) => {
+      if (quieto.matches || escritorio.matches) { fin?.(); return; }
+      const cs = getComputedStyle(el);
+      const lleno = { height: `${el.scrollHeight}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
+      const vacio = { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 };
+      el.style.overflow = 'hidden';
+      const a = el.animate(abrir ? [vacio, lleno] : [lleno, vacio], { duration: abrir ? 420 : 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      a.onfinish = () => { el.style.overflow = ''; fin?.(); };
+    };
+    const mostrar = (el: HTMLElement) => { el.classList.add('is-abierta'); reanimar(el); animarAlto(el, true); };
+    const ocultar = (el: HTMLElement) => {
+      if (!el.classList.contains('is-abierta')) return;
+      if (escritorio.matches || quieto.matches) { el.classList.remove('is-abierta'); return; }
+      animarAlto(el, false, () => el.classList.remove('is-abierta'));
+    };
+
+    const abrirServicio = (id: string | null) => {
+      servicioActivo = id;
+      botones.forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.sviServicio === id)));
       fichas.forEach((f) => {
-        const on = Number(f.dataset.sviFicha) === i;
-        if (on && f.hidden) { f.hidden = false; f.classList.remove('is-entra'); void f.offsetWidth; f.classList.add('is-entra'); }
-        else if (!on) f.hidden = true;
+        const on = f.dataset.sviFicha === id;
+        if (on && !f.classList.contains('is-abierta')) mostrar(f);
+        else if (!on) ocultar(f);
       });
     };
-    nodos.forEach((n) => {
-      const i = Number(n.dataset.sviNodo);
-      n.addEventListener('click', () => elegir(i));
-      n.addEventListener('focus', () => elegir(i));
-      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') elegir(i); });
+
+    const abrirEtapa = (k: number, conPrimerServicio = true) => {
+      etapaActiva = k;
+      etapas.forEach((b, i) => b.setAttribute('aria-expanded', String(i === k)));
+      subs.forEach((s, i) => {
+        const on = i === k;
+        if (on && !s.classList.contains('is-abierta')) mostrar(s);
+        else if (!on) ocultar(s);
+      });
+      if (conPrimerServicio) {
+        const primero = subs[k]?.querySelector<HTMLButtonElement>('[data-svi-servicio]');
+        /* En celular la etapa se abre sin ficha; en escritorio siempre hay una a la vista. */
+        abrirServicio(escritorio.matches ? primero?.dataset.sviServicio ?? null : null);
+      }
+      trazar(true);
+    };
+
+    etapas.forEach((b, k) => b.addEventListener('click', () => {
+      /* En celular, presionar la etapa abierta la cierra (acordeón). */
+      if (!escritorio.matches && k === etapaActiva && subs[k].classList.contains('is-abierta')) {
+        ocultar(subs[k]);
+        b.setAttribute('aria-expanded', 'false');
+        etapaActiva = -1;
+        return;
+      }
+      if (escritorio.matches && k === etapaActiva) return;
+      abrirEtapa(k);
+    }));
+    botones.forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.sviServicio!;
+      if (escritorio.matches && servicioActivo === id) return;
+      abrirServicio(!escritorio.matches && servicioActivo === id ? null : id);
+      trazar(true, true);
+    }));
+
+    /* --- Líneas de plano (escritorio) ---
+       Se miden con offsetLeft/offsetTop (el layout real), no con getBoundingClientRect:
+       así el hover y las entradas animadas no tuercen la línea. Todos los tramos son rectos. */
+    const NS = 'http://www.w3.org/2000/svg';
+    const caja = (el: HTMLElement) => {
+      let x = 0;
+      let y = 0;
+      for (let n: HTMLElement | null = el; n && n !== arbol; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
+      const r = (v: number) => Math.round(v) + 0.5;
+      return { x1: r(x), x2: r(x + el.offsetWidth), y1: y, y2: y + el.offsetHeight, ym: r(y + el.offsetHeight / 2) };
+    };
+    const trazar = (animar = false, soloFicha = false) => {
+      if (!escritorio.matches || etapaActiva < 0) { lineas.replaceChildren(); return; }
+      const anima = animar && !quieto.matches;
+      const ruta = (d: string, retraso: number, dur: number, clase = '') => {
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('pathLength', '1');
+        p.setAttribute('class', `svi-trazo ${clase} ${anima ? 'is-anima' : ''}`);
+        p.style.setProperty('--retraso', `${retraso}ms`);
+        p.style.setProperty('--dur', `${dur}ms`);
+        lineas.append(p);
+      };
+      const punto = (x: number, y: number, retraso: number, clase = '') => {
+        const c = document.createElementNS(NS, 'rect');
+        c.setAttribute('x', String(x - 3));
+        c.setAttribute('y', String(y - 3));
+        c.setAttribute('width', '6');
+        c.setAttribute('height', '6');
+        c.setAttribute('class', `svi-nudo ${clase} ${anima ? 'is-anima' : ''}`);
+        c.style.setProperty('--retraso', `${retraso}ms`);
+        lineas.append(c);
+      };
+
+      const svcs = [...subs[etapaActiva].querySelectorAll<HTMLElement>('[data-svi-servicio]')];
+      if (!svcs.length) return;
+      const n = svcs.length;
+      let inicioFicha = 0;
+
+      if (soloFicha) {
+        lineas.querySelectorAll('.svi-a-ficha').forEach((x) => x.remove());
+      } else {
+        lineas.replaceChildren();
+        const e = caja(etapas[etapaActiva]);
+        const cs = svcs.map(caja);
+        const directo = n === 1 && cs[0].ym === e.ym;
+        const xLomo = cs[0].x1 - 24;
+        const yArriba = Math.min(e.ym, cs[0].ym);
+        const yAbajo = Math.max(e.ym, cs[n - 1].ym);
+        /* 1. Etapa → lomo de la columna (o directo al servicio si es uno solo a la misma altura). */
+        ruta(`M${e.x2} ${e.ym}H${directo ? cs[0].x1 : xLomo}`, 0, T.linea);
+        punto(e.x2, e.ym, 0);
+        if (!directo) {
+          /* 2. Lomo vertical que crece desde la etapa hacia arriba y hacia abajo. */
+          if (e.ym > yArriba) ruta(`M${xLomo} ${e.ym}V${yArriba}`, T.linea, T.columna);
+          if (yAbajo > e.ym) ruta(`M${xLomo} ${e.ym}V${yAbajo}`, T.linea, T.columna);
+          /* 3. Un tramo a cada servicio, uno tras otro. */
+          cs.forEach((c, j) => ruta(`M${xLomo} ${c.ym}H${c.x1}`, T.linea + T.columna + j * T.servicio, 160));
+          inicioFicha = T.linea + T.columna + (n - 1) * T.servicio + 160;
+        } else {
+          inicioFicha = T.linea + 160;
+        }
+      }
+
+      /* 4. Servicio → ficha: tramo recto a la misma altura del servicio. */
+      const activo = botones.find((b) => b.dataset.sviServicio === servicioActivo);
+      const ficha = fichas.find((f) => f.dataset.sviFicha === servicioActivo);
+      if (activo && ficha && subs[etapaActiva].contains(activo)) {
+        const a = caja(activo);
+        const f = caja(ficha);
+        if (a.ym > f.y1 + 8 && a.ym < f.y2 - 8) {
+          ruta(`M${a.x2} ${a.ym}H${f.x1}`, inicioFicha, 220, 'svi-a-ficha');
+          punto(a.x2, a.ym, inicioFicha, 'svi-a-ficha');
+        }
+      }
+      if (anima) {
+        root.style.setProperty('--t-ficha', `${inicioFicha + 120}ms`);
+        animandoHasta = performance.now() + inicioFicha + 700;
+      }
+    };
+
+    /* Al cambiar el tamaño se redibuja sin animar, pero no a mitad de un despliegue. */
+    let animandoHasta = 0;
+    let pendiente = 0;
+    new ResizeObserver(() => {
+      clearTimeout(pendiente);
+      pendiente = window.setTimeout(() => trazar(), Math.max(0, animandoHasta - performance.now()));
+    }).observe(arbol);
+    escritorio.addEventListener('change', () => {
+      if (escritorio.matches && etapaActiva < 0) abrirEtapa(0);
+      else if (escritorio.matches && !servicioActivo) abrirEtapa(etapaActiva);
+      else trazar();
     });
 
-    /* Las líneas del flujo se trazan mientras la sección entra a la pantalla. */
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      root.classList.add('is-traza');
-      progresoScroll(root, 'entrada');
-    }
+    /* Enlace directo (/#corte-de-placa): abre su etapa y su ficha. */
+    const desdeHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const b = botones.find((x) => x.dataset.sviServicio === id);
+      if (!b) return;
+      const k = subs.findIndex((s) => s.contains(b));
+      abrirEtapa(k, false);
+      abrirServicio(id);
+      trazar();
+    };
+    window.addEventListener('hashchange', desdeHash);
+    if (location.hash) desdeHash();
+    else if (!escritorio.matches) abrirServicio(null);
+    trazar();
   }
 </script>
 
@@ -127,51 +310,86 @@ const primero = etapas[0].items[0];
     background-size: 32px 32px;
   }
 
-  .svi-nodo {
+  /* --- Botones de nivel 1 (etapa) y nivel 2 (servicio) --- */
+  .svi-etapa, .svi-svc {
     cursor: pointer; background: var(--color-neutral-0); color: var(--color-text-primary);
     box-shadow: inset 0 0 0 1px var(--color-border-default);
-    transition: background 250ms, color 250ms, translate 250ms;
+    transition: background 250ms, color 250ms, translate 250ms, box-shadow 250ms;
   }
-  .svi-nodo:hover { translate: 0 -2px; }
-  .svi-nodo[aria-pressed='true'] { background: var(--color-accent-primary); color: var(--color-neutral-1000); box-shadow: none; }
-  .svi-nodo:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-green-800); }
+  .svi-etapa:hover, .svi-svc:hover { translate: 0 -2px; }
+  .svi-etapa[aria-expanded='true'] { background: var(--color-green-800); color: var(--color-text-inverse); box-shadow: none; }
+  .svi-svc[aria-expanded='true'] { background: var(--color-accent-primary); color: var(--color-neutral-1000); box-shadow: none; }
+  .svi-etapa:focus-visible, .svi-svc:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-green-800); }
+  .svi-etapa[aria-expanded='true']:focus-visible { box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .svi-chevron { transition: rotate 250ms; }
 
-  /* --- Líneas del flujo (escritorio) --- */
-  .svi-flujo { --linea: var(--color-green-800); }
-  /* Avance de cada tramo: se dibuja uno tras otro con el progreso de entrada (--p). */
-  .svi-etapa { --trazo: 1; }
-  .svi.is-traza .svi-etapa { --trazo: min(1, max(0, calc((var(--p, 1) - 0.25 - var(--k) * 0.15) / 0.15))); }
+  /* --- Base (celular y sin JS): acordeón anidado en columna --- */
+  .svi-arbol { display: flex; flex-direction: column; gap: 0.75rem; }
+  .svi-sub {
+    display: flex; flex-direction: column; gap: 0.75rem;
+    margin: 0.75rem 0 0.5rem 1.25rem; padding-left: 1.25rem; border-left: 2px solid var(--color-green-800);
+  }
+  .svi-ficha { margin-top: 0.75rem; }
+  .svi-etapa[aria-expanded='true'] .svi-chevron { rotate: 90deg; }
 
+  /* Con JS solo se ve lo abierto. */
+  :global(html.js) .svi-sub:not(.is-abierta),
+  :global(html.js) .svi-ficha:not(.is-abierta) { display: none; }
+  /* Celular: al desplegar, los servicios bajan uno tras otro. */
+  :global(html.js) .svi-sub.is-entra .svi-item { animation: svi-baja 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(80ms + var(--j) * 80ms); }
+
+  /* --- Escritorio: tres columnas (etapa, servicios, ficha) --- */
   @media (min-width: 64rem) {
-    /* Tramo horizontal hacia la siguiente etapa (ocupa el hueco de 3rem). */
-    .svi-nodos:not(.svi-ultima)::after {
-      content: ""; position: absolute; top: 50%; left: 100%; width: 3rem; height: 2px; background: var(--linea);
-      transform-origin: left; scale: var(--trazo) 1;
+    :global(html.js) .svi-arbol {
+      display: grid; column-gap: 4.5rem; row-gap: 0.75rem; align-items: center;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1.6fr);
+      grid-template-rows: repeat(var(--filas), auto) 1fr;
     }
-    /* Varias piezas en la etapa: cada una con su tramo corto y una barra vertical que las junta. */
-    .svi-varios::after { left: calc(100% + 1.5rem) !important; width: 1.5rem !important; }
-    .svi-varios > li::after {
-      content: ""; position: absolute; top: 50%; left: 100%; width: 1.5rem; height: 2px; background: var(--linea);
-      transform-origin: left; scale: var(--trazo) 1;
+    :global(html.js) .svi-rama,
+    :global(html.js) .svi-sub.is-abierta,
+    :global(html.js) .svi-item { display: contents; }
+    :global(html.js) .svi-etapa { grid-column: 1; }
+    :global(html.js) .svi-etapa[aria-expanded='true'] .svi-chevron { rotate: 0deg; }
+    :global(html.js) .svi-svc { grid-column: 2; }
+    :global(html.js) .svi-ficha { grid-column: 3; grid-row: 1 / -1; align-self: start; margin: 0; }
+    /* Al desplegar: cada servicio entra cuando su línea llega a él, y luego se abre la ficha. */
+    :global(html.js) .svi-sub.is-entra .svi-item { animation: none; }
+    :global(html.js) .svi-sub.is-entra .svi-svc {
+      animation: svi-entra 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+      animation-delay: calc(var(--t-columna, 260ms) + 120ms + var(--j) * var(--t-servicio, 90ms));
     }
-    .svi-varios::before {
-      content: ""; position: absolute; left: calc(100% + 1.5rem - 1px); width: 2px; top: calc(100% / 6); bottom: calc(100% / 6); background: var(--linea);
-      transform-origin: center; scale: 1 var(--trazo);
-    }
-    .svi-art.is-entra { animation: svi-entra 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  }
-  @keyframes svi-entra {
-    from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
-    to { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%); }
+    :global(html.js) .svi-ficha.is-entra { animation: svi-abre 560ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--t-ficha, 0ms); }
+    :global(html.js) .svi-ficha.is-entra img { animation: svi-foto 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--t-ficha, 0ms); }
   }
 
-  /* Celular: línea vertical a la izquierda de cada etapa. */
-  @media (max-width: 63.99rem) {
-    .svi-etapa { padding-left: 1.25rem; border-left: 2px solid var(--color-green-800); }
+  /* Líneas de plano. */
+  .svi-lineas :global(.svi-trazo) { fill: none; stroke: var(--color-green-800); stroke-width: 2; }
+  .svi-lineas :global(.svi-trazo.is-anima) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: svi-traza var(--dur, 260ms) linear forwards; animation-delay: var(--retraso); }
+  .svi-lineas :global(.svi-nudo) { fill: var(--color-accent-primary); stroke: var(--color-green-800); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; }
+  .svi-lineas :global(.svi-nudo.is-anima) { animation: svi-nudo 300ms cubic-bezier(0.34, 1.6, 0.5, 1) backwards; animation-delay: var(--retraso); }
+
+  @keyframes svi-traza { to { stroke-dashoffset: 0; } }
+  @keyframes svi-entra { from { opacity: 0; translate: -16px 0; } }
+  @keyframes svi-nudo { from { scale: 0; } }
+  @keyframes svi-foto { from { scale: 1.08; } }
+  @keyframes svi-baja { from { opacity: 0; translate: 0 -8px; } }
+  @keyframes svi-abre {
+    from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+    to { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .svi-nodo { transition: none; }
-    .svi-art.is-entra { animation: none; }
+    .svi-etapa, .svi-svc, .svi-chevron { transition: none; }
+    :global(html.js) .svi-sub.is-entra .svi-item,
+    :global(html.js) .svi-sub.is-entra .svi-svc,
+    :global(html.js) .svi-ficha.is-entra,
+    :global(html.js) .svi-ficha.is-entra img { animation: none; }
+  }
+
+  /* Pantalla completa (escritorio): menos aire sobre el árbol y la foto de la
+     ficha más baja, para que la sección quepa en una vista. */
+  @media (min-width: 64rem) {
+    .svi-arbol { margin-top: 2.5rem; }
+    .svi-ficha img { aspect-ratio: 5 / 2; }
   }
 </style>

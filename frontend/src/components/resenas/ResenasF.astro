@@ -19,7 +19,7 @@
  *
  * Uso: <ResenasF />
  */
-import Button from '../ui/Button.astro';
+import ResenasPorSucursal from './ResenasPorSucursal.astro';
 import Cota from '../ui/Cota.astro';
 import Estrellas from './Estrellas.astro';
 import AvisoEjemplo from './AvisoEjemplo.astro';
@@ -43,7 +43,7 @@ const sucursalFicha = sucursales.find((s) => s.id === fichaGoogle.sucursal)?.nom
         Herreros, constructores y clientes de mostrador que ya surten su obra con nosotros.
       </p>
       <AvisoEjemplo class="mt-5" />
-      <Button href={fichaGoogle.url} target="_blank" variant="primary" size="lg" icon="star" iconPosition="left" label="Ver reseñas en Google" class="mt-8" />
+      <ResenasPorSucursal tono="claro" variante="primary" class="mt-8" />
     </div>
 
     <!-- Escena: celular + tarjetas que salen de él -->

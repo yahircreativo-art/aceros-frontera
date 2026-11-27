@@ -22,15 +22,15 @@ const familias = prepararFamilias(Astro.props.productos);
   <div class="container-page">
     <div class="flex flex-wrap items-end justify-between gap-6">
       <div>
-        <h2 class="font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.9] font-extrabold uppercase">
-          Lo que encuentras<br />en la tienda
+        <h2 class="caa-titulo font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.9] font-extrabold uppercase">
+          Lo que encuentras <br />en la tienda
         </h2>
         <Cota texto={`${familias.length} familias de producto, del perfil al tornillo`} ancho="completo" class="mt-4 text-text-accent" />
       </div>
       <a href={catalogoUrl} class="caa-link">Ver catálogo completo</a>
     </div>
 
-    <ul data-caa-grid class="caa-grid mt-12 grid border-t border-l border-white/10 sm:grid-cols-2 lg:grid-cols-4">
+    <ul data-caa-grid class="caa-grid caa-rejilla mt-12 grid border-t border-l border-white/10 sm:grid-cols-2 lg:grid-cols-4">
       {familias.map((f, i) => (
         <li data-caa-celda class="caa-celda" style={`--i:${i}`}>
           <a href={f.href} class="group relative flex h-full min-h-[21rem] flex-col p-5">
@@ -132,4 +132,13 @@ const familias = prepararFamilias(Astro.props.productos);
   .caa-cta:hover { background: var(--color-accent-hover); }
 
   .caa-celda a:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: -6px; }
+
+  /* Pantalla completa (escritorio): titular en una línea y celdas con alto
+     según la pantalla, para que las dos filas quepan en una vista. */
+  @media (min-width: 64rem) {
+    .caa-titulo { font-size: clamp(3.5rem, 4.6vw, 4.5rem); }
+    .caa-titulo br { display: none; }
+    .caa-rejilla { margin-top: 2rem; }
+    .caa-celda > a { min-height: clamp(14rem, 26svh, 21rem); }
+  }
 </style>

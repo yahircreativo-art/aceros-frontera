@@ -18,7 +18,7 @@ const tonos = ['cac-t1', 'cac-t2', 'cac-t3', 'cac-t4'];
 const check = `${assetUrl('/icons.svg')}#check`;
 ---
 
-<section id="categorias" data-cac class="cac relative scroll-mt-28 bg-neutral-950 text-text-inverse">
+<section id="categorias" data-cac data-altura-libre class="cac relative scroll-mt-28 bg-neutral-950 text-text-inverse">
   <div class="cac-fijo flex flex-col justify-center overflow-hidden py-16 lg:sticky lg:top-0 lg:h-svh lg:py-0">
     <div class="container-page flex flex-wrap items-end justify-between gap-6">
       <div>
@@ -292,4 +292,11 @@ const check = `${assetUrl('/icons.svg')}#check`;
   .cac-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
 
   .cac-barra { transform: scaleX(var(--avance, 0)); transform-origin: left; }
+
+  /* Celular y tablet: el encabezado centrado en la sección (el contenedor
+     reparte a los lados con justify-between, que en una sola columna lo
+     dejaba a la izquierda). */
+  @media (max-width: 63.99rem) {
+    .cac-fijo > .container-page { justify-content: center; text-align: center; }
+  }
 </style>

@@ -1,5 +1,5 @@
 /**
- * Preguntas frecuentes: una sola fuente para las propuestas Preguntas A–E.
+ * Preguntas frecuentes: una sola fuente para las propuestas Preguntas D y E.
  * Las respuestas salen de datos que ya están en el sitio (sucursales.ts,
  * seo.json, servicios-data.ts, logos de marcas). No agregues aquí datos que
  * la empresa no haya confirmado (formas de pago, facturación, costos de envío):

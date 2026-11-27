@@ -121,4 +121,10 @@ const descripciones = [
   @media (prefers-reduced-motion: reduce) {
     .noa-card { opacity: 1 !important; translate: none !important; }
   }
+
+  /* Pantalla completa (escritorio): las tarjetas toman su alto de la pantalla
+     para que la sección quepa en una vista. */
+  @media (min-width: 64rem) {
+    .noa-lista { height: clamp(20rem, 40svh, 26rem); margin-top: 2.5rem; }
+  }
 </style>

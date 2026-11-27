@@ -1,5 +1,5 @@
 /**
- * Datos compartidos por las propuestas de Reseñas A–E. Las reseñas viven en
+ * Datos compartidos por las propuestas de Reseñas C, F y G. Las reseñas viven en
  * src/data/resenas.ts (hoy son de ejemplo: ver el aviso de ese archivo).
  */
 import { sucursales } from '../../data/sucursales';

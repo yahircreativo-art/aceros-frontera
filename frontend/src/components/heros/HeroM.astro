@@ -90,10 +90,6 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
         <Cota texto={cobertura} ancho="completo" class="hm-cota mt-5 text-text-accent" />
       </div>
 
-      <p data-escribe="parrafo" class="mt-8 max-w-xl lg:mt-[min(2rem,3vh)] border-l-2 border-accent-primary pl-5 type-body-l text-text-inverse">
-        Acero, ferretería y herramienta para edificios, naves industriales y casas. Mayoreo y
-        menudeo, fabricación de armex, corte de placa y servicio a domicilio.
-      </p>
 
       <div class="mt-10 flex flex-wrap gap-4 lg:mt-[min(2.5rem,4vh)]">
         <Button data-escribe="boton" href={whatsappUrl()} target="_blank" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Cotizar por WhatsApp" />
@@ -231,5 +227,13 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
 
   @media (prefers-reduced-motion: reduce) {
     :global(html.js) .hm-cota { opacity: 1; animation: none; }
+  }
+
+  /* Celular y tablet: todo el texto centrado; el párrafo sin la línea lateral. */
+  @media (max-width: 63.99rem) {
+    [data-hm-texto] { text-align: center; }
+    [data-hm-texto] > * { margin-inline: auto; }
+    [data-hm-texto] > p { border-left: 0; padding-left: 0; }
+    [data-hm-texto] > .flex { justify-content: center; }
   }
 </style>

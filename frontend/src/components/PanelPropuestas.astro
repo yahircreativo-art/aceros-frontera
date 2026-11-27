@@ -178,20 +178,43 @@ const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
       const primero = envoltura?.firstElementChild as HTMLElement | null;
       return primero ? primero.getBoundingClientRect().top + window.scrollY : null;
     };
+    /* La página nueva abre al inicio de la sección que cambiaste, justo debajo
+       del header fijo (cada variante mide distinto, así que no se conserva el
+       punto exacto dentro de la sección). */
     panel.querySelectorAll<HTMLAnchorElement>('[data-propuesta-letra]').forEach((a) => {
       a.addEventListener('click', () => {
         const seccion = (a.dataset.propuestaLetra ?? '').split(':')[0];
-        const top = inicio(seccion);
-        guardar(CLAVE_SCROLL, JSON.stringify({ seccion, desfase: top === null ? 0 : window.scrollY - top }), sessionStorage);
+        guardar(CLAVE_SCROLL, JSON.stringify({ seccion }), sessionStorage);
       });
     });
+    const altoHeader = () => {
+      const h = document.querySelector<HTMLElement>('header');
+      if (!h) return 0;
+      const pos = getComputedStyle(h).position;
+      return pos === 'sticky' || pos === 'fixed' ? h.getBoundingClientRect().height : 0;
+    };
     try {
-      const pendiente = JSON.parse(leer(CLAVE_SCROLL, sessionStorage) ?? 'null') as { seccion: string; desfase: number } | null;
+      const pendiente = JSON.parse(leer(CLAVE_SCROLL, sessionStorage) ?? 'null') as { seccion: string } | null;
       guardar(CLAVE_SCROLL, null, sessionStorage);
       if (pendiente) {
         history.scrollRestoration = 'manual';
-        const top = inicio(pendiente.seccion);
-        if (top !== null) window.scrollTo({ top: Math.max(0, top + pendiente.desfase), behavior: 'instant' });
+        const ir = () => {
+          const top = inicio(pendiente.seccion);
+          if (top !== null) window.scrollTo({ top: Math.max(0, top - altoHeader()), behavior: 'instant' });
+        };
+        ir();
+        /* Las imágenes y fuentes de las secciones de arriba cambian la altura
+           al cargar y empujan la sección: se vuelve a alinear hasta que la
+           página termina de cargar, salvo que tú ya hayas movido el scroll. */
+        const controller = new AbortController();
+        const soltar = () => controller.abort();
+        for (const ev of ['wheel', 'touchstart', 'keydown', 'mousedown']) addEventListener(ev, soltar, { once: true, passive: true, signal: controller.signal });
+        const obs = new ResizeObserver(() => { if (!controller.signal.aborted) ir(); });
+        obs.observe(document.body);
+        controller.signal.addEventListener('abort', () => obs.disconnect());
+        const terminar = () => window.setTimeout(soltar, 600);
+        if (document.readyState === 'complete') terminar();
+        else addEventListener('load', terminar, { once: true });
       }
     } catch { /* sin almacenamiento */ }
   }

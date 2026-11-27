@@ -6,11 +6,17 @@
  * línea, botones de contacto con icono y una segunda línea con horario y
  * pie legal. La franja amarilla de marca va arriba, cortada en chaflán.
  *
- * Uso: <FooterE />
+ * Uso: <FooterE />  (FooterF lo usa con sinFranja, debajo de su banda amarilla)
  */
 import Logo from '../Logo.astro';
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
 import { siteSeo, whatsappUrl, anio, navegacion, horarios, redes } from './footers-data';
+
+interface Props {
+  /** Sin la franja amarilla de arriba (cuando ya va pegado a una banda amarilla). */
+  sinFranja?: boolean;
+}
+const { sinFranja = false } = Astro.props;
 
 const icono = (id: string) => `${assetUrl('/icons.svg')}#${id}`;
 const contacto = [
@@ -21,7 +27,7 @@ const contacto = [
 ---
 
 <footer id="pie" class="fe relative bg-neutral-950 text-text-inverse">
-  <div aria-hidden="true" class="fe-franja"></div>
+  {!sinFranja && <div aria-hidden="true" class="fe-franja"></div>}
 
   <div class="container-page py-8">
     <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -62,4 +68,11 @@ const contacto = [
   .fe-ico { background: rgb(255 255 255 / 0.08); transition: background-color 150ms, color 150ms; }
   .fe-ico:hover { background: var(--color-accent-primary); color: var(--color-text-on-accent); }
   .fe-ico:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  /* Celular y tablet: todo centrado. */
+  @media (max-width: 63.99rem) {
+    .fe .container-page > div { align-items: center; text-align: center; }
+    .fe ul, .fe p { justify-content: center; }
+    .fe-franja { margin-inline: auto; clip-path: polygon(8px 100%, 0 0, 100% 0, calc(100% - 8px) 100%); }
+  }
 </style>

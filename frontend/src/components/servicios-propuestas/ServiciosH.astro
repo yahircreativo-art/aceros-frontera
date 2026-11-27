@@ -23,9 +23,9 @@ const tonos = ['svh-verde', 'svh-amarillo', 'svh-blanco', 'svh-gris'];
 ---
 
 <section id="servicios" data-svh class="svh relative scroll-mt-24 bg-neutral-950 py-20 text-text-inverse lg:py-28">
-  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-14">
-    <div class="lg:sticky lg:top-32 lg:self-start">
-      <h2 class="font-display text-[clamp(2.5rem,4.5vw,4.25rem)] leading-[0.92] font-extrabold uppercase">{encabezado.titulo}</h2>
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-20 xl:gap-28">
+    <div class="svh-cabeza lg:self-start">
+      <h2 class="font-display text-[clamp(2.5rem,3.6vw,3.5rem)] leading-[0.92] font-extrabold uppercase">{encabezado.titulo}</h2>
       <Cota texto={cotaServicios} class="mt-4 text-text-accent" />
       <p class="mt-5 max-w-sm type-body-m text-text-inverse-muted">{encabezado.descripcion}</p>
     </div>
@@ -83,11 +83,21 @@ const tonos = ['svh-verde', 'svh-amarillo', 'svh-blanco', 'svh-gris'];
   .svh-desc { opacity: 0.8; max-width: 32ch; }
 
   @media (min-width: 64rem) {
+    /* Todas las tarjetas del mismo alto (el de la que más texto tiene). */
+    .svh { --svh-alto: 32.5rem; }
     /* Cada tarjeta se detiene un poco más abajo que la anterior: se ve el borde de las de atrás. */
     .svh-item { position: sticky; top: calc(7rem + var(--i) * 1.1rem); }
     .svh-pila { padding-bottom: 4rem; }
+    /* El encabezado se queda fijo y centrado en lo visible de la pantalla
+       (del borde de la navbar, 78 px = 4.875rem, al borde inferior), sin importar el
+       alto de las tarjetas. */
+    .svh-cabeza {
+      position: sticky; top: 4.875rem;
+      height: calc(100svh - 4.875rem);
+      display: flex; flex-direction: column; justify-content: center;
+    }
     .svh-tarjeta {
-      min-height: clamp(22rem, 58svh, 28rem);
+      min-height: var(--svh-alto);
       transform-origin: center top;
       scale: calc(1 - var(--t, 0) * 0.07);
       filter: brightness(calc(1 - var(--t, 0) * 0.45));

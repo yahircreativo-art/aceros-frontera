@@ -1,5 +1,5 @@
 /**
- * Datos compartidos por las propuestas de Footer A–E. Todo sale de
+ * Datos compartidos por las propuestas de Footer E y F. Todo sale de
  * src/data/seo.json y src/data/sucursales.ts (datos reales del negocio).
  */
 import { siteSeo, whatsappUrl } from '../../lib/seo';

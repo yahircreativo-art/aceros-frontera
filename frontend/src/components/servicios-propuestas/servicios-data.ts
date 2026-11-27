@@ -1,6 +1,6 @@
 /**
  * Servicios de Aceros Frontera: una sola fuente para la sección publicada
- * (home/Servicios.astro) y las propuestas Servicios A–E.
+ * (home/Servicios.astro) y las propuestas Servicios G, H e I.
  * Los `id` son anclas públicas (/#corte-de-placa…): no los cambies sin revisar los enlaces.
  */
 import { assetUrl } from '../../lib/asset-url';

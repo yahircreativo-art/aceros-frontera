@@ -20,7 +20,7 @@
  *
  * Uso: <ResenasG />
  */
-import Button from '../ui/Button.astro';
+import ResenasPorSucursal from './ResenasPorSucursal.astro';
 import Cota from '../ui/Cota.astro';
 import Estrellas from './Estrellas.astro';
 import AvisoEjemplo from './AvisoEjemplo.astro';
@@ -43,12 +43,12 @@ const cicloMovil = (PASO_MOVIL * resenas5.length).toFixed(1);
     <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
       <div class="min-w-0">
         <Cota texto={cotaGoogle} class="text-text-brand" />
-        <h2 class="mt-5 max-w-[16ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">
+        <h2 class="rsg-titulo mt-5 max-w-[16ch] font-display text-[clamp(2.75rem,5.5vw,4.75rem)] leading-[0.9] font-extrabold uppercase">
           Lo que dicen quienes ya compraron
         </h2>
         
       </div>
-      <Button href={fichaGoogle.url} target="_blank" variant="primary" size="lg" icon="star" iconPosition="left" label="Ver reseñas en Google" class="sm:justify-self-start lg:justify-self-auto" />
+      <ResenasPorSucursal tono="claro" variante="primary" alinear="fin" class="min-w-0" />
     </div>
 
     <!-- Escena 3D -->
@@ -221,5 +221,13 @@ const cicloMovil = (PASO_MOVIL * resenas5.length).toFixed(1);
   @media (prefers-reduced-motion: reduce) and (max-width: 63.99rem) {
     .rsg-tarjeta-wrap:nth-child(n + 2) { opacity: 0; }
     .rsg-tarjeta-wrap:nth-child(1) { transform: none; }
+  }
+
+  /* Pantalla completa (escritorio): titular en dos líneas y escena (con el
+     celular) del alto que deja la pantalla. */
+  @media (min-width: 64rem) {
+    .rsg-titulo { max-width: 21ch; font-size: clamp(3.5rem, 4.7vw, 4.25rem); }
+    .rsg-escena { height: clamp(28rem, 52svh, 36rem); margin-top: 1.5rem; }
+    .rsg-cel { --ancho: clamp(13rem, 27svh, 17rem); }
   }
 </style>

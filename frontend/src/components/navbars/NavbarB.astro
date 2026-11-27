@@ -1,7 +1,7 @@
 ---
 /**
  * PROPUESTA B · "Isla dinámica" (ref. Supaste)
- * Una cápsula negra flotante. Una píldora amarilla sigue al cursor entre los
+ * Una barra negra flotante, de esquinas rectas. Un bloque amarillo sigue al cursor entre los
  * enlaces. Al bajar, la isla se angosta; al abrir "Catálogo" se transforma
  * (crece en ancho y alto) y revela buscador + chips de familias + tarjetas
  * deslizables que cambian con cada chip. En móvil la misma isla contiene el
@@ -23,7 +23,7 @@ const { familiasNav, catalogo } = prepararNav(productos);
 ---
 
 <!-- Alto 0: la isla flota sobre la primera sección en vez de dejar una franja vacía arriba. -->
-<header data-nb class="nb pointer-events-none sticky top-3 z-40 h-0 px-3 sm:px-4">
+<header data-nb data-ocultable class="nb pointer-events-none sticky top-3 z-40 h-0 px-3 sm:px-4">
   <div data-nb-island class="nb-island pointer-events-auto mx-auto bg-neutral-950 text-text-inverse">
     <!-- Barra -->
     <div class="flex h-16 items-center gap-3 pl-4 pr-2 sm:pl-5">
@@ -164,12 +164,12 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-island {
     --ease: cubic-bezier(0.32, 0.72, 0, 1);
     max-width: 72rem;
-    border-radius: 2rem;
+    border-radius: 0;
     box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 50px rgb(0 0 0 / 35%);
-    transition: max-width 600ms var(--ease), border-radius 600ms var(--ease), box-shadow 400ms;
+    transition: max-width 600ms var(--ease), box-shadow 400ms;
   }
   .nb.is-scrolled .nb-island { max-width: 58rem; }
-  .nb .nb-island.is-open { max-width: 72rem; border-radius: 1.75rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 30px 80px rgb(0 0 0 / 55%); }
+  .nb .nb-island.is-open { max-width: 72rem; border-radius: 0; box-shadow: 0 0 0 1px rgb(255 255 255 / 10%), 0 30px 80px rgb(0 0 0 / 55%); }
   @media (max-width: 63.99rem) { .nb.is-scrolled .nb-island { max-width: 72rem; } }
 
   /* La isla flota sobre la primera sección: esta se extiende por detrás (sin franja blanca)
@@ -177,7 +177,9 @@ const { familiasNav, catalogo } = prepararNav(productos);
   :global(.nb ~ main > :first-child:not(.contents)),
   :global(.nb ~ main > .contents:first-child > :first-child) { padding-top: 4.75rem; }
 
-  .nb-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 600ms var(--ease); }
+  /* minmax(0, 1fr): la columna no crece con el contenido; sin esto, en celular el
+     panel se estiraba al ancho de su contenido y se salía de la pantalla. */
+  .nb-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows 600ms var(--ease); }
   .is-open .nb-panel { grid-template-rows: 1fr; }
   .is-settled .nb-panel > div { overflow: visible; }
   .nb-panel-inner { opacity: 0; transform: translateY(-8px) scale(0.98); transform-origin: top; transition: opacity 250ms, transform 500ms var(--ease); }
@@ -187,7 +189,7 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-link {
     position: relative; z-index: 1;
     display: inline-flex; align-items: center; gap: 0.4rem;
-    padding: 0.55rem 1rem; border-radius: 999px; cursor: pointer;
+    padding: 0.55rem 1rem; border-radius: 0; cursor: pointer;
     font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.02em;
     color: var(--color-text-inverse-muted); transition: color 250ms;
   }
@@ -195,19 +197,26 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-link[aria-expanded="true"] { background: var(--color-accent-primary); }
   .nb-pill {
     position: absolute; top: 50%; left: 0; height: 2.4rem; width: var(--w, 0);
-    translate: var(--x, 0) -50%; border-radius: 999px; background: var(--color-accent-primary);
+    translate: var(--x, 0) -50%; border-radius: 0; background: var(--color-accent-primary);
     opacity: 0; transition: translate 450ms var(--ease, ease), width 450ms var(--ease, ease), opacity 200ms;
   }
   .nb-pill.is-on { opacity: 1; }
 
   .nb-cta {
-    display: inline-flex; align-items: center; gap: 0.5rem; height: 3rem; padding: 0 1.25rem; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 0.5rem; height: 3rem; padding: 0 1.25rem; border-radius: 0;
     background: var(--color-neutral-0); color: var(--color-neutral-1000);
     font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; letter-spacing: 0.03em; text-transform: uppercase;
     transition: transform 300ms var(--ease, ease), background 200ms;
   }
   .nb-cta:hover { background: var(--color-accent-primary); transform: scale(1.04); }
-  .nb-round { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 999px; background: rgb(255 255 255 / 8%); cursor: pointer; }
+  /* WhatsApp siempre visible en un solo lugar: en celular (menos de 768 px)
+     lo da el botón flotante de Base.astro (md:hidden), así que la barra solo
+     lleva el logo y el menú; de tablet en adelante va aquí en la barra. */
+  @media (max-width: 47.99rem) {
+    .nb-cta { display: none; }
+    .nb-round { margin-left: auto; }
+  }
+  .nb-round { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 0; background: rgb(255 255 255 / 8%); cursor: pointer; }
   .nb-round path { transition: opacity 250ms, transform 350ms; transform-origin: center; }
   .nb-ico-b { opacity: 0; transform: rotate(-90deg); }
   [aria-expanded="true"] .nb-ico-a { opacity: 0; transform: rotate(90deg); }
@@ -216,13 +225,13 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-chips { scrollbar-width: none; }
   .nb-chip {
     display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.5rem;
-    height: 2.5rem; padding: 0 0.6rem 0 1.1rem; border-radius: 999px; cursor: pointer;
+    height: 2.5rem; padding: 0 0.6rem 0 1.1rem; border-radius: 0; cursor: pointer;
     background: rgb(255 255 255 / 8%); color: var(--color-text-inverse);
     font-size: 0.875rem; font-weight: 600; transition: background 250ms, color 250ms, transform 250ms;
   }
   .nb-chip:hover { background: rgb(255 255 255 / 14%); }
   .nb-chip[aria-selected="true"] { background: var(--color-neutral-0); color: var(--color-neutral-1000); }
-  .nb-count { min-width: 1.6rem; padding: 0.1rem 0.4rem; border-radius: 999px; background: rgb(255 255 255 / 10%); font-size: 0.75rem; text-align: center; color: var(--color-text-inverse-muted); }
+  .nb-count { min-width: 1.6rem; padding: 0.1rem 0.4rem; border-radius: 0; background: rgb(255 255 255 / 10%); font-size: 0.75rem; text-align: center; color: var(--color-text-inverse-muted); }
   .nb-chip[aria-selected="true"] .nb-count { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
   .nb-chip-plus { justify-content: center; width: 2.5rem; padding: 0; font-size: 1.25rem; }
 
@@ -230,7 +239,7 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-card {
     position: relative; overflow: hidden; flex-shrink: 0; scroll-snap-align: start;
     display: flex; flex-direction: column; gap: 0.25rem;
-    width: 11rem; height: 9.5rem; padding: 1rem; border-radius: 1.1rem;
+    width: 11rem; height: 9.5rem; padding: 1rem; border-radius: 0;
     background: var(--color-neutral-900); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
     animation: nb-card-in 500ms var(--ease, ease) both; animation-delay: calc(var(--i) * 45ms);
     transition: background 250ms, transform 300ms;
@@ -239,7 +248,7 @@ const { familiasNav, catalogo } = prepararNav(productos);
   .nb-card-photo { width: 14rem; }
   @keyframes nb-card-in { from { opacity: 0; transform: translateX(24px) scale(0.96); } }
 
-  .nb-tile { padding: 0.85rem 1rem; border-radius: 1rem; background: rgb(255 255 255 / 6%); font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; }
+  .nb-tile { padding: 0.85rem 1rem; border-radius: 0; background: rgb(255 255 255 / 6%); font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; text-transform: uppercase; }
   .nb-tile:hover { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
 
   @media (prefers-reduced-motion: reduce) {

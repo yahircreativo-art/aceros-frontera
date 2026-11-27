@@ -4,6 +4,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aceros-frontera",
   "compatibility_date": "2026-11-19",
+  // Cada rama que no sea la de producción genera una vista previa con su propia URL de workers.dev.
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"

@@ -693,3 +693,58 @@ html.js .escribe-listo [data-escribe] {
   outline: none;
   box-shadow: inset 0 0 0 3px var(--color-border-focus);
 }
+
+/* Navbar que se esconde al bajar y vuelve al subir (src/lib/nav-ocultable.ts).
+   El desplazamiento solo existe mientras está oculto: un header con translate
+   sería el contenedor de sus paneles fijos (menú de celular) y los recortaría.
+   El 7rem extra cubre al Navbar B, cuyo header mide 0 (la barra flota). */
+header[data-ocultable] {
+  transition: translate 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+header[data-ocultable].is-oculto {
+  translate: 0 calc(-100% - 7rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  header[data-ocultable] { transition: none; }
+}
+
+/* Contacto rápido en celular (Base.astro, [data-flotantes]): el isotipo, sin
+   fondo ni borde, despliega hacia arriba los íconos de WhatsApp, Llamar y
+   Correo, uno tras otro. Al presionarlo se encoge y rebota; abierto, gira 45°. */
+.flotantes { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.flotantes-lista { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+.flotante {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.flotante svg { width: 1.75rem; height: 1.75rem; }
+.flotante:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-neutral-950); }
+.flotantes-boton {
+  display: grid; place-items: center; width: 4rem; height: 4rem; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.flotantes-logo {
+  width: 3.5rem; height: 3.5rem;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 35%));
+  transition: rotate 450ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.flotantes-boton:active .flotantes-logo { scale: 0.82; transition-duration: 120ms; }
+.flotantes.is-open .flotantes-logo { rotate: 45deg; }
+.flotantes-boton:focus-visible { outline: none; }
+.flotantes-boton:focus-visible .flotantes-logo { filter: drop-shadow(0 0 0 var(--color-accent-primary)) drop-shadow(0 0 3px var(--color-accent-primary)); }
+
+/* Con JS los íconos empiezan escondidos y salen del logo al abrir. */
+html.js .flotantes-lista li {
+  opacity: 0; translate: 0 1.5rem; scale: 0.6; visibility: hidden;
+  transition: opacity 200ms, translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1), scale 300ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 300ms;
+}
+html.js .flotantes.is-open .flotantes-lista li {
+  opacity: 1; translate: 0 0; scale: 1; visibility: visible;
+  transition-delay: calc(var(--i) * 50ms); transition-property: opacity, translate, scale;
+}
+/* Sin JS no hay botón que abra: los íconos se ven siempre. */
+html:not(.js) .flotantes-boton { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.js .flotantes-lista li, .flotantes-logo { transition: none; }
+}
+

@@ -26,7 +26,7 @@ A dev server is often already running on :4321. Check before starting another on
 
 `obtenerProductos()` never throws: without credentials, or if Supabase fails, it returns `[]` and the site still builds with an empty catalog. It is memoized (one download per build) and pages through the table in blocks of 1000. Never commit `.env` or `../../password.txt`.
 
-Deploy: `../.github/workflows/deploy-pages.yml` builds `frontend/` on push to `main` and publishes it to GitHub Pages. In that case the site lives under a sub-path, so `base` is not `/`.
+Deploy: Cloudflare (`wrangler.jsonc`, static assets Worker) builds `frontend/` from the repo: the production branch publishes the real site and other branches get preview URLs on workers.dev (`preview_urls`). Cloudflare needs `SUPABASE_*`, `SITE_URL` and `SITE_BASE_PATH=/` as build variables. GitHub Pages is off; `../.github/workflows/deploy-pages.yml` only runs by hand (it would publish under a sub-path, so `base` is not `/`).
 
 ## Architecture
 
@@ -46,7 +46,7 @@ Deploy: `../.github/workflows/deploy-pages.yml` builds `frontend/` on push to `m
 - **Real business data** lives in `src/data/`: `sucursales.ts` (6 branches with phones, hours, coordinates, plus `telHref`, `rutaUrl`, `mapaEmbed`), `familias.ts` (7 product families with pictograms and `rutaFamilia()`), `medidas-acero.ts` (steel sizes and theoretical weights copied from the tables on acerosfrontera.com; feeds `catalog/CatalogoFiltros.tsx` on `/acero/<familia>/`), `nosotros.ts` and `vacantes.ts`. Use only this data. Do not invent figures or claims.
 - **Layout.**
   - `layouts/Base.astro` sets `html.js` early and runs the `.reveal` → `.is-visible` scroll observer and the parallax of `.pattern-placa`. It also holds the floating WhatsApp and email buttons.
-  - The header is **not** in `Base`: every page imports `navbars/NavbarC.astro` as `Header` and passes it `productos`. It is 72 px tall, so section anchors use `scroll-mt-24`.
+  - The header is **not** in `Base`: every page imports `navbars/NavbarE.astro` as `Header` and passes it `productos`. It is 72 px tall, so section anchors use `scroll-mt-24`.
 - **Design system** in `src/styles/global.css` (Tailwind 4 `@theme`).
   - Tokens: `green-*`, `yellow-*` (`accent-primary` #eac02b), `neutral-*` and semantic `text-*`/`surface-*`.
   - Fonts: Barlow Condensed (display) and Montserrat.

@@ -2,9 +2,9 @@
 /**
  * MARCAS A · "Obra en elevación"
  * Un edificio visto de lado (elevación de plano) que se construye con el
- * scroll: primero la cimentación; luego, piso por piso, crecen las columnas,
- * la grúa baja la viga de la losa y en los claros aparecen las placas con los
- * logos de las marcas. Una cota vertical sigue la altura de la obra y, a la
+ * scroll: primero la cimentación; luego, de tres pisos en tres, crecen las
+ * columnas, la grúa baja la viga de la losa y en los claros aparecen las
+ * placas con los logos de las marcas. Una cota vertical sigue la altura de la obra y, a la
  * izquierda, el contador dice cuántas marcas van "en obra".
  *
  * La sección se queda fija mientras se recorre (sticky). Sin JavaScript o con
@@ -29,6 +29,9 @@ const VB_ANCHO = 640;
 const VB_ALTO = 930;
 
 const pisos = enGrupos(marcas, BAHIAS);
+/* Pisos que se levantan juntos en cada tramo de scroll (acorta la animación). */
+const PISOS_POR_TRAMO = 3;
+const tramos = Math.ceil(pisos.length / PISOS_POR_TRAMO);
 const columnasX = Array.from({ length: BAHIAS + 1 }, (_, i) => X0 + i * CLARO);
 const ancho = BAHIAS * CLARO;
 
@@ -47,7 +50,7 @@ const mastil = zigzagV(MASTIL, SUELO, PLUMA + 8, 9, 22);
 const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
 ---
 
-<section id="marcas" data-mca class="mca relative scroll-mt-24 bg-green-950 text-text-inverse" style={`--pisos:${pisos.length}`}>
+<section id="marcas" data-mca data-altura-libre class="mca relative scroll-mt-24 bg-green-950 text-text-inverse" data-por-tramo={PISOS_POR_TRAMO} style={`--tramos:${tramos}`}>
   <div class="mca-fijo container-page grid h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden py-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-1 lg:items-center lg:gap-10 lg:py-10">
     <div class="min-w-0">
       <Cota texto={cotaMarcas} class="text-text-accent" />
@@ -170,7 +173,13 @@ const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
     /* Debe coincidir con la geometría del frontmatter */
     const SUELO = 880, ALTO = 78, ARRIBA = 96;
     const INICIO = 0.06, FIN = 0.94;
-    const tramo = (FIN - INICIO) / pisos.length;
+    /* Los pisos suben en grupos: dentro del grupo, cada uno arranca un poco
+       después del de abajo (DESFASE) para que se lea como construcción. */
+    const porTramo = Number(sec.dataset.porTramo) || 1;
+    const nTramos = Math.ceil(pisos.length / porTramo);
+    const tramo = (FIN - INICIO) / nTramos;
+    const DESFASE = 0.12;
+    const avancePiso = (fT: number, j: number) => lim((fT - j * DESFASE) / (1 - (porTramo - 1) * DESFASE));
     const suave = (t: number) => 1 - Math.pow(1 - t, 3);
     const lim = (t: number) => Math.min(1, Math.max(0, t));
     const tamGrupo = Math.max(...pisos.map((p) => Number(p.dataset.n)));
@@ -179,7 +188,8 @@ const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
       let colocadas = 0;
       let alto = SUELO - 8;
       pisos.forEach((piso, i) => {
-        const f = lim((p - INICIO - i * tramo) / tramo);
+        const t = Math.floor(i / porTramo);
+        const f = avancePiso(lim((p - INICIO - t * tramo) / tramo), i % porTramo);
         piso.style.setProperty('--f', f.toFixed(3));
         const enPiso = Number(piso.dataset.n);
         for (let k = 0; k < enPiso; k++) if ((f - 0.6 - k * 0.1) / 0.15 >= 0.5) colocadas++;
@@ -189,8 +199,10 @@ const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
       n.textContent = String(colocadas);
 
       /* Grúa: la viga baja de la pluma a su losa; luego el gancho sube vacío. */
-      const activo = Math.min(pisos.length - 1, Math.max(0, Math.floor((p - INICIO) / tramo)));
-      const f = lim((p - INICIO - activo * tramo) / tramo);
+      /* La grúa sirve al piso más alto del grupo que se está levantando. */
+      const tramoActivo = Math.min(nTramos - 1, Math.max(0, Math.floor((p - INICIO) / tramo)));
+      const activo = Math.min(pisos.length - 1, tramoActivo * porTramo + porTramo - 1);
+      const f = avancePiso(lim((p - INICIO - tramoActivo * tramo) / tramo), activo % porTramo);
       const losa = SUELO - 8 - (activo + 1) * ALTO - 8 - 34;
       let y = ARRIBA;
       let conViga = true;
@@ -208,9 +220,12 @@ const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
       cotaTope.setAttribute('y2', alto.toFixed(1));
 
       const listo = pisos.reduce((a, piso, i) => (Number(piso.style.getPropertyValue('--f')) >= 0.85 ? i : a), -1);
-      etiqueta.textContent = listo < 0
-        ? 'Cimentación'
-        : `Piso ${listo + 1}: ${nombresPorPiso.slice(listo * tamGrupo, listo * tamGrupo + Number(pisos[listo].dataset.n)).join(', ')}`;
+      if (listo < 0) etiqueta.textContent = 'Cimentación';
+      else {
+        const desde = Math.floor(listo / porTramo) * porTramo;
+        const nombres = nombresPorPiso.slice(desde * tamGrupo, (listo + 1) * tamGrupo).join(', ');
+        etiqueta.textContent = desde === listo ? `Piso ${listo + 1}: ${nombres}` : `Pisos ${desde + 1} a ${listo + 1}: ${nombres}`;
+      }
     };
 
     const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -220,8 +235,8 @@ const pluma = zigzagH(PLUMA, 60, 628, 6, 20);
 </script>
 
 <style>
-  /* Recorrido largo para que cada piso tenga su tramo de scroll. */
-  .mca { height: calc(100svh + var(--pisos) * 45svh); }
+  /* Un tramo de scroll por cada grupo de pisos. */
+  .mca { height: calc(100svh + var(--tramos) * 45svh); }
   .mca-fijo { position: sticky; top: 0; }
   .mca-lienzo {
     background-image:

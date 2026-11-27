@@ -5,16 +5,16 @@
  * llegan como componentes; cada una va envuelta en un [data-propuesta]
  * (display: contents) para que el panel de propuestas recuerde dónde estabas.
  * Quitadas de la portada (los archivos siguen en home/): Fabricantes
- * ("Somos fabricantes"), CentroServicio (reparación y garantía de herramienta)
- * y BolsaTrabajo (vacantes).
+ * ("Somos fabricantes"), CentroServicio (reparación y garantía de herramienta),
+ * BolsaTrabajo (vacantes) y Sucursales (las sucursales van en la sección de
+ * contacto; home/Sucursales.astro se sigue usando en /contacto) y CtaFinal
+ * ("¿Precios? ¡Nos arreglamos!": ahora va dentro de Footer F; /contacto
+ * la sigue usando).
  */
 import Base from '../layouts/Base.astro';
 import Footer from './Footer.astro';
 import MarcasActual from './home/Marcas.astro';
-import PerfilObra from './home/PerfilObra.astro';
 import Servicios from './home/Servicios.astro';
-import Sucursales from './home/Sucursales.astro';
-import CtaFinal from './home/CtaFinal.astro';
 import type { PageId } from '../lib/seo';
 import type { Producto } from '../lib/types';
 
@@ -36,13 +36,11 @@ interface Props {
   ServiciosSec?: any;
   /** Opcional: sin él va la sección de marcas de siempre (home/Marcas.astro). */
   Marcas?: any;
-  /** Opcional: sección "El perfil exacto para tu obra"; sin él va home/PerfilObra.astro. */
-  Planos?: any;
   /** Opcional: preguntas frecuentes (aún sin publicar en la portada). */
   Preguntas?: any;
 }
 
-const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categorias, Contacto, Resenas, Pie = Footer, ServiciosSec = Servicios, Marcas = MarcasActual, Planos = PerfilObra, Preguntas } = Astro.props;
+const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categorias, Contacto, Resenas, Pie = Footer, ServiciosSec = Servicios, Marcas = MarcasActual, Preguntas } = Astro.props;
 ---
 
 <Base page={page} canonicalPath={canonicalPath}>
@@ -52,18 +50,54 @@ const { page = 'home', canonicalPath, productos, Header, Hero, Nosotros, Categor
     <div data-propuesta="hero" class="contents"><Hero /></div>
     <div data-propuesta="nosotros" class="contents"><Nosotros /></div>
     <div data-propuesta="marcas" class="contents"><Marcas /></div>
-    <div data-propuesta="planos" class="contents"><Planos /></div>
     <div data-propuesta="catalogo" class="contents"><Categorias productos={productos} /></div>
 
     <div data-propuesta="servicios" class="contents"><ServiciosSec /></div>
 
-    <Sucursales />
     {Resenas && <div data-propuesta="resenas" class="contents"><Resenas /></div>}
     {Preguntas && <div data-propuesta="preguntas" class="contents"><Preguntas /></div>}
     <div data-propuesta="contacto" class="contents"><Contacto /></div>
-    <CtaFinal />
   </main>
 
   <div data-propuesta="footer" class="contents"><Pie /></div>
   <slot />
 </Base>
+
+<style>
+  /* Pantalla completa: cada sección de la portada (no el footer) mide al
+     menos lo visible bajo el header fijo (78 px = 4.875rem) y centra su
+     contenido en vertical. Las que miden más (escenas con scroll, listas
+     largas) se quedan como están. Una sección que maneja su propio alto (escena
+     de scroll) se excluye con el atributo data-altura-libre. */
+  :global([data-propuesta]:not([data-propuesta='footer']) > section:not([data-altura-libre])) {
+    min-height: calc(100svh - 4.875rem);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  /* Con la sección a pantalla completa el aire lo da el centrado: el relleno
+     de arriba y abajo baja y depende del alto de la pantalla, para que el
+     contenido quepa en una sola vista. Solo en las que ya tenían relleno
+     (py-*); las escenas de pantalla completa (sin py) no cambian. */
+  :global([data-propuesta]:not([data-propuesta='footer']) > section[class*='py-']:not([data-altura-libre])) {
+    padding-block: clamp(3rem, 7svh, 5.5rem);
+  }
+  /* Titulares en celular: más grandes y parejos entre secciones. */
+  @media (max-width: 47.99rem) {
+    :global([data-propuesta]:not([data-propuesta='footer']) > section h2.font-display) {
+      font-size: clamp(2.5rem, 11.5vw, 3.25rem);
+    }
+  }
+
+  /* Celular y tablet (menos de 1024 px): encabezados centrados. Se centra el
+     bloque que contiene el titular (h1/h2) y lo que lo acompaña: cota, texto,
+     botones y filas de botones. Tarjetas, listas y formularios no cambian.
+     En escritorio todo sigue alineado a la izquierda. */
+  @media (max-width: 63.99rem) {
+    :global([data-propuesta] :is(div, header, hgroup):has(> :is(h1, h2))) { text-align: center; }
+    :global([data-propuesta] :is(div, header, hgroup):has(> :is(h1, h2)) > *) { margin-inline: auto; }
+    :global([data-propuesta] :is(div, header, hgroup):has(> :is(h1, h2)) > :is(.flex, .grid)) { justify-content: center; justify-items: center; }
+    /* Lo que va junto al bloque del titular (texto, botón, fila de botones),
+       no las listas ni las rejillas de tarjetas. */
+    :global([data-propuesta] :has(> :is(div, header):has(> :is(h1, h2))) > :is(p, a)) { text-align: center; margin-inline: auto; }
+    :global([data-propuesta] :has(> :is(div, header):has(> :is(h1, h2))) > div.flex) { justify-content: center; align-items: center; }
+  }
+</style>

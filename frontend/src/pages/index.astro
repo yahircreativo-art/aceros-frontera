@@ -4,14 +4,14 @@
 import Portada from "../components/Portada.astro";
 import Header from "../components/navbars/NavbarE.astro";
 import Hero from "../components/heros/HeroM.astro";
-import Nosotros from "../components/nosotros/NosotrosC.astro";
+import Nosotros from "../components/nosotros/NosotrosD.astro";
 import Categorias from "../components/catalogo-propuestas/CatalogoC.astro";
-import Contacto from "../components/contacto-propuestas/ContactoD.astro";
-import ServiciosSec from "../components/servicios-propuestas/ServiciosF.astro";
+import Contacto from "../components/contacto-propuestas/ContactoF.astro";
+import ServiciosSec from "../components/servicios-propuestas/ServiciosH.astro";
 import Resenas from "../components/resenas/ResenasG.astro";
-import Pie from "../components/footers/FooterD.astro";
+import Pie from "../components/footers/FooterF.astro";
 import Marcas from "../components/marcas-propuestas/MarcasB.astro";
-import Planos from "../components/home/Bocetos.astro";
+import Preguntas from "../components/preguntas-propuestas/PreguntasE.astro";
 import { obtenerProductos } from "../lib/productos";
 
 // Catálogo desde Supabase (sin credenciales, la portada se genera sin productos).
@@ -29,5 +29,5 @@ const productos = await obtenerProductos();
   Resenas={Resenas}
   Pie={Pie}
   Marcas={Marcas}
-  Planos={Planos}
+  Preguntas={Preguntas}
 />

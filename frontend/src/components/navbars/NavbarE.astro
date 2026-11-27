@@ -39,7 +39,7 @@ const avisos = [
 ];
 ---
 
-<header data-ne class="ne sticky top-0 z-40 text-text-inverse">
+<header data-ne data-ocultable class="ne sticky top-0 z-40 text-text-inverse">
 
   <!-- Barra -->
   <!-- La barra no tiene alto fijo: crece con el logo (mínimo 72 px) -->
@@ -75,7 +75,7 @@ const avisos = [
         <a href={`tel:${siteSeo.phoneHref}`} class="ne-call btn-chamfer max-md:!hidden lg:max-xl:!hidden" aria-label={`Llamar al ${siteSeo.phone}`}>
           <span class="ne-roll" data-text="Llamar"><span>Llamar</span></span>
         </a>
-        <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" class="ne-cta btn-chamfer">
+        <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" class="ne-cta btn-chamfer max-md:!hidden">
           <span class="ne-roll" data-text="Cotizar"><span>Cotizar</span></span>
         </a>
         <button type="button" data-ne-burger aria-expanded="false" aria-controls="ne-full" aria-label="Abrir menú" class="ne-burger lg:!hidden">
