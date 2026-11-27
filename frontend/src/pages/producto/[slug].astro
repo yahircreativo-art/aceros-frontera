@@ -90,6 +90,7 @@ const extraLd = [
 
 <Base
   page="producto"
+  imagenesSupabase
   title={title}
   description={description}
   canonicalPath={rutaProducto(producto)}
@@ -128,6 +129,7 @@ const extraLd = [
                 fetchpriority="high"
                 decoding="async"
                 class="max-h-[28rem] w-full object-contain mix-blend-multiply"
+                style="aspect-ratio: 4 / 3"
               />
             ) : (
               <span class="type-overline text-text-muted">Aceros Frontera</span>

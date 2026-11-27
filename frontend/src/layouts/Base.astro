@@ -9,9 +9,15 @@ interface Props {
   title?: string;
   description?: string;
   canonicalPath?: string;
+  /** La página muestra fotos de Supabase arriba (catálogo, producto): abre la conexión antes. */
+  imagenesSupabase?: boolean;
 }
 
-const { page = 'home', title, description, canonicalPath } = Astro.props;
+const { page = 'home', title, description, canonicalPath, imagenesSupabase = false } = Astro.props;
+let origenSupabase = '';
+try { origenSupabase = imagenesSupabase ? new URL(import.meta.env.SUPABASE_URL).origin : ''; } catch { /* sin credenciales */ }
+/* Rango "latin" de Google Fonts (incluye á, é, ñ, ¿, ¡ y €). */
+const latin = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD';
 ---
 
 <!doctype html>
@@ -22,13 +28,19 @@ const { page = 'home', title, description, canonicalPath } = Astro.props;
     <script is:inline>document.documentElement.classList.add('js');</script>
     <link rel="icon" type="image/png" href={assetUrl('/favicon.png')} />
 
-    {/* Google Fonts (Design System Figma): Montserrat para texto y Barlow Condensed para títulos y botones. */}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Montserrat:wght@400;500;600;700&display=swap"
-    />
+    {/* Fuentes hospedadas en el sitio (public/fonts, solo latín: cubre el español):
+        Montserrat para texto (variable 400-700) y Barlow Condensed para títulos y
+        botones. Antes venían de Google Fonts, que bloqueaba el primer dibujo.
+        Se precargan las dos que pinta la primera pantalla. */}
+    {origenSupabase && <link rel="preconnect" href={origenSupabase} crossorigin />}
+    <link rel="preload" href={assetUrl('/fonts/barlow-condensed-800.woff2')} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={assetUrl('/fonts/montserrat-variable.woff2')} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={`
+      @font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('${assetUrl('/fonts/montserrat-variable.woff2')}') format('woff2'); unicode-range: ${latin}; }
+      @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('${assetUrl('/fonts/barlow-condensed-600.woff2')}') format('woff2'); unicode-range: ${latin}; }
+      @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('${assetUrl('/fonts/barlow-condensed-700.woff2')}') format('woff2'); unicode-range: ${latin}; }
+      @font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 800; font-display: swap; src: url('${assetUrl('/fonts/barlow-condensed-800.woff2')}') format('woff2'); unicode-range: ${latin}; }
+    `} />
 
     <Seo page={page} title={title} description={description} path={canonicalPath} />
     <slot name="head" />
@@ -68,8 +80,6 @@ const { page = 'home', title, description, canonicalPath } = Astro.props;
       </button>
     </nav>
     <script>
-      import { navOcultable } from '../lib/nav-ocultable';
-
       /* Botón de contacto rápido: abre y cierra WhatsApp, Llamar y Correo.
          Se cierra con Escape, al tocar fuera o al elegir una opción. */
       const flotantes = document.querySelector<HTMLElement>('[data-flotantes]');
@@ -87,8 +97,6 @@ const { page = 'home', title, description, canonicalPath } = Astro.props;
           if (e.key === 'Escape' && flotantes.classList.contains('is-open')) { abrir(false); botonFlotantes.focus(); }
         });
       }
-      /* El navbar se esconde al bajar y vuelve al subir (header[data-ocultable]). */
-      navOcultable();
 
       /* Animación de aparición (.reveal) al entrar en pantalla. */
       const elementos = document.querySelectorAll<HTMLElement>('.reveal');

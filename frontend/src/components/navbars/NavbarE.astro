@@ -39,7 +39,7 @@ const avisos = [
 ];
 ---
 
-<header data-ne data-ocultable class="ne sticky top-0 z-40 text-text-inverse">
+<header data-ne class="ne sticky top-0 z-40 text-text-inverse">
 
   <!-- Barra -->
   <!-- La barra no tiene alto fijo: crece con el logo (mínimo 72 px) -->
@@ -87,7 +87,7 @@ const avisos = [
   <div class="h-1.5 bg-accent-primary" aria-hidden="true"></div>
 
   <!-- Mega con pestañas verticales -->
-  <div id="ne-mega" data-ne-mega class="ne-mega hidden lg:block" aria-hidden="true">
+  <div id="ne-mega" data-ne-mega class="ne-mega hidden lg:block" inert>
     <div data-ne-view="catalogo" class="container-page grid grid-cols-[17rem_1fr] gap-10 py-10">
       <div role="tablist" aria-orientation="vertical" aria-label="Familias" class="relative flex flex-col">
         <span data-ne-marker class="ne-marker" aria-hidden="true"></span>
@@ -260,7 +260,8 @@ const avisos = [
       triggers.forEach((t) => t.setAttribute('aria-expanded', String(t.dataset.neTrigger === vista)));
       lupa.setAttribute('aria-expanded', String(vista === 'buscar'));
       mega.classList.toggle('is-open', vista !== null);
-      mega.setAttribute('aria-hidden', String(vista === null));
+      /* inert: cerrado, nada de adentro recibe foco ni lo leen los lectores de pantalla. */
+      mega.inert = vista === null;
       if (vista === null) return;
       vistas.forEach((v) => (v.hidden = v.dataset.neView !== vista));
       if (vista === 'catalogo') requestAnimationFrame(() => moverMarcador(tabs.find((t) => t.getAttribute('aria-selected') === 'true')!));

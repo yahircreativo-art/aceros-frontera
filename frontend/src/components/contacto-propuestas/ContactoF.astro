@@ -9,6 +9,9 @@
  * generales.
  *
  * ⚠ Las fotos son de prueba (ver fotosPrueba en contacto-data.ts).
+ * En tablet y celular las sucursales van en filas, una por ciudad. En
+ * celular el selector se despliega desde un botón con la sucursal elegida, y
+ * al elegir otra la página baja a su foto y su nombre.
  * Sin JavaScript se ven las seis fichas una debajo de otra y el mapa de la
  * primera.
  *
@@ -19,6 +22,10 @@ import Button from '../ui/Button.astro';
 import { sucursalesCliente, ciudades, icono, contactoGeneral } from './contacto-data';
 
 const primera = sucursalesCliente[0];
+/* En el selector la ciudad ya va arriba: "Ensenada Hidalgo" se muestra como
+   "Hidalgo" (si el nombre es solo la ciudad, como "Mexicali", se queda). */
+const nombreCorto = (nombre: string, ciudad: string) =>
+  nombre.startsWith(`${ciudad} `) ? nombre.slice(ciudad.length + 1) : nombre;
 const generales = [
   { etiqueta: 'Teléfono general', valor: contactoGeneral.telefono, href: contactoGeneral.telefonoHref, icono: 'phone' },
   { etiqueta: 'WhatsApp para cotizar', valor: contactoGeneral.whatsapp, href: contactoGeneral.whatsappHref, icono: 'whatsapp', externo: true },
@@ -37,15 +44,19 @@ const generales = [
     </div>
     </div>
 
-    <!-- Selector de sucursal -->
-    <div class="cof-selector mt-10 flex flex-wrap gap-x-8 gap-y-6" role="group" aria-label="Elige la sucursal">
+    <!-- Selector de sucursal (en celular se despliega desde este botón) -->
+    <button type="button" data-cof-desplegar aria-expanded="false" aria-controls="cof-selector" class="cof-desplegar chamfer [--chamfer:10px]">
+      <span class="cof-desplegar-txt"><span class="cof-desplegar-etq">Sucursal</span><span data-cof-elegida>{primera.nombre}</span></span>
+      <svg viewBox="0 0 12 8" class="cof-desplegar-ico" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
+    <div id="cof-selector" class="cof-selector mt-10 flex flex-wrap gap-x-8 gap-y-6" role="group" aria-label="Elige la sucursal">
       {ciudades.map((c) => (
-        <div class="min-w-0">
+        <div class="cof-ciudad min-w-0">
           <p class="mb-2 text-xs font-semibold text-text-secondary">{c}</p>
-          <div class="flex flex-wrap gap-2">
+          <div class="cof-botones flex flex-wrap gap-2">
             {sucursalesCliente.filter((s) => s.ciudad === c).map((s) => (
-              <button type="button" data-cof-suc={s.id} aria-pressed={s.id === primera.id ? 'true' : 'false'} class="cof-chip chamfer [--chamfer:8px]">
-                <span class="cof-punto" data-cof-punto={s.id} aria-hidden="true"></span>{s.nombre}
+              <button type="button" data-cof-suc={s.id} aria-label={`Sucursal ${s.nombre}`} aria-pressed={s.id === primera.id ? 'true' : 'false'} class="cof-chip chamfer [--chamfer:8px]">
+                <span class="cof-punto" data-cof-punto={s.id} aria-hidden="true"></span>{nombreCorto(s.nombre, c)}
               </button>
             ))}
           </div>
@@ -135,12 +146,33 @@ const generales = [
     refrescar();
     window.setInterval(refrescar, 60_000);
 
+    /* Celular: el selector se despliega desde el botón de la sucursal elegida. */
+    const celular = window.matchMedia('(max-width: 47.99rem)');
+    const desplegar = sec.querySelector<HTMLButtonElement>('[data-cof-desplegar]')!;
+    const elegida = sec.querySelector<HTMLElement>('[data-cof-elegida]')!;
+    const abrirSelector = (si: boolean) => {
+      sec.classList.toggle('is-desplegado', si);
+      desplegar.setAttribute('aria-expanded', String(si));
+    };
+    desplegar.addEventListener('click', () => abrirSelector(!sec.classList.contains('is-desplegado')));
+
     botones.forEach((b) => b.addEventListener('click', () => {
       const d = datos.find((x) => x.id === b.dataset.cofSuc)!;
       botones.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      sec.querySelectorAll<HTMLElement>('[data-cof-ficha]').forEach((f) => f.classList.toggle('is-on', f.dataset.cofFicha === d.id));
+      const ficha = [...sec.querySelectorAll<HTMLElement>('[data-cof-ficha]')].map((f) => {
+        f.classList.toggle('is-on', f.dataset.cofFicha === d.id);
+        return f;
+      }).find((f) => f.dataset.cofFicha === d.id)!;
       mapa.title = `Mapa: Sucursal ${d.nombre}`;
       mapa.src = d.mapa;
+      elegida.textContent = d.nombre;
+
+      /* Solo en celular: cierra el selector y baja a la foto y el nombre. */
+      if (celular.matches) {
+        abrirSelector(false);
+        const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        requestAnimationFrame(() => ficha.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' }));
+      }
     }));
   }
 </script>
@@ -217,9 +249,58 @@ const generales = [
     .cof-info .mt-8 { margin-top: 1.25rem; }
   }
 
-  /* Celular y tablet: selector de sucursal centrado. */
+  /* Tablet y celular: una fila por ciudad, con el nombre de la ciudad a la
+     izquierda y sus sucursales en botones del mismo ancho. */
   @media (max-width: 63.99rem) {
-    .cof-selector { justify-content: center; text-align: center; }
-    .cof-selector > div > .flex { justify-content: center; }
+    .cof-selector { display: grid; gap: 0.75rem; width: 100%; max-width: 46rem; margin-inline: auto; }
+    .cof-ciudad { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+    .cof-ciudad > p { margin: 0; text-align: left; }
+    .cof-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cof-chip { justify-content: center; white-space: nowrap; }
+  }
+
+  /* El botón que despliega el selector solo existe en celular con JS. */
+  .cof-desplegar { display: none; }
+  @media (max-width: 47.99rem) {
+    :global(html.js) .cof-desplegar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      width: 100%; margin-top: 2.5rem; padding: 0.8rem 1.1rem; cursor: pointer;
+      background: var(--color-green-800); color: var(--color-text-inverse); text-align: left;
+    }
+    .cof-desplegar:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+    .cof-desplegar-txt { display: grid; }
+    .cof-desplegar-etq { font-size: 0.75rem; font-weight: 600; color: var(--color-text-inverse-muted); }
+    [data-cof-elegida] { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; text-transform: uppercase; line-height: 1.1; }
+    .cof-desplegar-ico { width: 0.9rem; flex-shrink: 0; transition: rotate 250ms; }
+    .cof.is-desplegado .cof-desplegar-ico { rotate: 180deg; }
+
+    /* Selector desplegable: cerrado no ocupa lugar. Dentro, la ciudad arriba
+       y sus sucursales en filas de dos. */
+    :global(html.js) .cof-selector { margin-top: 0.5rem; padding: 1rem; background: var(--color-neutral-0); box-shadow: inset 0 0 0 1px var(--color-border-default); }
+    :global(html.js) .cof:not(.is-desplegado) .cof-selector { display: none; }
+    :global(html.js) .cof.is-desplegado .cof-selector { animation: cof-entra 250ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .cof-ciudad { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+    .cof-ciudad + .cof-ciudad { padding-top: 0.75rem; border-top: 1px solid var(--color-border-default); }
+    .cof-botones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cof-chip { justify-content: flex-start; background: var(--color-neutral-100); }
+    .cof-ciudad > p { text-align: left; }
+
+    /* Al bajar a la ficha, que quede un respiro arriba de la foto. */
+    .cof-ficha { scroll-margin-top: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .cof.is-desplegado .cof-selector { animation: none; }
+    .cof-desplegar-ico { transition: none; }
+  }
+
+  /* Laptops de poca altura: menos aire entre bloques y ficha más compacta. */
+  @media (min-width: 64rem) and (max-height: 50rem) {
+    .cof-selector, .cof-fichas, .cof-mapa, .cof-generales { margin-top: 1rem; }
+    .cof-info { padding: 1rem 1.5rem; }
+    .cof-info dl, .cof-info dl + p { margin-top: 0.6rem; }
+    .cof-info .mt-8 { margin-top: 0.85rem; }
+    .cof { padding-block: 2rem !important; }
+    .cof-cabeza h2 { font-size: 3.25rem; margin-top: 0.75rem; }
+    .cof-tel { padding-block: 0.3rem; }
   }
 </style>

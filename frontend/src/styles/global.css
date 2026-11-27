@@ -694,24 +694,15 @@ html.js .escribe-listo [data-escribe] {
   box-shadow: inset 0 0 0 3px var(--color-border-focus);
 }
 
-/* Navbar que se esconde al bajar y vuelve al subir (src/lib/nav-ocultable.ts).
-   El desplazamiento solo existe mientras está oculto: un header con translate
-   sería el contenedor de sus paneles fijos (menú de celular) y los recortaría.
-   El 7rem extra cubre al Navbar B, cuyo header mide 0 (la barra flota). */
-header[data-ocultable] {
-  transition: translate 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-header[data-ocultable].is-oculto {
-  translate: 0 calc(-100% - 7rem);
-}
-@media (prefers-reduced-motion: reduce) {
-  header[data-ocultable] { transition: none; }
-}
-
 /* Contacto rápido en celular (Base.astro, [data-flotantes]): el isotipo, sin
    fondo ni borde, despliega hacia arriba los íconos de WhatsApp, Llamar y
    Correo, uno tras otro. Al presionarlo se encoge y rebota; abierto, gira 45°. */
-.flotantes { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+/* Solo en celular y sin el menú abierto. Esta regla no lleva capa, así que
+   manda sobre md:hidden: por eso el ancho se decide aquí. */
+.flotantes { display: none; flex-direction: column; align-items: center; gap: 0.75rem; }
+@media (max-width: 47.99rem) {
+  html:not(.menu-abierto) .flotantes { display: flex; }
+}
 .flotantes-lista { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
 .flotante {
   display: grid; place-items: center; width: 3.5rem; height: 3.5rem;

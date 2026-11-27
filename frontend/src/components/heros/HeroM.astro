@@ -64,11 +64,12 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
     </defs>
   </svg>
 
-  <!-- Foto: se abre con una diagonal de 20° cuando termina la obra -->
+  <!-- Foto: se abre con una diagonal de 20° cuando termina la obra. Prioridad
+       baja: no se ve hasta que termina la animación, que no compita con el texto. -->
   <figure class="hm-foto absolute inset-0 -z-[15] m-0">
     <span class="hm-foto-filo" aria-hidden="true"></span>
     <span class="hm-foto-marco">
-      <img src={assetUrl(foto)} alt={fotoAlt} width="1920" height="1080" loading="eager" decoding="async" class="size-full object-cover" />
+      <img src={assetUrl(foto)} alt={fotoAlt} width="1920" height="1080" loading="eager" fetchpriority="low" decoding="async" class="size-full object-cover" />
     </span>
   </figure>
 
@@ -116,7 +117,17 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
 
   const root = document.querySelector<HTMLElement>('[data-hm]');
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (root && !quieto) {
+  /* La cámara arranca cuando la página ya cargó y el navegador está libre:
+     así el titular se pinta primero (mejor LCP en celulares lentos). */
+  const cuandoLibre = (fn: () => void) => {
+    const correr = () => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 600 });
+      else setTimeout(fn, 150); // Safari no tiene requestIdleCallback
+    };
+    if (document.readyState === 'complete') correr();
+    else window.addEventListener('load', correr, { once: true });
+  };
+  if (root && !quieto) cuandoLibre(() => {
     const escenas = JSON.parse(root.querySelector('[data-hm-datos]')!.textContent!) as EscenaCamara[];
     const lienzo = root.querySelector<SVGSVGElement>('[data-hm-lienzo]')!;
     const estado = root.querySelector<HTMLElement>('[data-hm-estado]')!;
@@ -139,7 +150,7 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
     });
 
     new IntersectionObserver(([e]) => obra.pausar(!e.isIntersecting)).observe(root);
-  }
+  });
 </script>
 
 <style>

@@ -230,4 +230,9 @@ const cicloMovil = (PASO_MOVIL * resenas5.length).toFixed(1);
     .rsg-escena { height: clamp(28rem, 52svh, 36rem); margin-top: 1.5rem; }
     .rsg-cel { --ancho: clamp(13rem, 27svh, 17rem); }
   }
+
+  /* Laptops de poca altura: escena del celular más baja. */
+  @media (min-width: 64rem) and (max-height: 50rem) {
+    .rsg-escena { height: clamp(24rem, 50svh, 28rem); margin-top: 1rem; }
+  }
 </style>
