@@ -147,7 +147,7 @@ const extraLd = [
         <FichaProducto client:load ficha={ficha} whatsapp={siteSeo.whatsapp} telefono={siteSeo.phone} telefonoHref={siteSeo.phoneHref} />
       ) : (
       <article class="grid overflow-hidden bg-surface-primary md:grid-cols-2">
-        <div class="media-steel flex min-h-72 items-center justify-center p-6 sm:min-h-[28rem] sm:p-12">
+        <div class="prod-media media-steel flex min-h-72 items-center justify-center overflow-hidden p-6 sm:min-h-[28rem] sm:p-12" data-prod-media>
           {
             producto.Imagen ? (
               <img
@@ -157,6 +157,7 @@ const extraLd = [
                 height="600"
                 fetchpriority="high"
                 decoding="async"
+                crossorigin="anonymous"
                 class="max-h-[28rem] w-full object-contain mix-blend-multiply"
                 style="aspect-ratio: 4 / 3"
               />
@@ -238,3 +239,20 @@ const extraLd = [
 
   <Footer />
 </Base>
+
+<script>
+  /* Si la imagen es una foto completa (sin fondo blanco), llena todo el cuadro. */
+  import { esFotoCompleta } from '../../lib/foto-completa';
+  const caja = document.querySelector<HTMLElement>('[data-prod-media]');
+  const img = caja?.querySelector('img');
+  if (caja && img) {
+    const medir = () => { if (img.naturalWidth && esFotoCompleta(img)) caja.classList.add('es-foto'); };
+    if (img.complete) medir(); else img.addEventListener('load', medir, { once: true });
+  }
+</script>
+
+<style>
+  /* La columna puede ser más alta que la foto: la imagen se estira a toda la caja. */
+  .prod-media.es-foto { position: relative; padding: 0; }
+  .prod-media.es-foto img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; aspect-ratio: auto !important; object-fit: cover; mix-blend-mode: normal; }
+</style>

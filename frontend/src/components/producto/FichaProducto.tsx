@@ -10,6 +10,7 @@ import { buttonClasses } from '../ui/button-styles';
 import { badgeClasses } from '../ui/badge-styles';
 import { conCategoria } from '../../lib/seo';
 import { kg, mensajeLista, pesoTotal, renglonItem, useListaCotizacion, type ItemLista } from '../../lib/lista-cotizacion';
+import { esFotoCompleta } from '../../lib/foto-completa';
 import { disponible, resolver, seleccionDe, textoMedida, type FichaGrupo, type VarianteFicha } from '../../lib/variantes';
 
 interface Props {
@@ -28,22 +29,33 @@ function Galeria({ variante, ficha }: { variante: VarianteFicha; ficha: FichaGru
   const imagenes = variante.imagenes.length ? variante.imagenes : ficha.variantes.find((v) => v.imagenes.length)?.imagenes ?? [];
   const [actual, setActual] = useState(0);
   const [error, setError] = useState<Record<string, boolean>>({});
+  /* Fotos completas (sin fondo blanco): llenan todo el cuadro en vez de ir con margen. */
+  const [fotos, setFotos] = useState<Record<string, boolean>>({});
+  const medir = (url: string, el: HTMLImageElement | null) => {
+    if (!el?.complete || !el.naturalWidth) return;
+    const foto = esFotoCompleta(el);
+    setFotos((f) => (f[url] === foto ? f : { ...f, [url]: foto }));
+  };
   useEffect(() => setActual(0), [variante.clave]);
   const img = imagenes[Math.min(actual, imagenes.length - 1)];
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="media-steel flex aspect-[4/3] items-center justify-center p-6 sm:p-10">
+      <div className={`media-steel flex aspect-[4/3] items-center justify-center overflow-hidden ${img && fotos[img.url] ? '' : 'p-6 sm:p-10'}`}>
         {img && !error[img.url] ? (
           <img
+            key={img.url}
             src={img.url}
+            crossOrigin="anonymous"
             alt={`${ficha.nombre}${ficha.ejes.length ? `, ${textoMedida(ficha, variante)}` : ''}`}
             width={img.ancho ?? 800}
             height={img.alto ?? 600}
             fetchPriority="high"
             decoding="async"
+            ref={(el) => medir(img.url, el)}
+            onLoad={(e) => medir(img.url, e.currentTarget)}
             onError={() => setError((e) => ({ ...e, [img.url]: true }))}
-            className="max-h-full w-full object-contain mix-blend-multiply"
+            className={fotos[img.url] ? 'size-full object-cover' : 'max-h-full w-full object-contain mix-blend-multiply'}
           />
         ) : (
           <span className="type-overline text-text-muted">Aceros Frontera</span>
@@ -58,9 +70,20 @@ function Galeria({ variante, ficha }: { variante: VarianteFicha; ficha: FichaGru
                 onClick={() => setActual(i)}
                 aria-label={`Ver foto ${i + 1} de ${imagenes.length}`}
                 aria-current={i === actual ? 'true' : undefined}
-                className={`chamfer media-steel grid size-18 place-items-center p-1.5 [--chamfer:8px] ${foco} ${i === actual ? 'shadow-[inset_0_0_0_2px_var(--color-green-700)]' : 'opacity-80 hover:opacity-100'}`}
+                className={`chamfer media-steel grid size-18 place-items-center overflow-hidden [--chamfer:8px] ${fotos[im.url] ? '' : 'p-1.5'} ${foco} ${i === actual ? 'shadow-[inset_0_0_0_2px_var(--color-green-700)]' : 'opacity-80 hover:opacity-100'}`}
               >
-                <img src={im.url} alt="" width="72" height="72" loading="lazy" decoding="async" className="size-full object-contain mix-blend-multiply" />
+                <img
+                  src={im.url}
+                  alt=""
+                  width="72"
+                  height="72"
+                  loading="lazy"
+                  decoding="async"
+                  crossOrigin="anonymous"
+                  ref={(el) => medir(im.url, el)}
+                  onLoad={(e) => medir(im.url, e.currentTarget)}
+                  className={`size-full ${fotos[im.url] ? 'object-cover' : 'object-contain mix-blend-multiply'}`}
+                />
               </button>
             </li>
           ))}

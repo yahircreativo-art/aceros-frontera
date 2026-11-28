@@ -485,13 +485,13 @@ export default function CatalogoFiltros({
         ) : vista === 'tarjetas' ? (
           <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {visibles.map((p) => (
-              <li key={p.id} className="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] bg-surface-primary sm:flex sm:flex-col">
+              <li key={p.id} className={`grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] bg-surface-primary sm:flex sm:flex-col ${p.href ? 'ca-tarjeta-enlace' : ''}`}>
                 <div className="ca-plano relative overflow-hidden border-r border-border-default sm:aspect-[4/3] sm:border-r-0 sm:border-b">
                   <Media articulo={p} />
                   {p.norma && <span className="absolute left-3 top-3 hidden bg-accent-primary px-2 py-0.5 type-label text-text-on-accent sm:block">{p.norma}</span>}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-                  <h3 className="type-h4 text-text-primary">{enlaceNombre(p, '')}</h3>
+                  <h3 className="type-h4 text-text-primary">{p.href ? <a href={p.href} className="ca-enlace-tarjeta">{p.nombre}</a> : p.nombre}</h3>
                   <p className="mt-1 type-body-s text-text-secondary">
                     {p.medida}
                     {p.norma && <span className="sm:hidden">, {p.norma}</span>}
@@ -511,7 +511,7 @@ export default function CatalogoFiltros({
                       ))}
                     </dl>
                   )}
-                  <div className="mt-auto flex flex-wrap gap-2 pt-3 sm:pt-5">
+                  <div className="ca-acciones mt-auto flex flex-wrap gap-2 pt-3 sm:pt-5">
                     <a href={waUrl(whatsapp, mensajePieza(p))} target="_blank" rel="noopener noreferrer" className={buttonClasses({ variant: 'secondary', size: 'md', className: `min-w-0 flex-1 px-3! ${enLista(p.id) ? 'max-sm:basis-full' : ''}` })}>
                       Cotizar <Icon name="whatsapp" />
                     </a>

@@ -686,6 +686,13 @@ html.js .escribe-listo [data-escribe] {
     linear-gradient(90deg, var(--color-neutral-100) 1px, transparent 1px);
   background-size: 12px 12px;
 }
+/* Tarjeta completa como enlace a la página del producto: el ::after del
+   nombre cubre la tarjeta y los botones (Cotizar, lista) quedan encima. */
+[data-catalogo] .ca-tarjeta-enlace { position: relative; }
+[data-catalogo] .ca-enlace-tarjeta::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+[data-catalogo] .ca-enlace-tarjeta:focus-visible { box-shadow: none; }
+[data-catalogo] .ca-enlace-tarjeta:focus-visible::after { box-shadow: inset 0 0 0 3px var(--color-border-focus); }
+[data-catalogo] .ca-tarjeta-enlace .ca-acciones { position: relative; z-index: 2; }
 [data-catalogo] .ca-num { appearance: textfield; -moz-appearance: textfield; }
 [data-catalogo] .ca-num::-webkit-inner-spin-button,
 [data-catalogo] .ca-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
