@@ -33,7 +33,7 @@ const vistas = {
     items: servicios.map((s) => ({ label: s.titulo, href: s.href, foto: s.imagen, sub: s.desc })),
   },
 };
-const otros = enlaces.filter((e) => !e.href.includes('#servicios'));
+const otros = enlaces.filter((e) => !e.href.includes('/servicios'));
 ---
 
 <header data-na class="na sticky top-0 z-40 bg-green-950 text-text-inverse">

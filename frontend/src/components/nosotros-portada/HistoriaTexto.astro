@@ -1,0 +1,36 @@
+---
+/**
+ * Texto de "Nuestra historia" para las propuestas de portada de Nosotros:
+ * cota, h2, párrafos y las tres cifras (cuentan con contar() sobre
+ * [data-cuenta]; el contenedor de las cifras lleva data-np-datos).
+ *   tono="claro": texto oscuro y cifras verdes (fondo claro).
+ *   tono="oscuro": texto blanco y cifras amarillas (fondo negro o verde).
+ */
+import Cota from '../ui/Cota.astro';
+import { historiaTitulo, historiaParrafos, datos, cobertura } from './portada-data';
+
+interface Props {
+  tono?: 'claro' | 'oscuro';
+  class?: string;
+}
+const { tono = 'claro', class: clase = '' } = Astro.props;
+const oscuro = tono === 'oscuro';
+---
+
+<div class:list={['min-w-0', clase]}>
+  <Cota texto={cobertura} class={oscuro ? 'text-text-accent' : 'text-green-800'} />
+  <h2 class="mt-5 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">{historiaTitulo}</h2>
+  <div class:list={['mt-6 flex max-w-xl flex-col gap-4 type-body-l', oscuro ? 'text-neutral-300' : 'text-text-secondary']}>
+    {historiaParrafos.map((p) => <p>{p}</p>)}
+  </div>
+  <dl data-np-datos class:list={['mt-10 grid grid-cols-3 gap-4 border-t-2 pt-6', oscuro ? 'border-accent-primary' : 'border-green-800']}>
+    {datos.map((d) => (
+      <div class="flex min-w-0 flex-col">
+        <dt class:list={['order-2 mt-1 type-body-s', oscuro ? 'text-neutral-300' : 'text-text-secondary']}>{d.texto}</dt>
+        <dd class:list={['font-display text-[clamp(2.25rem,4vw,3.5rem)] leading-none font-extrabold', oscuro ? 'text-accent-primary' : 'text-green-800']}>
+          {d.mas && <span class="sr-only">Más de </span>}<span data-cuenta={d.cifra}>{d.cifra}</span>{d.mas && <span aria-hidden="true">+</span>}
+        </dd>
+      </div>
+    ))}
+  </dl>
+</div>

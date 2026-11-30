@@ -1,20 +1,40 @@
 ---
 /**
- * Panel flotante de /propuestas/: cambia cada sección de la portada entre sus
+ * Panel flotante de las vistas de propuestas: cambia cada sección entre sus
  * variantes, marca la favorita de cada una y copia un resumen para enviarlo.
  * Cada variante es su propia página (los componentes no pueden convivir dos
- * veces en la misma); al cambiar, la página vuelve a la misma sección.
+ * veces en la misma); al cambiar, la página vuelve a la misma sección, que
+ * debe ir envuelta en un [data-propuesta="<id>"].
+ * Por defecto es el de la portada (/propuestas/); otras páginas pasan sus
+ * secciones, su `ruta`, su `clave` de favoritas y el `nombre` del resumen
+ * (p. ej. /propuestas/servicios/ con data/propuestas-servicios.ts).
  */
-import { propuestas, rutaPropuesta, type Seleccion, type SeccionPropuesta } from '../data/propuestas';
+import { propuestas as propuestasPortada, rutaPropuesta, type Propuesta } from '../data/propuestas';
 import { rutaInterna } from '../lib/asset-url';
 
+type SeccionPanel = Omit<Propuesta, 'id'> & { id: string };
+
 interface Props {
-  seleccion: Seleccion;
+  seleccion: Record<string, string>;
   /** Sección que se está comparando (null = diseño publicado). */
-  vista: SeccionPropuesta | null;
+  vista: string | null;
+  propuestas?: SeccionPanel[];
+  /** Ruta (sin base) de la vista de una variante. */
+  ruta?: (seccion: string, letra: string) => string;
+  /** Clave de localStorage para las favoritas (una por página). */
+  clave?: string;
+  /** Para el resumen copiado: "Propuestas elegidas para <nombre>:". */
+  nombre?: string;
 }
 
-const { seleccion, vista } = Astro.props;
+const {
+  seleccion,
+  vista,
+  propuestas = propuestasPortada,
+  ruta = rutaPropuesta as (seccion: string, letra: string) => string,
+  clave = 'propuestas-eleccion',
+  nombre = 'la portada',
+} = Astro.props;
 const enVista = propuestas.find((p) => p.id === vista);
 const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
 ---
@@ -22,6 +42,8 @@ const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
 <div
   data-propuestas
   data-vista={vista ?? ''}
+  data-clave={clave}
+  data-nombre={nombre}
   data-letra={vista ? seleccion[vista] : ''}
   data-publicadas={JSON.stringify(publicadas)}
   data-titulos={JSON.stringify(Object.fromEntries(propuestas.map((p) => [p.id, p.titulo])))}
@@ -55,7 +77,7 @@ const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
               const activa = seleccion[p.id] === letra;
               return (
                 <a
-                  href={rutaInterna(rutaPropuesta(p.id, letra))}
+                  href={rutaInterna(ruta(p.id, letra))}
                   data-propuesta-letra={`${p.id}:${letra}`}
                   aria-current={activa ? 'page' : undefined}
                   title={p.actual === letra ? `${p.titulo} ${letra} (publicada)` : `${p.titulo} ${letra}`}
@@ -106,7 +128,8 @@ const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
 <script>
   const panel = document.querySelector<HTMLElement>('[data-propuestas]');
   if (panel) {
-    const CLAVE_ELECCION = 'propuestas-eleccion';
+    const CLAVE_ELECCION = panel.dataset.clave || 'propuestas-eleccion';
+    const nombre = panel.dataset.nombre || 'la portada';
     const CLAVE_SCROLL = 'propuestas-scroll';
     const CLAVE_CERRADO = 'propuestas-cerrado';
     const vista = panel.dataset.vista ?? '';
@@ -162,7 +185,7 @@ const publicadas = Object.fromEntries(propuestas.map((p) => [p.id, p.actual]));
     });
     panel.querySelector('[data-propuestas-copiar]')?.addEventListener('click', async () => {
       const e = eleccion();
-      const texto = ['Propuestas elegidas para la portada:', ...Object.keys(titulos).map((s) => `- ${titulos[s]}: ${e[s] || sinVariante[s]}${e[s] && e[s] === publicadas[s] ? ' (la publicada)' : ''}`)].join('\n');
+      const texto = [`Propuestas elegidas para ${nombre}:`, ...Object.keys(titulos).map((s) => `- ${titulos[s]}: ${e[s] || sinVariante[s]}${e[s] && e[s] === publicadas[s] ? ' (la publicada)' : ''}`)].join('\n');
       try {
         await navigator.clipboard.writeText(texto);
         aviso.textContent = 'Resumen copiado. Pégalo en WhatsApp o en un correo.';

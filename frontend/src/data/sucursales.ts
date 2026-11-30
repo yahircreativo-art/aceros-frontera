@@ -128,6 +128,16 @@ export function rutaUrl(sucursal: Sucursal): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
 
+/**
+ * Sucursales ordenadas por ciudad, de la ciudad con más sucursales a la que
+ * tiene menos (hoy Tijuana 3, Ensenada 2, Mexicali 1). Dentro de cada ciudad
+ * se conserva el orden del arreglo. Lo usa Contacto (sección y página).
+ */
+export function sucursalesPorCantidad(): Sucursal[] {
+  const cuenta = (ciudad: string) => sucursales.filter((s) => s.ciudad === ciudad).length;
+  return [...sucursales].sort((a, b) => cuenta(b.ciudad) - cuenta(a.ciudad));
+}
+
 /** Agrupa por ciudad conservando el orden del arreglo. */
 export function sucursalesPorCiudad(): { ciudad: string; sucursales: Sucursal[] }[] {
   const grupos = new Map<string, Sucursal[]>();

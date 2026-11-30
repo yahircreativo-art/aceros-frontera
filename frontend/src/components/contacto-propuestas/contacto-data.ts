@@ -4,14 +4,16 @@
  * (src/components/contacto/Cotizacion.astro): no hay servidor de correo.
  */
 import { siteSeo, whatsappUrl } from '../../lib/seo';
-import { sucursales, telHref, rutaUrl, mapaEmbed } from '../../data/sucursales';
+import { sucursales, sucursalesPorCantidad, telHref, rutaUrl, mapaEmbed } from '../../data/sucursales';
 import { familias } from '../../data/familias';
 import { assetUrl } from '../../lib/asset-url';
 
 export { siteSeo, whatsappUrl, sucursales, telHref, rutaUrl, mapaEmbed, familias };
 
 export const icono = (nombre: string) => `${assetUrl('/icons.svg')}#${nombre}`;
-export const ciudades = [...new Set(sucursales.map((s) => s.ciudad))];
+/* Contacto muestra las ciudades de más a menos sucursales: Tijuana (3), Ensenada (2), Mexicali (1). */
+const enOrden = sucursalesPorCantidad();
+export const ciudades = [...new Set(enOrden.map((s) => s.ciudad))];
 export const waBase = `https://wa.me/${siteSeo.whatsapp}?text=`;
 
 /**
@@ -33,7 +35,7 @@ export const contactoGeneral = {
 };
 
 /** Datos de sucursal que necesita el navegador (horario, ubicación). */
-export const sucursalesCliente = sucursales.map((s) => ({
+export const sucursalesCliente = enOrden.map((s) => ({
   id: s.id,
   nombre: s.nombre.replace('Sucursal ', ''),
   ciudad: s.ciudad,

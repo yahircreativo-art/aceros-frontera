@@ -1,0 +1,55 @@
+---
+/**
+ * Contenido de la página Servicios (datos: servicios-propuestas/servicios-data.ts).
+ * 1. Portada: por defecto la actual; las propuestas pasan otra en `Portada`
+ *    (servicios-portada/PortadaA..C).
+ * 2. Detalle de cada servicio (anclas /servicios/#<id>): por defecto el actual;
+ *    las propuestas pasan otro en `Detalle` (servicios-detalle/DetalleA..E).
+ *    Variantes en /propuestas/servicios/ (data/propuestas-servicios.ts).
+ * 3. Centro de servicio autorizado: por defecto home/CentroServicio.astro;
+ *    las propuestas pasan otro en `Centro` (servicios-centro/CentroA..C).
+ * 4. Cotización, igual que en Nosotros.
+ * La usan /servicios y las vistas internas de propuestas.
+ */
+import Base from '../layouts/Base.astro';
+import Header from './navbars/NavbarE.astro';
+import Footer from './footers/FooterF.astro';
+import Contacto from './contacto-propuestas/ContactoF.astro';
+import CentroServicio from './home/CentroServicio.astro';
+import PortadaActual from './servicios-portada/PortadaActual.astro';
+import DetalleActual from './servicios-detalle/DetalleActual.astro';
+import { ID_CENTRO } from './servicios-propuestas/servicios-data';
+import type { PageId } from '../lib/seo';
+import type { Producto } from '../lib/types';
+
+interface Props {
+  productos: Producto[];
+  page?: PageId;
+  canonicalPath?: string;
+  Portada?: any;
+  Detalle?: any;
+  Centro?: any;
+}
+const { productos, page = 'servicios', canonicalPath, Portada = PortadaActual, Detalle = DetalleActual, Centro = CentroServicio } = Astro.props;
+---
+
+<Base page={page} canonicalPath={canonicalPath}>
+  <Header productos={productos} />
+
+  <main id="contenido" class="bg-surface-canvas">
+    <!-- [data-propuesta]: el panel de /propuestas/servicios/ vuelve a esta sección al cambiar de variante. -->
+    <div data-propuesta="portada" class="contents"><Portada /></div>
+    <div data-propuesta="detalle" class="contents"><Detalle /></div>
+
+    <div data-propuesta="centro" class="contents">
+      <div id={ID_CENTRO} class="scroll-mt-24">
+        <Centro />
+      </div>
+    </div>
+
+    <Contacto />
+  </main>
+
+  <Footer />
+  <slot />
+</Base>

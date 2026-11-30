@@ -1,0 +1,48 @@
+---
+/**
+ * Detalle de servicios (la primera versión): un bloque por servicio con foto,
+ * descripción y botón de WhatsApp, alternando lados. Anclas /servicios/#<id>.
+ */
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { serviciosDetalle, infoUrl } from '../servicios-propuestas/servicios-data';
+---
+
+<div class="container-page py-16 lg:py-24">
+  <div class="space-y-20 lg:space-y-28">
+    {
+      serviciosDetalle.map((s, i) => (
+        <section
+          id={s.id}
+          aria-labelledby={`t-${s.id}`}
+          class="grid scroll-mt-24 grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-2 lg:gap-16"
+        >
+          <div class:list={['reveal min-w-0', { 'lg:order-2': i % 2 === 1 }]}>
+            <div class="chamfer aspect-[4/3] overflow-hidden bg-neutral-200 [--chamfer:32px]">
+              <img src={s.imagen} alt={s.titulo} loading="lazy" decoding="async" class="size-full object-cover" />
+            </div>
+          </div>
+
+          <div class="reveal min-w-0 [--reveal-delay:120ms]">
+            <Pictogram name={s.pictograma} class="size-12 text-text-brand" />
+            <h2 id={`t-${s.id}`} class="mt-5 font-display text-4xl leading-[0.95] font-extrabold uppercase text-text-primary sm:text-5xl">
+              {s.titulo}
+            </h2>
+            <p class="mt-5 max-w-xl type-body-l text-text-secondary">{s.descripcion}</p>
+            <Button
+              href={infoUrl(s)}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="primary"
+              size="lg"
+              icon="whatsapp"
+              iconPosition="right"
+              label="Pedir información por WhatsApp"
+              className="mt-8"
+            />
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</div>

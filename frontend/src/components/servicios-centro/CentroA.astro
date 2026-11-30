@@ -1,0 +1,69 @@
+---
+/**
+ * Centro de servicio A · Foto a sangre.
+ * Mitad negra con el texto y mitad con la foto del taller hasta el borde de la
+ * pantalla. Las tres marcas van grandes sobre la foto, abajo. Los puntos son
+ * una lista con regla amarilla que se dibuja al aparecer.
+ * Datos: `centro` en servicios-propuestas/servicios-data.ts.
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { centro } from '../servicios-propuestas/servicios-data';
+---
+
+<section id="centro-de-servicio" aria-labelledby="ca-titulo" class="ca relative isolate scroll-mt-24 overflow-hidden bg-neutral-950 text-text-inverse">
+  <div class="grid grid-cols-[minmax(0,1fr)] lg:min-h-[42rem] lg:grid-cols-2">
+    <!-- Texto: alineado con el contenedor de la página aunque la foto llegue al borde. -->
+    <div class="ca-texto reveal flex min-w-0 items-center py-16 lg:py-24">
+      <div class="w-full max-w-xl">
+        <Cota texto={`Centro de servicio autorizado de ${centro.marcas.length} marcas`} class="text-text-accent" />
+        <h2 id="ca-titulo" class="mt-5 font-display text-5xl leading-[0.92] font-extrabold uppercase sm:text-6xl">{centro.titulo}</h2>
+        <p class="mt-5 type-body-l text-neutral-300">{centro.descripcion}</p>
+        <ul class="mt-8">
+          {centro.puntos.map((punto, i) => (
+            <li class="ca-punto type-body-m font-semibold" style={`--i:${i}`}>{punto}</li>
+          ))}
+        </ul>
+        <Button href={centro.whatsapp} target="_blank" rel="noopener noreferrer" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Agendar servicio" className="mt-9" />
+      </div>
+    </div>
+
+    <div class="ca-foto relative min-h-[24rem] min-w-0 overflow-hidden lg:min-h-0">
+      <img src={centro.imagen} alt={centro.alt} loading="lazy" decoding="async" class="absolute inset-0 size-full object-cover" />
+      <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent lg:bg-gradient-to-r lg:from-neutral-950 lg:via-black/20 lg:to-black/40" aria-hidden="true"></div>
+      <ul class="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-6 sm:p-10" aria-label="Marcas">
+        {centro.marcas.map((m, i) => (
+          <li class="ca-marca reveal font-display font-extrabold uppercase leading-[0.9]" style={`--reveal-delay:${200 + i * 120}ms`}>{m}</li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* El texto empieza donde empieza el contenedor de la página (mismo margen que el resto). */
+  .ca { --gutter: clamp(1rem, 4vw, 2rem); }
+  .ca-texto { padding-inline: var(--gutter); }
+  @media (min-width: 1024px) {
+    .ca-texto { padding-left: max(var(--gutter), calc((100vw - var(--container-page)) / 2)); padding-right: 4rem; }
+  }
+
+  .ca-marca { font-size: clamp(2.5rem, 6vw, 5rem); color: var(--color-text-inverse); text-shadow: 0 8px 30px rgb(0 0 0 / 50%); }
+
+  /* Puntos: cada uno con una regla amarilla debajo que se dibuja al aparecer el bloque. */
+  .ca-punto { position: relative; padding: 0.85rem 0; }
+  .ca-punto::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgb(234 192 43 / 45%);
+    transform-origin: left; transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(300ms + var(--i) * 110ms);
+  }
+  :global(html.js) .ca-punto::after { transform: scaleX(0); }
+  :global(html.js) :global(.is-visible) .ca-punto::after { transform: scaleX(1); }
+
+  .ca-foto img { transform: scale(1.06); transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ca:hover .ca-foto img { transform: scale(1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .ca-punto::after { transform: none; transition: none; }
+    .ca-foto img { transform: none; transition: none; }
+  }
+</style>

@@ -1,0 +1,44 @@
+---
+/**
+ * Contenido de la página Contacto:
+ * 1. Formulario de cotización (lleva el h1): por defecto el publicado; las
+ *    propuestas pasan otro en `Formulario` (contacto-formulario/FormularioA..C).
+ *    Variantes en /propuestas/contacto/ (data/propuestas-contacto.ts).
+ * 2. Contacto por sucursal (el mismo de la portada, Nosotros y Servicios).
+ * Las dos secciones miden al menos el alto de la ventana (menos la barra de
+ * 72 px) y centran su contenido; si son más altas, crecen normal.
+ * La usan /contacto y las vistas internas de propuestas.
+ */
+import Base from '../layouts/Base.astro';
+import Header from './navbars/NavbarE.astro';
+import Footer from './footers/FooterF.astro';
+import Contacto from './contacto-propuestas/ContactoF.astro';
+import FormularioActual from './contacto-formulario/FormularioA.astro';
+import type { PageId } from '../lib/seo';
+import type { Producto } from '../lib/types';
+
+interface Props {
+  productos: Producto[];
+  page?: PageId;
+  canonicalPath?: string;
+  Formulario?: any;
+}
+const { productos, page = 'contacto', canonicalPath, Formulario = FormularioActual } = Astro.props;
+---
+
+<Base page={page} canonicalPath={canonicalPath}>
+  <Header productos={productos} />
+
+  <main id="contenido">
+    <!-- [data-propuesta]: el panel de /propuestas/contacto/ vuelve a esta sección al cambiar de variante. -->
+    <div data-propuesta="formulario" class="pc-alto contents"><Formulario /></div>
+    <div class="pc-alto contents"><Contacto /></div>
+  </main>
+
+  <Footer />
+  <slot />
+</Base>
+
+<style>
+  .pc-alto > :global(section) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - 4.5rem); }
+</style>

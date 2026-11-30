@@ -1,0 +1,80 @@
+---
+/**
+ * Detalle de servicios A · Ficha técnica.
+ * Cada servicio como una hoja de especificaciones: foto vertical con esquina
+ * cortada y, al lado, titular, descripción y una tabla de datos (la `ficha`).
+ * Las filas de la tabla se dibujan de izquierda a derecha al aparecer.
+ */
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { serviciosDetalle, infoUrl } from '../servicios-propuestas/servicios-data';
+---
+
+<div class="bg-surface-canvas py-16 lg:py-24">
+  <div class="container-page divide-y-2 divide-green-800/15">
+    {
+      serviciosDetalle.map((s) => (
+        <section
+          id={s.id}
+          aria-labelledby={`t-${s.id}`}
+          class="grid scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-8 py-12 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-16"
+        >
+          <div class="reveal min-w-0">
+            <div class="chamfer aspect-[4/3] overflow-hidden bg-neutral-200 [--chamfer:28px] md:aspect-[4/5]">
+              <img src={s.imagen} alt={s.titulo} loading="lazy" decoding="async" class="size-full object-cover" />
+            </div>
+          </div>
+
+          <div class="reveal min-w-0 self-center [--reveal-delay:120ms]">
+            <div class="flex items-center gap-4">
+              <Pictogram name={s.pictograma} class="size-10 shrink-0 text-text-brand" />
+              <h2 id={`t-${s.id}`} class="font-display text-4xl leading-[0.95] font-extrabold uppercase text-text-primary sm:text-5xl">
+                {s.titulo}
+              </h2>
+            </div>
+            <p class="mt-5 max-w-xl type-body-l text-text-secondary">{s.descripcion}</p>
+
+            <dl class="da-ficha mt-8">
+              {s.ficha.map((f, i) => (
+                <div class="da-fila" style={`--f:${i}`}>
+                  <dt class="type-label text-text-muted">{f.etiqueta}</dt>
+                  <dd class="type-body-m font-semibold text-text-primary">{f.valor}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <Button
+              href={infoUrl(s)}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="primary"
+              size="lg"
+              icon="whatsapp"
+              iconPosition="right"
+              label="Pedir información por WhatsApp"
+              className="mt-8"
+            />
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .da-ficha { border-top: 2px solid var(--color-green-800); }
+  .da-fila {
+    position: relative; display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 1rem; align-items: baseline;
+    padding: 0.85rem 0;
+  }
+  /* Línea inferior de cada fila: se dibuja de izquierda a derecha cuando el bloque aparece. */
+  .da-fila::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgb(0 74 52 / 25%);
+    transform-origin: left; transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) calc(300ms + var(--f) * 120ms);
+  }
+  :global(html.js) .da-fila::after { transform: scaleX(0); }
+  :global(html.js) :global(.is-visible) .da-fila::after { transform: scaleX(1); }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .da-fila::after { transform: none; transition: none; }
+  }
+</style>

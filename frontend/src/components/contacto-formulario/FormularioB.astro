@@ -1,0 +1,219 @@
+---
+/**
+ * Formulario de cotización B · Por pasos.
+ * Fondo negro con una cuadrícula de plano que se difumina, y una placa centrada con tres pasos y su barra de avance:
+ *   1. ¿Qué material? Placas grandes con pictograma (varias; "Otro" abre un campo).
+ *   2. Detalles: medidas y cantidad, sucursal y mensaje.
+ *   3. Tus datos: nombre, empresa (opcional), correo y teléfono, y enviar.
+ * "Siguiente" revisa los campos del paso antes de avanzar.
+ * Sin JS se ven los tres pasos uno debajo del otro.
+ * Al enviar se abre WhatsApp (lib/formulario-cotizacion.ts).
+ */
+import Cota from '../ui/Cota.astro';
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { materiales, OTRO, opcionesSucursal, cotaFormulario } from './formulario-data';
+
+const pasos = ['Material', 'Detalles', 'Tus datos'];
+const campo = 'fb-campo';
+---
+
+<section id="cotizar" data-fb aria-labelledby="fb-titulo" class="fb relative isolate scroll-mt-24 overflow-hidden bg-neutral-950 py-16 text-text-inverse lg:py-24">
+  <div class="fb-cuadricula absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="container-page">
+    <div class="mx-auto flex max-w-3xl flex-col items-center text-center">
+      
+      <h1 id="fb-titulo" class="mt-5 font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.9] font-extrabold uppercase">Cotiza en tres pasos</h1>
+      <p class="mt-5 max-w-lg type-body-l text-neutral-300">Dinos qué necesitas y te respondemos por WhatsApp con precio y existencia.</p>
+    </div>
+
+    <form data-fb-form class="fb-placa chamfer mx-auto mt-12 max-w-4xl [--chamfer:28px]">
+      <!-- Avance -->
+      <ol class="fb-avance" aria-label="Pasos">
+        {pasos.map((p, i) => (
+          <li data-fb-marca={i} class:list={['fb-marca', { 'is-actual': i === 0 }]}>
+            <span class="fb-marca-num">{i + 1}</span><span class="fb-marca-txt">{p}</span>
+          </li>
+        ))}
+      </ol>
+      <div class="fb-barra" aria-hidden="true"><i data-fb-barra></i></div>
+
+      <!-- 1 -->
+      <fieldset data-fb-paso="0" class="fb-paso">
+        <legend class="fb-leyenda">¿Qué material necesitas?</legend>
+        <p class="fb-ayuda">Puedes elegir varios.</p>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+          {materiales.map((m) => (
+            <label class="fb-mat">
+              <input type="checkbox" name="material" value={m.valor} class="sr-only" />
+              <span class="fb-mat-caja chamfer [--chamfer:12px]">
+                <Pictogram name={m.icono} class="size-9" />
+                <span>{m.corto}</span>
+              </span>
+            </label>
+          ))}
+          <label class="fb-mat">
+            <input type="checkbox" name="material" value={OTRO} class="sr-only" />
+            <span class="fb-mat-caja chamfer [--chamfer:12px]">
+              <span class="fb-mas" aria-hidden="true">+</span>
+              <span>Otro</span>
+            </span>
+          </label>
+        </div>
+        <label data-fc-otro hidden class="fb-etq mt-5">¿Qué otro material?<input name="material_otro" type="text" class={campo} placeholder="Escribe el material o la pieza" /></label>
+      </fieldset>
+
+      <!-- 2 -->
+      <fieldset data-fb-paso="1" class="fb-paso">
+        <legend class="fb-leyenda">Detalles</legend>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <label class="fb-etq">Medidas y cantidad<input name="medidas" type="text" class={campo} placeholder="Ej. Varilla 3/8, 50 piezas" /></label>
+          <label class="fb-etq">Sucursal
+            <span class="relative block">
+              <select name="sucursal" class={`${campo} appearance-none pr-10`}>
+                <option value="">La que me quede más cerca</option>
+                {opcionesSucursal.map((s) => <option>{s}</option>)}
+              </select>
+              <svg viewBox="0 0 12 8" class="fb-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+          </label>
+          <label class="fb-etq sm:col-span-2"><span>Mensaje <span class="fb-opc">(opcional)</span></span><textarea name="mensaje" rows="4" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto o si necesitas corte o entrega"></textarea></label>
+        </div>
+      </fieldset>
+
+      <!-- 3 -->
+      <fieldset data-fb-paso="2" class="fb-paso">
+        <legend class="fb-leyenda">Tus datos</legend>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <label class="fb-etq">Nombre<input name="nombre" type="text" autocomplete="name" required class={campo} placeholder="Tu nombre" /></label>
+          <label class="fb-etq"><span>Empresa <span class="fb-opc">(opcional)</span></span><input name="empresa" type="text" autocomplete="organization" class={campo} placeholder="Nombre de la empresa" /></label>
+          <label class="fb-etq">Correo<input name="correo" type="email" autocomplete="email" required class={campo} placeholder="tucorreo@ejemplo.com" /></label>
+          <label class="fb-etq">Teléfono<input name="telefono" type="tel" autocomplete="tel" required class={campo} placeholder="664 000 0000" /></label>
+        </div>
+      </fieldset>
+
+      <div class="fb-pie">
+        <button type="button" data-fb-ir="-1" class="fb-atras">Atrás</button>
+        <Button type="button" variant="secondary" size="lg" label="Siguiente" className="fb-siguiente" />
+        <Button type="submit" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Enviar por WhatsApp" className="fb-enviar" />
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { enlazarFormulario } from '../../lib/formulario-cotizacion';
+  const raiz = document.querySelector<HTMLElement>('[data-fb]');
+  const form = raiz?.querySelector<HTMLFormElement>('[data-fb-form]');
+  if (raiz && form) {
+    enlazarFormulario(form);
+    const pasos = [...form.querySelectorAll<HTMLElement>('[data-fb-paso]')];
+    const marcas = [...form.querySelectorAll<HTMLElement>('[data-fb-marca]')];
+    const barra = form.querySelector<HTMLElement>('[data-fb-barra]')!;
+    const siguiente = form.querySelector<HTMLElement>('.fb-siguiente')!;
+    let actual = 0;
+
+    const mostrar = (i: number, enfocar: boolean) => {
+      actual = i;
+      pasos.forEach((p, k) => (p.hidden = k !== i));
+      marcas.forEach((m, k) => {
+        m.classList.toggle('is-actual', k === i);
+        m.classList.toggle('is-hecho', k < i);
+      });
+      barra.style.width = `${((i + 1) / pasos.length) * 100}%`;
+      form.dataset.paso = String(i);
+      if (enfocar) pasos[i].querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
+    };
+    /* Revisa los campos del paso visible antes de avanzar. */
+    const pasoValido = () =>
+      [...pasos[actual].querySelectorAll<HTMLInputElement>('input, select, textarea')].every((c) => c.reportValidity());
+
+    siguiente.addEventListener('click', () => { if (pasoValido()) mostrar(Math.min(actual + 1, pasos.length - 1), true); });
+    form.querySelector('[data-fb-ir="-1"]')!.addEventListener('click', () => mostrar(Math.max(actual - 1, 0), true));
+    /* Enter en un campo de los pasos 1 y 2 avanza en lugar de enviar. */
+    form.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && actual < pasos.length - 1 && !(e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault();
+        siguiente.click();
+      }
+    });
+    raiz.classList.add('is-pasos');
+    mostrar(0, false);
+  }
+</script>
+
+<style>
+  /* Cuadrícula de plano que se difumina hacia el negro (más visible arriba, al centro). */
+  .fb-cuadricula {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 9%) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 9%) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: center top;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 25%, #000 0%, transparent 100%);
+  }
+  .fb-placa { background: var(--color-neutral-900); padding: clamp(1.5rem, 4vw, 3rem); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
+
+  .fb-avance { display: flex; justify-content: space-between; gap: 1rem; list-style: none; margin: 0; padding: 0; }
+  .fb-marca { display: flex; align-items: center; gap: 0.6rem; color: var(--color-neutral-400); font-weight: 600; font-size: 0.9375rem; transition: color 300ms; }
+  .fb-marca-num { display: grid; place-items: center; width: 2rem; height: 2rem; box-shadow: inset 0 0 0 1.5px currentColor; font-family: var(--font-display); font-weight: 800; font-size: 1.125rem; transition: background 300ms, color 300ms; }
+  .fb-marca.is-actual { color: var(--color-text-inverse); }
+  .fb-marca.is-actual .fb-marca-num { background: var(--color-accent-primary); color: var(--color-neutral-1000); box-shadow: none; }
+  .fb-marca.is-hecho { color: var(--color-accent-primary); }
+  @media (max-width: 39.99rem) { .fb-marca:not(.is-actual) .fb-marca-txt { display: none; } }
+  .fb-barra { position: relative; height: 2px; margin-top: 1.25rem; background: rgb(255 255 255 / 12%); }
+  .fb-barra i { position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--color-accent-primary); transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .fb-paso { border: 0; margin: 0; padding: 2rem 0 0; min-width: 0; }
+  .fb-paso + .fb-paso { margin-top: 1rem; border-top: 1px solid rgb(255 255 255 / 10%); }
+  .fb-leyenda { float: left; width: 100%; font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+  .fb-ayuda { clear: both; margin: 0 0 1.25rem; font-size: 0.875rem; color: var(--color-neutral-400); }
+  .fb-paso .grid { clear: both; padding-top: 1.25rem; margin-top: 0; }
+  .fb-paso .grid .grid { padding-top: 0; }
+  .fb-ayuda + .grid { padding-top: 0; }
+
+  .fb-etq { display: grid; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+  .fb-opc { font-weight: 400; color: var(--color-neutral-400); }
+  :global(.fb-campo) {
+    height: 3rem; width: 100%; border: 0; border-bottom: 2px solid rgb(255 255 255 / 18%); background: rgb(255 255 255 / 6%);
+    padding-inline: 1rem; font-size: 1rem; font-weight: 400; color: var(--color-text-inverse); outline: none; transition: border-color 200ms, background 200ms;
+  }
+  :global(.fb-campo):focus { border-bottom-color: var(--color-accent-primary); background: rgb(255 255 255 / 10%); }
+  :global(.fb-campo)::placeholder { color: var(--color-neutral-400); }
+  :global(.fb-campo) option { color: var(--color-text-primary); }
+  .fb-flecha { position: absolute; right: 1rem; top: 50%; width: 0.75rem; translate: 0 -50%; pointer-events: none; color: var(--color-neutral-400); }
+
+  .fb-mat { cursor: pointer; }
+  .fb-mat-caja {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.25rem; min-height: 7.5rem; padding: 1rem;
+    background: rgb(255 255 255 / 6%); font-weight: 600; font-size: 0.9375rem; line-height: 1.15; transition: background 200ms, color 200ms;
+  }
+  .fb-mat-caja :global(svg) { color: var(--color-accent-primary); transition: color 200ms; }
+  .fb-mat:hover .fb-mat-caja { background: rgb(255 255 255 / 11%); }
+  .fb-mat input:checked + .fb-mat-caja { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
+  .fb-mat input:checked + .fb-mat-caja :global(svg) { color: var(--color-neutral-1000); }
+  .fb-mat input:focus-visible + .fb-mat-caja { box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .fb-mat input:checked:focus-visible + .fb-mat-caja { box-shadow: inset 0 0 0 3px var(--color-neutral-0); }
+  .fb-mas { font-size: 2.25rem; font-weight: 300; line-height: 0.8; color: var(--color-accent-primary); }
+  .fb-mat input:checked + .fb-mat-caja .fb-mas { color: var(--color-neutral-1000); }
+
+  .fb-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 1rem; margin-top: 2rem; }
+  .fb-atras { margin-right: auto; padding: 0.5rem 0; font-weight: 600; color: var(--color-neutral-300); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .fb-atras:hover { color: var(--color-text-inverse); }
+  .fb-atras:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 4px; }
+
+  /* Sin JS: todos los pasos visibles, sin avance ni botones de paso. */
+  .fb:not(:global(.is-pasos)) .fb-avance, .fb:not(:global(.is-pasos)) .fb-barra, .fb:not(:global(.is-pasos)) .fb-atras, .fb:not(:global(.is-pasos)) :global(.fb-siguiente) { display: none; }
+  /* Con JS: Atrás solo desde el paso 2; Siguiente hasta el 2; Enviar en el último. */
+  .fb:global(.is-pasos) form[data-paso='0'] .fb-atras { visibility: hidden; }
+  .fb:global(.is-pasos) form:not([data-paso='2']) :global(.fb-enviar) { display: none; }
+  .fb:global(.is-pasos) form[data-paso='2'] :global(.fb-siguiente) { display: none; }
+  .fb:global(.is-pasos) .fb-paso + .fb-paso { margin-top: 0; border-top: 0; }
+  .fb:global(.is-pasos) .fb-paso:not([hidden]) { animation: fb-entra 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes fb-entra { from { opacity: 0; translate: 1.5rem 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fb:global(.is-pasos) .fb-paso:not([hidden]) { animation: none; }
+    .fb-barra i { transition: none; }
+  }
+</style>

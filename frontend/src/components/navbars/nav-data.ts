@@ -13,7 +13,7 @@ export type { Familia };
 
 export const enlaces = [
   { href: '/nosotros', label: 'Nosotros' },
-  { href: '/#servicios', label: 'Servicios' },
+  { href: '/servicios', label: 'Servicios' },
   { href: '/sucursales', label: 'Sucursales' },
   { href: '/contacto', label: 'Contacto' },
 ].map((e) => ({ ...e, href: rutaInterna(e.href) }));
@@ -26,7 +26,7 @@ export const servicios = [
   { id: 'corte-de-placa', titulo: 'Corte de placa', desc: 'Placa A36 cortada a tu especificación.', imagen: '/images/dsc06752.webp' },
   { id: 'venta-y-distribucion', titulo: 'Distribución de acero', desc: 'Acero a todo Baja California desde 6 sucursales.', imagen: '/images/hero-bg.webp' },
   { id: 'venta-y-servicio-de-herramienta', titulo: 'Centro de servicio autorizado', desc: 'Makita, Bosch y Lincoln Electric.', imagen: '/images/dsc06784.webp' },
-].map((s) => ({ ...s, href: rutaInterna(`/#${s.id}`), imagen: assetUrl(s.imagen) }));
+].map((s) => ({ ...s, href: rutaInterna(`/servicios/#${s.id}`), imagen: assetUrl(s.imagen) }));
 
 /** Foto representativa por familia (para los paneles con imagen). */
 const FOTOS_FAMILIA = ['/images/dsc06679.webp', '/images/dsc06588.webp', '/images/dsc06636.webp', '/images/dsc06752.webp', '/images/hero-bg.webp', '/images/dsc06771.webp', '/images/dsc06784.webp'];

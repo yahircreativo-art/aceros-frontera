@@ -148,6 +148,23 @@
       "ogType": "website",
       "schemaType": "AboutPage"
     },
+    "servicios": {
+      "title": "Armex, lámina y corte de placa en Tijuana | Aceros Frontera",
+      "description": "Fabricación de lámina R-72 y steel deck, armex, estribos, corte de placa A36 y centro de servicio Makita, Bosch y Lincoln Electric en Baja California.",
+      "path": "/servicios",
+      "keywords": [
+        "armex Tijuana",
+        "lámina R-72 a la medida",
+        "steel deck Tijuana",
+        "corte de placa de acero",
+        "estribos de varilla",
+        "centro de servicio Makita Bosch Lincoln Electric",
+        "Aceros Frontera"
+      ],
+      "robots": "index, follow",
+      "ogType": "website",
+      "schemaType": "WebPage"
+    },
     "producto": {
       "title": "Producto | Aceros Frontera",
       "description": "Ficha de producto de Aceros Frontera.",

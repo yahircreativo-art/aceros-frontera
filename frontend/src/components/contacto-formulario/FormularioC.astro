@@ -1,0 +1,183 @@
+---
+/**
+ * Formulario de cotización C · Ficha con selector.
+ * Una sola placa partida: a la izquierda un panel verde con el titular y los
+ * datos directos (teléfono, WhatsApp, correo); a la derecha el formulario en
+ * blanco. Los materiales se eligen en un selector desplegable con las
+ * familias y sus productos (Láminas → Metal desplegado, Perforada…), con
+ * casillas para marcar varios; lo elegido se muestra como etiquetas que se
+ * quitan con un toque. "Otro" abre un campo.
+ * Sin JS el selector se abre y cierra igual (es un <details>).
+ * Al enviar se abre WhatsApp (lib/formulario-cotizacion.ts).
+ */
+import Cota from '../ui/Cota.astro';
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { materiales, OTRO, opcionesSucursal, contactoDirecto, cotaFormulario } from './formulario-data';
+import { whatsappUrl } from '../../lib/seo';
+
+const campo = 'fcc-campo';
+---
+
+<section id="cotizar" data-fcc aria-labelledby="fcc-titulo" class="scroll-mt-24 bg-neutral-100 py-16 lg:py-24">
+  <div class="container-page">
+    <div class="fcc-placa chamfer grid grid-cols-[minmax(0,1fr)] [--chamfer:32px] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <!-- Panel verde -->
+      <div class="fcc-panel pattern-placa relative isolate flex min-w-0 flex-col bg-green-800 p-8 text-text-inverse sm:p-12">
+        
+        <h1 id="fcc-titulo" class="mt-5 font-display text-[clamp(2.75rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Pide tu cotización</h1>
+        <p class="mt-5 max-w-sm type-body-l text-white/85">Te respondemos por WhatsApp con precio y existencia en la sucursal que elijas.</p>
+
+        <ul class="mt-10 grid gap-5 lg:mt-auto lg:pt-12">
+          <li><span class="fcc-dt">Llámanos</span><a class="fcc-dd" href={contactoDirecto.telefonoHref}>{contactoDirecto.telefono}</a></li>
+          <li><span class="fcc-dt">WhatsApp</span><a class="fcc-dd" href={whatsappUrl()} target="_blank" rel="noopener noreferrer">{contactoDirecto.whatsapp}</a></li>
+          <li><span class="fcc-dt">Correo</span><a class="fcc-dd" href={`mailto:${contactoDirecto.correo}`}>{contactoDirecto.correo}</a></li>
+        </ul>
+      </div>
+
+      <!-- Formulario -->
+      <form data-fcc-form class="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 bg-neutral-0 p-8 text-text-primary sm:grid-cols-2 sm:p-12">
+        <label class="fcc-etq">Nombre<input name="nombre" type="text" autocomplete="name" required class={campo} placeholder="Tu nombre" /></label>
+        <label class="fcc-etq"><span>Empresa <span class="fcc-opc">(opcional)</span></span><input name="empresa" type="text" autocomplete="organization" class={campo} placeholder="Nombre de la empresa" /></label>
+        <label class="fcc-etq">Correo<input name="correo" type="email" autocomplete="email" required class={campo} placeholder="tucorreo@ejemplo.com" /></label>
+        <label class="fcc-etq">Teléfono<input name="telefono" type="tel" autocomplete="tel" required class={campo} placeholder="664 000 0000" /></label>
+
+        <!-- Selector de materiales -->
+        <div class="fcc-etq sm:col-span-2">
+          <span id="fcc-mat-etq">Materiales</span>
+          <details data-fcc-selector class="fcc-selector">
+            <summary class={`${campo} fcc-resumen`} aria-describedby="fcc-mat-etq">
+              <span data-fcc-resumen class="truncate">Elige uno o varios materiales</span>
+              <svg viewBox="0 0 12 8" class="fcc-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </summary>
+            <div class="fcc-lista" role="group" aria-labelledby="fcc-mat-etq">
+              {materiales.map((m) => (
+                <fieldset class="fcc-grupo">
+                  <legend class="fcc-grupo-tit"><Pictogram name={m.icono} class="size-5" />{m.valor}</legend>
+                  <div class="flex flex-wrap gap-1.5">
+                    {m.items.map((it) => (
+                      <label class="fcc-op">
+                        <input type="checkbox" name="material" value={`${m.valor}: ${it}`} data-familia={m.valor} data-texto={`${it} (${m.corto.toLowerCase()})`} class="sr-only" />
+                        <span>{it}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <fieldset class="fcc-grupo">
+                <legend class="fcc-grupo-tit">¿No está en la lista?</legend>
+                <label class="fcc-op"><input type="checkbox" name="material" value={OTRO} class="sr-only" /><span>Otro material</span></label>
+              </fieldset>
+            </div>
+          </details>
+          <ul data-fcc-etiquetas class="fcc-etiquetas" aria-label="Materiales elegidos"></ul>
+        </div>
+        <label data-fc-otro hidden class="fcc-etq sm:col-span-2">¿Qué otro material?<input name="material_otro" type="text" class={campo} placeholder="Escribe el material o la pieza" /></label>
+
+        <label class="fcc-etq">Medidas y cantidad<input name="medidas" type="text" class={campo} placeholder="Ej. Ángulo 1×1/8, 10 tramos" /></label>
+        <label class="fcc-etq">Sucursal
+          <span class="relative block">
+            <select name="sucursal" class={`${campo} appearance-none pr-10`}>
+              <option value="">La que me quede más cerca</option>
+              {opcionesSucursal.map((s) => <option>{s}</option>)}
+            </select>
+            <svg viewBox="0 0 12 8" class="fcc-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+        </label>
+        <label class="fcc-etq sm:col-span-2"><span>Mensaje <span class="fcc-opc">(opcional)</span></span><textarea name="mensaje" rows="3" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto o si necesitas corte o entrega"></textarea></label>
+
+        <div class="sm:col-span-2">
+          <Button type="submit" variant="primary" size="lg" icon="whatsapp" iconPosition="right" label="Enviar por WhatsApp" className="w-full sm:w-fit" />
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { enlazarFormulario } from '../../lib/formulario-cotizacion';
+  const raiz = document.querySelector<HTMLElement>('[data-fcc]');
+  const form = raiz?.querySelector<HTMLFormElement>('[data-fcc-form]');
+  if (raiz && form) {
+    const selector = form.querySelector<HTMLDetailsElement>('[data-fcc-selector]')!;
+    const resumen = form.querySelector<HTMLElement>('[data-fcc-resumen]')!;
+    const etiquetas = form.querySelector<HTMLElement>('[data-fcc-etiquetas]')!;
+    const casillas = [...form.querySelectorAll<HTMLInputElement>('input[name="material"]')];
+    const nombre = (c: HTMLInputElement) => c.dataset.texto || 'Otro material';
+
+    /* Resumen del selector y etiquetas de lo elegido (cada una quita su material). */
+    const pintar = () => {
+      const marcadas = casillas.filter((c) => c.checked);
+      resumen.textContent = marcadas.length ? `${marcadas.length} elegido${marcadas.length > 1 ? 's' : ''}` : 'Elige uno o varios materiales';
+      etiquetas.replaceChildren(
+        ...marcadas.map((c) => {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'fcc-etiqueta';
+          b.setAttribute('aria-label', `Quitar ${nombre(c)}`);
+          b.innerHTML = `<span></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+          b.firstElementChild!.textContent = nombre(c);
+          b.addEventListener('click', () => { c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); });
+          li.append(b);
+          return li;
+        }),
+      );
+    };
+    enlazarFormulario(form, pintar);
+
+    /* Se cierra al hacer clic fuera o con Escape. */
+    document.addEventListener('click', (e) => { if (selector.open && !selector.contains(e.target as Node)) selector.open = false; });
+    selector.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && selector.open) { selector.open = false; selector.querySelector('summary')!.focus(); }
+    });
+    /* Si falta el material al enviar, abre el selector para que se vea el aviso. */
+    casillas[0].addEventListener('invalid', () => { selector.open = true; });
+  }
+</script>
+
+<style>
+  .fcc-placa { box-shadow: 0 30px 60px -40px rgb(0 0 0 / 35%); }
+  .fcc-dt { display: block; font-size: 0.8125rem; color: rgb(255 255 255 / 65%); }
+  .fcc-dd { font-family: var(--font-display); font-size: 1.625rem; font-weight: 700; line-height: 1.1; color: var(--color-text-inverse); word-break: break-word; }
+  .fcc-dd:hover { color: var(--color-accent-primary); }
+  .fcc-dd:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 3px; }
+
+  .fcc-etq { display: grid; gap: 0.5rem; align-content: start; font-size: 0.875rem; font-weight: 600; }
+  .fcc-opc { font-weight: 400; color: var(--color-text-secondary); }
+  :global(.fcc-campo) {
+    height: 3rem; width: 100%; border: 0; border-bottom: 2px solid var(--color-neutral-200); background: var(--color-neutral-100);
+    padding-inline: 1rem; font-size: 1rem; font-weight: 400; color: var(--color-text-primary); outline: none; transition: border-color 200ms, background 200ms;
+  }
+  :global(.fcc-campo):focus, :global(.fcc-campo):focus-visible { border-bottom-color: var(--color-green-800); background: var(--color-neutral-0); box-shadow: inset 0 0 0 1px var(--color-neutral-200); }
+  :global(.fcc-campo)::placeholder { color: var(--color-text-muted); }
+  .fcc-flecha { position: absolute; right: 1rem; top: 50%; width: 0.75rem; translate: 0 -50%; pointer-events: none; color: var(--color-text-secondary); transition: rotate 200ms; }
+
+  /* Selector desplegable. */
+  .fcc-selector { position: relative; }
+  .fcc-resumen { position: relative; display: flex; align-items: center; padding-right: 2.5rem; cursor: pointer; list-style: none; color: var(--color-text-secondary); }
+  .fcc-resumen::-webkit-details-marker { display: none; }
+  .fcc-selector[open] .fcc-flecha { rotate: 180deg; }
+  .fcc-lista {
+    position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 0.25rem); display: grid; gap: 1rem; max-height: 22rem; overflow-y: auto;
+    padding: 1.25rem; background: var(--color-neutral-0); box-shadow: 0 0 0 1px var(--color-neutral-200), 0 24px 40px -16px rgb(0 0 0 / 30%);
+  }
+  .fcc-grupo { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .fcc-grupo-tit { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-family: var(--font-display); font-size: 1.0625rem; font-weight: 800; text-transform: uppercase; color: var(--color-green-800); }
+  .fcc-op { cursor: pointer; }
+  .fcc-op span { display: inline-block; padding: 0.4rem 0.75rem; background: var(--color-neutral-100); font-size: 0.875rem; font-weight: 500; transition: background 150ms, color 150ms; }
+  .fcc-op:hover span { background: var(--color-neutral-200); }
+  .fcc-op input:checked + span { background: var(--color-green-800); color: var(--color-text-inverse); }
+  .fcc-op input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+
+  /* Etiquetas de lo elegido. */
+  .fcc-etiquetas { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+  .fcc-etiquetas:empty { display: none; }
+  :global(.fcc-etiqueta) {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.65rem; background: var(--color-accent-primary); color: var(--color-neutral-1000);
+    font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  :global(.fcc-etiqueta svg) { width: 0.625rem; height: 0.625rem; flex-shrink: 0; }
+  :global(.fcc-etiqueta):hover { background: var(--color-neutral-1000); color: var(--color-accent-primary); }
+  :global(.fcc-etiqueta):focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-neutral-1000); }
+</style>

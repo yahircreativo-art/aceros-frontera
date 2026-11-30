@@ -1,0 +1,189 @@
+---
+/**
+ * Portada de servicios C · Collage.
+ * Fondo claro. Arriba, un collage de fotos de distintos tamaños, acomodadas
+ * en desorden como fotos sobre una mesa (posiciones fijas en %, sin
+ * cuadrícula pareja); una placa amarilla con pictograma rompe la serie. Cada
+ * foto de servicio lleva a su bloque y al pasar el cursor (o con foco) muestra
+ * el nombre del servicio. Debajo, alineado a la izquierda con el collage, la
+ * cota y el titular; a la derecha, a partir de la columna de las fotos grandes,
+ * el texto y el botón.
+ * Texto: al aparecer, la cota se traza de izquierda a derecha, el titular sube
+ * palabra por palabra desde una máscara, y después entran el texto y el botón.
+ * Movimiento: las piezas entran escalonadas y, con el scroll, cada una se
+ * desplaza a su propia velocidad (paralaje leve). Con "reducir movimiento"
+ * quedan quietas; sin JS se ven completas.
+ * En celular el collage pasa a dos columnas, la derecha un poco más abajo.
+ * Datos: servicios-propuestas/servicios-data.ts.
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { servicios, cotaServicios, encabezado } from '../servicios-propuestas/servicios-data';
+import { whatsappUrl } from '../../lib/seo';
+import { assetUrl } from '../../lib/asset-url';
+
+const titulo = 'Servicios para tu obra y tu taller';
+const porId = (id: string) => servicios.find((s) => s.id === id)!;
+
+/* Posición de cada pieza en el collage de escritorio, en % del contenedor
+   (izquierda, arriba, ancho, alto) y su velocidad de paralaje (px). */
+type Pieza =
+  | { tipo: 'servicio'; id: string; caja: [number, number, number, number]; v: number }
+  | { tipo: 'foto'; src: string; caja: [number, number, number, number]; v: number }
+  | { tipo: 'placa'; caja: [number, number, number, number]; v: number };
+const piezas: Pieza[] = [
+  { tipo: 'servicio', id: 'fabricacion-de-lamina', caja: [13.4, 8.4, 35.5, 46.1], v: 40 },
+  { tipo: 'servicio', id: 'fabricacion-de-armex', caja: [50.8, 0, 13.4, 41.3], v: 70 },
+  { tipo: 'placa', caja: [65.8, 13.5, 16, 27.7], v: 100 },
+  { tipo: 'servicio', id: 'estribos', caja: [83.5, 0, 16.5, 41.3], v: 55 },
+  { tipo: 'servicio', id: 'corte-de-placa', caja: [0, 58.4, 16.7, 41.6], v: 85 },
+  { tipo: 'foto', src: assetUrl('/images/dsc06771.webp'), caja: [18.2, 58.4, 16.1, 27.7], v: 30 },
+  { tipo: 'servicio', id: 'venta-y-distribucion', caja: [35.8, 58.4, 13.4, 41.6], v: 65 },
+  { tipo: 'servicio', id: 'venta-y-servicio-de-herramienta', caja: [50.8, 45.8, 35.8, 46.1], v: 25 },
+];
+---
+
+<section id="servicios-portada" data-pc class="pc relative isolate overflow-hidden bg-surface-canvas text-text-primary">
+  <div class="container-page pt-10 pb-16 lg:pt-14 lg:pb-24">
+    <!-- Collage -->
+    <ul data-pc-collage class="pc-collage" aria-label="Servicios">
+      {
+        piezas.map((pz, i) => {
+          const [l, t, w, h] = pz.caja;
+          const estilo = `--l:${l}%;--t:${t}%;--w:${w}%;--h:${h}%;--v:${pz.v};--i:${i}`;
+          if (pz.tipo === 'placa')
+            return (
+              <li class="pc-pieza pc-placa" style={estilo} aria-hidden="true">
+                <span class="pc-marco chamfer grid place-items-center bg-accent-primary text-neutral-1000 [--chamfer:18px]">
+                  <Pictogram name="placa" class="size-14 lg:size-16" />
+                </span>
+              </li>
+            );
+          if (pz.tipo === 'foto')
+            return (
+              <li class="pc-pieza" style={estilo} aria-hidden="true">
+                <span class="pc-marco chamfer [--chamfer:18px]">
+                  <img src={pz.src} alt="" loading="eager" decoding="async" class="pc-img" />
+                </span>
+              </li>
+            );
+          const s = porId(pz.id);
+          return (
+            <li class="pc-pieza" style={estilo}>
+              <a href={`#${s.id}`} class="pc-marco pc-enlace chamfer [--chamfer:18px]">
+                <img src={s.imagen} alt="" loading="eager" decoding="async" class="pc-img" />
+                <span class="pc-nombre">{s.titulo}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <!-- Texto -->
+    <div data-pc-texto class="pc-texto mt-12 lg:mt-16">
+      <div class="min-w-0">
+     
+      <h1 class="mt-5 font-display text-[clamp(3rem,6vw,5.5rem)] leading-[0.9] font-extrabold text-balance uppercase">
+        {titulo.split(' ').map((palabra, k) => (
+          <><span class="pc-mascara"><span class="pc-palabra" style={`--k:${k}`}>{palabra}</span></span>{' '}</>
+        ))}
+      </h1>
+      </div>
+      <div class="pc-cuerpo min-w-0">
+      <p class="pc-sube mt-6 max-w-xl type-body-l text-text-secondary" style="--d:700ms">{encabezado.descripcion}</p>
+      <div class="pc-sube mt-8 flex flex-wrap gap-3" style="--d:850ms">
+        <Button
+          href={whatsappUrl('Hola, quiero cotizar un servicio.')}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="primary"
+          size="lg"
+          icon="whatsapp"
+          iconPosition="right"
+          label="Cotizar por WhatsApp"
+        />
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll, alAparecer } from '../../lib/scroll-progreso';
+  const raiz = document.querySelector<HTMLElement>('[data-pc]');
+  if (raiz) {
+    const collage = raiz.querySelector<HTMLElement>('[data-pc-collage]')!;
+    requestAnimationFrame(() => raiz.classList.add('is-in'));
+    /* --p en el collage: cada pieza se desplaza según su --v. */
+    progresoScroll(collage, 'paso');
+    /* El texto se anima cuando entra en pantalla. */
+    alAparecer([raiz.querySelector('[data-pc-texto]')!], 0.3);
+  }
+</script>
+
+<style>
+  /* Celular y tablet: dos columnas, alturas alternadas. */
+  .pc-collage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .pc-pieza { min-width: 0; aspect-ratio: 4 / 5; }
+  /* La columna derecha va un poco más abajo, para que no se vea como tabla. */
+  .pc-pieza:nth-child(even) { translate: 0 1.5rem; }
+
+  /* Escritorio: cada pieza en su lugar del collage. */
+  @media (min-width: 64rem) {
+    .pc-collage { position: relative; display: block; aspect-ratio: 2.5 / 1; max-width: 76rem; margin-inline: auto; }
+    .pc-pieza, .pc-pieza:nth-child(n) {
+      position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); aspect-ratio: auto; translate: none;
+      /* Paralaje: con el scroll, cada pieza sube a su propia velocidad. */
+      transform: translate3d(0, calc((0.5 - var(--p, 0.5)) * var(--v) * 1px), 0);
+    }
+    /* Titular a la izquierda (mismo borde que el collage); texto y botón
+       empiezan donde empiezan las fotos grandes de la derecha (50.8 %). */
+    .pc-texto { display: grid; grid-template-columns: 50.8% minmax(0, 1fr); align-items: end; max-width: 76rem; margin-inline: auto; }
+    .pc-texto h1 { padding-right: 2.5rem; }
+    .pc-cuerpo { padding-bottom: 0.4rem; }
+    .pc-cuerpo > p { margin-top: 0; }
+  }
+
+  .pc-marco { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--color-neutral-200); }
+  .pc-placa .pc-marco { background: var(--color-accent-primary); }
+  .pc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* Nombre del servicio: aparece abajo al pasar el cursor o con foco. */
+  .pc-nombre {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 1rem 0.9rem;
+    background: linear-gradient(to top, rgb(0 0 0 / 80%), transparent);
+    color: var(--color-text-inverse); font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1; text-transform: uppercase;
+    opacity: 0; translate: 0 0.5rem; transition: opacity 300ms, translate 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pc-enlace:hover .pc-img, .pc-enlace:focus-visible .pc-img { scale: 1.06; }
+  .pc-enlace:hover .pc-nombre, .pc-enlace:focus-visible .pc-nombre { opacity: 1; translate: 0 0; }
+  .pc-enlace::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  .pc-enlace:focus-visible { outline: none; }
+  .pc-enlace:focus-visible::after { box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  /* Sin cursor (celular) el nombre se ve siempre. */
+  @media (hover: none) { .pc-nombre { opacity: 1; translate: none; font-size: 1.05rem; padding: 2rem 0.75rem 0.7rem; } }
+
+  /* Entrada escalonada: cada pieza se abre desde abajo. */
+  :global(html.js) .pc-marco { clip-path: polygon(0 100%, 100% 100%, 100% 100%, 100% 100%, 0 100%); transition: clip-path 900ms cubic-bezier(0.22, 1, 0.36, 1) calc(120ms + var(--i) * 80ms); }
+  :global(html.js) .pc:global(.is-in) .pc-marco { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%); }
+
+  /* Texto: cota que se traza, palabras que suben desde una máscara, y el resto después. */
+  .pc-mascara { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+  .pc-palabra { display: inline-block; }
+  :global(html.js) .pc-cota { clip-path: inset(0 100% 0 0); transition: clip-path 800ms cubic-bezier(0.65, 0, 0.35, 1); }
+  :global(html.js) .pc-palabra { translate: 0 105%; transition: translate 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(200ms + var(--k) * 70ms); }
+  :global(html.js) .pc-sube { opacity: 0; translate: 0 1.25rem; transition: opacity 600ms var(--d), translate 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--d); }
+  :global(html.js) .pc-texto:global(.is-visible) .pc-cota { clip-path: inset(0 0 0 0); }
+  :global(html.js) .pc-texto:global(.is-visible) .pc-palabra { translate: 0 0; }
+  :global(html.js) .pc-texto:global(.is-visible) .pc-sube { opacity: 1; translate: 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .pc-cota { clip-path: none; transition: none; }
+    :global(html.js) .pc-palabra, :global(html.js) .pc-sube { opacity: 1; translate: none; transition: none; }
+    :global(html.js) .pc-marco { transition: none; }
+    .pc-img, .pc-nombre { transition: none; }
+    .pc-pieza, .pc-pieza:nth-child(n) { transform: none; }
+  }
+</style>

@@ -1,19 +1,19 @@
 ---
 /**
- * HERO N · "Obra en cámara" en papel
- * El Hero G invertido: fondo blanco y líneas negras. Solo cambian los colores
- * que dependen del fondo; acentos amarillos, botones y animación son los mismos.
+ * HERO N · "Del plano a la obra" en papel
+ * El Hero M en claro: fondo blanco y líneas negras. La animación es la misma:
+ * la cámara dibuja solo el edificio, una vez, y cuando la estructura queda
+ * terminada una foto real se abre como fondo de todo el hero con una diagonal
+ * de 20° (con filo amarillo) que cruza de derecha a izquierda. Al abrirse la
+ * foto, el velo pasa de blanco a negro (el mismo degradado del Hero M) y el
+ * texto pasa a blanco. Mientras se dibuja, un cajetín dice qué obra es, su
+ * estado ("En obra") y una barra de avance; al terminar se oculta.
  *
- * Como el Hero F (la obra en grande, tenue, detrás del texto), pero con una
- * cámara virtual: cada escena tiene sus propias tomas (arranca de cerca y
- * abajo, gira alrededor de la obra, sube y se aleja) mientras se construye.
- * Parece 3D pero no lo es: son las mismas líneas SVG, re-proyectadas en cada
- * cuadro (src/lib/obra-camara.ts). El cursor gira la cámara unos grados.
- *
- * Sin JavaScript o con "reducir movimiento" se ve el edificio quieto.
+ * Sin JavaScript o con "reducir movimiento": edificio quieto y foto visible.
  *
  * Uso: <HeroN />
  *   intensidad: opacidad de las líneas (0–1). Por defecto 0.32.
+ *   foto / fotoAlt: imagen que aparece al terminar (ruta dentro de public/).
  *   personaje:  muestra al personaje a la derecha.
  */
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
@@ -26,11 +26,19 @@ import { sucursales } from '../../data/sucursales';
 
 interface Props {
   intensidad?: number;
+  foto?: string;
+  fotoAlt?: string;
   personaje?: boolean;
 }
-const { intensidad = 0.32, personaje = false } = Astro.props;
+const {
+  intensidad = 0.32,
+  foto = '/images/hero-bg.webp',
+  fotoAlt = 'Fachada de una sucursal de Aceros Frontera',
+  personaje = false,
+} = Astro.props;
 const uid = Math.random().toString(36).slice(2, 7);
-const estatica = escenas[0];
+const edificio = escenasCamara.find((e) => e.id === 'edificio')!;
+const estatica = escenas.find((e) => e.id === 'edificio')!;
 const ciudades = [...new Set(sucursales.map((s) => s.ciudad))];
 /* Dice en texto visible qué vendemos y dónde (lo que el eslogan no dice). */
 const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y ${ciudades.at(-1)}`;
@@ -42,13 +50,13 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
   class="hn relative isolate overflow-hidden bg-neutral-0 text-text-primary"
   style={`--hn-intensidad:${intensidad}`}
 >
-  <script type="application/json" data-hn-datos set:html={JSON.stringify(escenasCamara)} />
+  <script type="application/json" data-hn-datos set:html={JSON.stringify([edificio])} />
 
   <!-- Fondo -->
   <div aria-hidden="true" class="hn-reticula absolute inset-0 -z-30"></div>
 
   <!-- Versión quieta (sin JS / movimiento reducido) -->
-  <svg data-hn-estatica viewBox={`0 0 ${ANCHO_ESCENA} ${ALTO_ESCENA}`} class="hn-estatica absolute -z-20" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg viewBox={`0 0 ${ANCHO_ESCENA} ${ALTO_ESCENA}`} class="hn-estatica absolute -z-20" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     {estatica.trazos.map((t) => <path d={t.d} class={t.tipo === 'cara' ? 'obra-cara' : 'obra-det'} />)}
   </svg>
 
@@ -63,24 +71,31 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
     </defs>
   </svg>
 
+  <!-- Foto: se abre con una diagonal de 20° cuando termina la obra (igual que el Hero M). -->
+  <figure class="hn-foto absolute inset-0 -z-[15] m-0">
+    <span class="hn-foto-filo" aria-hidden="true"></span>
+    <span class="hn-foto-marco">
+      <img src={assetUrl(foto)} alt={fotoAlt} width="1920" height="1080" loading="eager" fetchpriority="low" decoding="async" class="size-full object-cover" />
+    </span>
+  </figure>
+
   <div aria-hidden="true" class="hn-velo absolute inset-0 -z-10"></div>
-  <!-- Degradado verde sutil, de abajo hacia arriba (sobre blanco va más bajo que en el Hero G) -->
-  <div aria-hidden="true" class="hn-verde pointer-events-none absolute inset-0 -z-10"></div>
+  <div aria-hidden="true" class="hn-velo-negro absolute inset-0 -z-10"></div>
 
   <!-- Alto de pantalla completa menos la barra fija del navbar (78 px) -->
   <div class="container-page relative flex min-h-[calc(100svh-4.875rem)] items-center py-16 lg:py-[min(3rem,5vh)]">
     <div data-hn-texto class="relative z-10 w-full min-w-0 max-w-3xl">
       <div class="w-fit max-w-full">
-      <h1
-        class="font-display text-[clamp(3.5rem,min(9vw,14vh),8.5rem)] leading-[0.86] font-extrabold uppercase"
-        style="text-shadow: 0 4px 30px rgb(255 255 255 / 70%)"
-      >
-        <span class="block">Hacemos</span>{' '}
-        <span class="block">posible</span>{' '}
-        <span class="block">tu proyecto</span>
-      </h1>
-      <SubtituloRota tono="claro" class="mt-4" />
-      <Cota texto={cobertura} ancho="completo" class="hn-cota mt-5 text-text-brand" />
+        <h1
+          class="font-display text-[clamp(3.5rem,min(9vw,14vh),8.5rem)] leading-[0.86] font-extrabold uppercase"
+          style="text-shadow: 0 4px 30px rgb(255 255 255 / 70%)"
+        >
+          <span class="block">Hacemos</span>{' '}
+          <span class="block">posible</span>{' '}
+          <span class="block">tu proyecto</span>
+        </h1>
+        <SubtituloRota tono="claro" class="mt-4" />
+        <Cota texto={cobertura} ancho="completo" class="hn-cota mt-5 text-text-brand" />
       </div>
 
       <p data-escribe="parrafo" class="mt-8 max-w-xl lg:mt-[min(2rem,3vh)] border-l-2 border-accent-primary pl-5 type-body-l text-text-primary">
@@ -107,61 +122,55 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
       )
     }
 
-    <!-- Cajetín del plano: qué obra se está dibujando y cuál sigue -->
+    <!-- Cajetín del plano: solo se ve mientras la obra está en proceso; al terminar se oculta. -->
     <div class="hn-cajetin absolute bottom-6 right-[clamp(1rem,4vw,2rem)] z-20 hidden sm:grid">
-      <span class="hn-celda"><small>Obra</small><b data-hn-nombre>{escenasCamara[0].nombre}</b></span>
-      <span class="hn-celda"><small>Plano</small><b><span data-hn-num>1</span> de {escenasCamara.length}</b></span>
-      <span class="hn-celda hn-celda-ir">
-        {escenasCamara.map((e, i) => (
-          <button type="button" data-hn-ir={i} class="hn-punto" aria-label={`Ver ${e.nombre}`}><i></i></button>
-        ))}
-      </span>
+      <span class="hn-celda"><small>Obra</small><b>{edificio.nombre}</b></span>
+      <span class="hn-celda"><small>Estado</small><b>En obra</b></span>
+      <span class="hn-celda hn-celda-barra"><span class="hn-barra" data-hn-barra><i></i></span></span>
     </div>
   </div>
-
 </section>
 
 <script>
   import { iniciarObra } from '../../lib/obra-camara';
   import { escribir } from '../../lib/maquina-escribir';
+  import type { EscenaCamara } from '../../lib/construcciones';
 
   /* Texto que se escribe solo (párrafo → botones). El título se ve desde el primer instante. */
   const texto = document.querySelector<HTMLElement>('[data-hn-texto]');
   if (texto) window.setTimeout(() => escribir(texto), 60);
-  import type { EscenaCamara } from '../../lib/construcciones';
 
   const root = document.querySelector<HTMLElement>('[data-hn]');
   const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (root && !quieto) {
+  /* La cámara arranca cuando la página ya cargó y el navegador está libre:
+     así el titular se pinta primero (mejor LCP en celulares lentos). */
+  const cuandoLibre = (fn: () => void) => {
+    const correr = () => {
+      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 600 });
+      else setTimeout(fn, 150); // Safari no tiene requestIdleCallback
+    };
+    if (document.readyState === 'complete') correr();
+    else window.addEventListener('load', correr, { once: true });
+  };
+  if (root && !quieto) cuandoLibre(() => {
     const escenas = JSON.parse(root.querySelector('[data-hn-datos]')!.textContent!) as EscenaCamara[];
     const lienzo = root.querySelector<SVGSVGElement>('[data-hn-lienzo]')!;
-    const num = root.querySelector<HTMLElement>('[data-hn-num]')!;
-    const nombre = root.querySelector<HTMLElement>('[data-hn-nombre]')!;
-    const puntos = [...root.querySelectorAll<HTMLButtonElement>('[data-hn-ir]')];
+    const barra = root.querySelector<HTMLElement>('[data-hn-barra]')!;
     const escritorio = window.matchMedia('(min-width: 64rem)');
 
     root.classList.add('is-camara');
     const obra = iniciarObra({
       svg: lienzo,
       escenas,
-      centroX: () => (escritorio.matches ? 0.7 : 0.5),
-      /* En celular la obra va mucho más grande (puede salirse de la pantalla). */
+      unaVez: true,
+      centroX: () => (escritorio.matches ? 0.68 : 0.5),
       escala: () => (escritorio.matches ? 1 : 2.2),
-      alCambiar: (i) => {
-        num.textContent = String(i + 1);
-        nombre.textContent = escenas[i].nombre;
-        puntos.forEach((p, k) => {
-          p.classList.toggle('is-on', k === i);
-          p.classList.toggle('is-hecho', k < i);
-        });
-      },
-      alAvanzar: (i, p) => puntos[i]?.style.setProperty('--p', p.toFixed(3)),
+      alAvanzar: (_i, p) => barra.style.setProperty('--p', Math.min(p, 1).toFixed(3)),
+      alTerminar: () => root.classList.add('is-terminada'),
     });
-    puntos.forEach((p, i) => p.addEventListener('click', () => obra.ir(i)));
 
-    /* Fuera de pantalla no se calcula nada */
     new IntersectionObserver(([e]) => obra.pausar(!e.isIntersecting)).observe(root);
-  }
+  });
 </script>
 
 <style>
@@ -172,65 +181,111 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
     background-size: 32px 32px;
   }
 
-  .hn-estatica, .hn-lienzo { --fondo: var(--color-neutral-0); opacity: var(--hn-intensidad, 0.32); }
+  .hn-estatica, .hn-lienzo { --fondo: var(--color-neutral-0); opacity: var(--hn-intensidad, 0.32); transition: opacity 1.2s ease; }
   .hn-estatica { right: -4%; bottom: -2%; height: 112%; width: auto; aspect-ratio: 600 / 470; stroke: var(--color-neutral-950); }
   @media (max-width: 63.99rem) { .hn-estatica { right: 50%; height: 90%; bottom: 0; transform: translateX(50%); } }
   .hn.is-camara .hn-estatica { display: none; }
   .hn-lienzo { display: none; contain: strict; transform: translateZ(0); }
   .hn.is-camara .hn-lienzo { display: block; }
+  /* Con la foto abierta, las líneas quedan como un eco tenue detrás. */
+  .hn.is-terminada .hn-lienzo, .hn:not(.is-camara) .hn-estatica { opacity: calc(var(--hn-intensidad, 0.32) * 0.45); }
 
-  /* Las rutas las crea el script: estilos globales dentro de este hero. */
   .hn :global(.obra-cara), .hn :global(.obra-det) { stroke-dasharray: 1 1; }
   .hn :global(.obra-cara) { stroke-width: 1.3; fill: var(--fondo); }
   .hn :global(.obra-det) { stroke-width: 0.8; fill: none; }
   .hn-estatica :global(.obra-cara), .hn-estatica :global(.obra-det) { stroke-dasharray: none; }
 
-  .hn :global(.obra-humo circle) { fill: none; stroke: var(--color-neutral-950); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; }
-  .hn :global(.obra-humo.is-on circle) { animation: hn-humo 2.4s ease-out infinite; animation-delay: calc(var(--k) * 0.6s); }
-  @keyframes hn-humo {
-    0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
-    20% { opacity: 0.8; }
-    100% { opacity: 0; transform: translate(18px, -60px) scale(1.6); }
+  /* --- Foto de fondo que se abre con una diagonal de 20° (igual que el Hero M) ---
+     tan(20°) × alto del contenedor = 36.4cqh: el ángulo es exacto en cualquier pantalla. */
+  .hn-foto { --diag: 36.4cqh; container-type: size; }
+  .hn-foto-marco, .hn-foto-filo {
+    position: absolute; inset: 0; display: block;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(0px - var(--diag)) 100%);
   }
+  /* Filo amarillo: la misma diagonal, 12 px por delante. Solo existe durante la apertura. */
+  .hn-foto-filo { background: var(--color-accent-primary); translate: -12px 0; visibility: hidden; }
+  .hn.is-camara .hn-foto-filo { visibility: visible; }
+  .hn-foto-marco { overflow: hidden; background: var(--color-neutral-0); }
+  .hn-foto img { object-position: 62% 40%; transform-origin: 62% 40%; }
 
+  /* Con JS y movimiento, la foto espera fuera (a la derecha) desde el primer cuadro. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .hn:not(.is-terminada) .hn-foto-marco,
+    :global(html.js) .hn:not(.is-terminada) .hn-foto-filo {
+      clip-path: polygon(calc(100% + var(--diag) + 12px) 0, 100% 0, 100% 100%, calc(100% + 12px) 100%);
+    }
+    :global(html.js) .hn:not(.is-terminada) .hn-foto img { scale: 1.12; }
+    :global(html.js) .hn-estatica { display: none; }
+  }
+  .hn.is-camara.is-terminada .hn-foto-marco, .hn.is-camara.is-terminada .hn-foto-filo {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(0px - var(--diag)) 100%);
+    transition: clip-path 1.5s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .hn.is-camara.is-terminada .hn-foto-filo { transition-duration: 1.35s; }
+  .hn.is-camara.is-terminada .hn-foto-marco { transition-delay: 0.08s; }
+  .hn.is-camara.is-terminada .hn-foto img { scale: 1; transition: scale 3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s; }
+
+  /* Velo blanco: aclara solo donde va el texto, para que la foto se vea casi completa. */
   .hn-velo {
     background:
-      linear-gradient(90deg, rgb(255 255 255 / 92%) 0%, rgb(255 255 255 / 72%) 38%, rgb(255 255 255 / 15%) 70%, transparent 100%),
-      linear-gradient(0deg, rgb(255 255 255 / 70%) 0%, transparent 30%);
+      linear-gradient(90deg, rgb(255 255 255 / 92%) 0%, rgb(255 255 255 / 72%) 34%, rgb(255 255 255 / 15%) 62%, transparent 80%),
+      linear-gradient(0deg, rgb(255 255 255 / 60%) 0%, transparent 28%);
   }
   @media (max-width: 63.99rem) {
-    .hn-velo { background: linear-gradient(180deg, rgb(255 255 255 / 70%) 0%, rgb(255 255 255 / 50%) 55%, rgb(255 255 255 / 30%) 100%); }
+    .hn-velo { background: linear-gradient(180deg, rgb(255 255 255 / 55%) 0%, rgb(255 255 255 / 78%) 40%, rgb(255 255 255 / 88%) 100%); }
     .hn-lienzo { opacity: calc(var(--hn-intensidad, 0.32) * 1.4); }
+    .hn-foto img { object-position: 58% 30%; }
   }
 
-  .hn-verde {
-    background: linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--color-green-800) 14%, transparent) 0%,
-      color-mix(in srgb, var(--color-green-800) 4%, transparent) 35%,
-      transparent 65%
-    );
+  /* Velo negro (el del Hero M): aparece cuando se abre la foto, encima del blanco. */
+  .hn-velo-negro {
+    opacity: 0;
+    background:
+      linear-gradient(90deg, rgb(11 13 12 / 88%) 0%, rgb(11 13 12 / 62%) 34%, rgb(11 13 12 / 12%) 62%, transparent 80%),
+      linear-gradient(0deg, rgb(11 13 12 / 55%) 0%, transparent 28%);
+  }
+  @media (max-width: 63.99rem) {
+    .hn-velo-negro { background: linear-gradient(180deg, rgb(11 13 12 / 45%) 0%, rgb(11 13 12 / 72%) 40%, rgb(11 13 12 / 82%) 100%); }
   }
 
-  .hn-punto { position: relative; display: block; width: 1.75rem; height: 12px; cursor: pointer; }
-  .hn-punto::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 3px; translate: 0 -50%; background: rgb(11 13 12 / 15%); }
-  .hn-punto i { position: absolute; inset-inline: 0; top: 50%; height: 3px; translate: 0 -50%; background: var(--color-accent-primary); transform: scaleX(0); transform-origin: left; }
-  .hn-punto.is-on i { transform: scaleX(var(--p, 0)); }
-  .hn-punto.is-hecho i { transform: scaleX(1); }
+  /* Al terminar: el velo blanco se va, entra el negro y el texto pasa a blanco
+     (la palabra que rota y la cota, a amarillo, como en el Hero M). */
+  .hn-velo, .hn-velo-negro, .hn h1, .hn [data-escribe='parrafo'], .hn :global(.rs), .hn :global(.cota) {
+    transition: opacity 1.2s ease 0.4s, color 1.2s ease 0.4s, text-shadow 1.2s ease 0.4s;
+  }
+  /* Estado final: con la foto abierta. Sin JS o con movimiento reducido la foto se ve
+     desde el principio, así que también arrancan en este estado. */
+  .hn.is-terminada .hn-velo, :global(html:not(.js)) .hn-velo { opacity: 0; }
+  .hn.is-terminada .hn-velo-negro, :global(html:not(.js)) .hn-velo-negro { opacity: 1; }
+  .hn.is-terminada h1, :global(html:not(.js)) .hn h1 { color: var(--color-text-inverse); text-shadow: 0 4px 30px rgb(0 0 0 / 60%) !important; }
+  .hn.is-terminada [data-escribe='parrafo'], :global(html:not(.js)) .hn [data-escribe='parrafo'] { color: var(--color-text-inverse); }
+  .hn.is-terminada :global(.rs), :global(html:not(.js)) .hn :global(.rs) { color: var(--color-text-inverse); --rs-palabra: var(--color-accent-primary); }
+  .hn.is-terminada :global(.cota), :global(html:not(.js)) .hn :global(.cota) { color: var(--color-text-accent); }
+  @media (prefers-reduced-motion: reduce) {
+    .hn-velo { opacity: 0; }
+    .hn-velo-negro { opacity: 1; }
+    .hn h1 { color: var(--color-text-inverse); text-shadow: 0 4px 30px rgb(0 0 0 / 60%) !important; }
+    .hn [data-escribe='parrafo'] { color: var(--color-text-inverse); }
+    .hn :global(.rs) { color: var(--color-text-inverse); --rs-palabra: var(--color-accent-primary); }
+    .hn :global(.cota) { color: var(--color-text-accent); }
+  }
+
+  /* Cajetín: oculto sin JS o con movimiento reducido; visible mientras se dibuja. */
+  .hn-cajetin { visibility: hidden; opacity: 0; transition: opacity 500ms, visibility 0s 500ms; }
+  .hn.is-camara:not(.is-terminada) .hn-cajetin { visibility: visible; opacity: 1; transition: opacity 500ms; }
+  .hn-cajetin { grid-template-columns: auto auto auto; border: 1px solid rgb(11 13 12 / 25%); background: rgb(255 255 255 / 75%); color: var(--color-text-primary); }
+  .hn-celda { display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.5rem 0.9rem; font-size: 0.8125rem; line-height: 1.2; }
+  .hn-celda + .hn-celda { border-left: 1px solid rgb(11 13 12 / 25%); }
+  .hn-celda small { font-size: 0.6875rem; color: var(--color-text-secondary); }
+  .hn-celda b { font-weight: 600; min-width: 5.5rem; }
+  .hn-celda-barra { justify-content: center; }
+  .hn-barra { position: relative; display: block; width: 6rem; height: 3px; background: rgb(11 13 12 / 15%); }
+  .hn-barra i { position: absolute; inset: 0; background: var(--color-accent-primary); transform: scaleX(var(--p, 0)); transform-origin: left; }
 
   .hn-personaje { filter: drop-shadow(0 20px 40px rgb(0 0 0 / 60%)); }
 
   /* La cota aparece cuando el titular termina de escribirse */
   :global(html.js) .hn-cota { opacity: 0; animation: hn-cota 500ms ease 700ms forwards; }
   @keyframes hn-cota { from { opacity: 0; clip-path: inset(0 50% 0 50%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-
-  /* Cajetín: el recuadro de datos de un plano técnico */
-  .hn-cajetin { grid-template-columns: auto auto auto; border: 1px solid rgb(11 13 12 / 25%); background: rgb(255 255 255 / 75%); color: var(--color-text-primary); }
-  .hn-celda { display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.5rem 0.9rem; font-size: 0.8125rem; line-height: 1.2; }
-  .hn-celda + .hn-celda { border-left: 1px solid rgb(11 13 12 / 25%); }
-  .hn-celda small { font-size: 0.6875rem; color: var(--color-text-secondary); }
-  .hn-celda b { font-weight: 600; min-width: 7.5rem; }
-  .hn-celda:nth-child(2) b { min-width: 0; }
-  .hn-celda-ir { flex-direction: row; align-items: center; gap: 0.35rem; }
   @media (prefers-reduced-motion: reduce) { :global(html.js) .hn-cota { opacity: 1; animation: none; } }
 </style>

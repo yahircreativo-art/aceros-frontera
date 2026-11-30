@@ -1,0 +1,70 @@
+---
+/**
+ * Vista interna (noindex, fuera del sitemap) para comparar las variantes de la
+ * página Nosotros con el mismo panel que la portada. /propuestas/nosotros/ es
+ * lo publicado y /propuestas/nosotros/<seccion>-<letra>/ cambia solo esa
+ * sección. Configuración en src/data/propuestas-nosotros.ts.
+ */
+import PaginaNosotros from '../../../components/PaginaNosotros.astro';
+import PanelPropuestas from '../../../components/PanelPropuestas.astro';
+import PortadaA from '../../../components/nosotros-portada/PortadaA.astro';
+import PortadaB from '../../../components/nosotros-portada/PortadaB.astro';
+import PortadaC from '../../../components/nosotros-portada/PortadaC.astro';
+import TarjetasA from '../../../components/tarjetas-nosotros/TarjetasA.astro';
+import TarjetasB from '../../../components/tarjetas-nosotros/TarjetasB.astro';
+import TarjetasC from '../../../components/tarjetas-nosotros/TarjetasC.astro';
+import TarjetasD from '../../../components/tarjetas-nosotros/TarjetasD.astro';
+import TarjetasE from '../../../components/tarjetas-nosotros/TarjetasE.astro';
+import TarjetasF from '../../../components/tarjetas-nosotros/TarjetasF.astro';
+import { obtenerProductos } from '../../../lib/productos';
+import {
+  propuestasNosotros,
+  rutaPropuestaNosotros,
+  seleccionNosotrosActual,
+  type SeccionNosotros,
+  type SeleccionNosotros,
+} from '../../../data/propuestas-nosotros';
+
+export function getStaticPaths() {
+  const base = seleccionNosotrosActual();
+  return [
+    { params: { variante: undefined }, props: { seleccion: base, vista: null } },
+    ...propuestasNosotros.flatMap((p) =>
+      p.letras
+        .filter((letra) => letra !== p.actual)
+        .map((letra) => ({
+          params: { variante: `${p.id}-${letra.toLowerCase()}` },
+          props: { seleccion: { ...base, [p.id]: letra }, vista: p.id },
+        })),
+    ),
+  ];
+}
+
+const { seleccion, vista } = Astro.props as { seleccion: SeleccionNosotros; vista: SeccionNosotros | null };
+
+/* '' en portada = la de siempre (HistoriaLogo con su portada): no se pasa `Portada`. */
+const componentes: Record<SeccionNosotros, Record<string, any>> = {
+  portada: { '': undefined, A: PortadaA, B: PortadaB, C: PortadaC },
+  tarjetas: { A: TarjetasA, B: TarjetasB, C: TarjetasC, D: TarjetasD, E: TarjetasE, F: TarjetasF },
+};
+
+const productos = await obtenerProductos();
+const ruta = Astro.params.variante ? `/propuestas/nosotros/${Astro.params.variante}/` : '/propuestas/nosotros/';
+---
+
+<PaginaNosotros
+  productos={productos}
+  page="propuestas"
+  canonicalPath={ruta}
+  Portada={componentes.portada[seleccion.portada]}
+  Tarjetas={componentes.tarjetas[seleccion.tarjetas]}
+>
+  <PanelPropuestas
+    seleccion={seleccion}
+    vista={vista}
+    propuestas={propuestasNosotros}
+    ruta={rutaPropuestaNosotros}
+    clave="propuestas-nosotros-eleccion"
+    nombre="la página Nosotros"
+  />
+</PaginaNosotros>

@@ -1,0 +1,115 @@
+---
+/**
+ * Portada de servicios B · Carruseles.
+ * Fondo negro, titular arriba y dos carruseles infinitos de tarjetas con foto
+ * (anchos distintos) y el nombre del servicio centrado, cada fila en sentido contrario. Un degradado oscurece las
+ * tarjetas hacia abajo y en los bordes. Se pausan al pasar el cursor o con foco.
+ * Movimiento reducido: sin animación, las filas se pueden desplazar a mano.
+ * Accesibilidad: solo la primera copia de la primera fila se lee y recibe foco;
+ * las repeticiones (segunda copia y segunda fila) quedan ocultas.
+ */
+import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
+import { servicios, cotaServicios, encabezado, type Servicio } from '../servicios-propuestas/servicios-data';
+import { whatsappUrl } from '../../lib/seo';
+
+/* Anchos (en múltiplos de la altura de la fila) para que las tarjetas no se repitan iguales. */
+const fila1 = servicios.map((s, i) => ({ s, ancho: [1.5, 0.85, 2.1, 1.2, 1.75, 1][i] }));
+/* Segunda fila: otro orden y otros anchos para que no se lea como espejo de la primera. */
+const fila2 = [3, 5, 1, 4, 0, 2].map((k, i) => ({ s: servicios[k], ancho: [1.1, 1.9, 0.9, 1.6, 1.3, 2][i] }));
+const filas: { items: { s: Servicio; ancho: number }[]; reversa: boolean; duracion: string }[] = [
+  { items: fila1, reversa: false, duracion: '70s' },
+  { items: fila2, reversa: true, duracion: '85s' },
+];
+---
+
+<section id="servicios-portada" class="relative isolate overflow-hidden bg-neutral-950 text-text-inverse">
+  <div class="container-page pt-14 pb-10 lg:pt-24 lg:pb-14">
+    <div class="reveal mx-auto flex max-w-6xl flex-col items-center text-center">
+      
+      <h1 class="mt-6 font-display text-[clamp(3.25rem,9vw,8.5rem)] leading-[0.88] font-extrabold text-balance uppercase">
+        Servicios para tu obra y tu taller
+      </h1>
+      <p class="mt-7 max-w-xl type-body-l text-text-inverse-muted">{encabezado.descripcion}</p>
+      <Button
+        href={whatsappUrl('Hola, quiero cotizar un servicio.')}
+        target="_blank"
+        rel="noopener noreferrer"
+        variant="secondary"
+        size="lg"
+        icon="whatsapp"
+        iconPosition="right"
+        label="Cotizar por WhatsApp"
+        className="mt-8"
+      />
+    </div>
+  </div>
+
+  <div class="pb-carruseles relative">
+    {
+      filas.map((fila, f) => (
+        <div class="pb-fila" style={`--duracion:${fila.duracion}`} aria-hidden={f === 1 ? 'true' : undefined}>
+          <ul class:list={['pb-pista', { 'pb-reversa': fila.reversa }]} aria-label={f === 0 ? 'Servicios' : undefined}>
+            {/* Dos copias seguidas: la pista avanza la mitad de su ancho y vuelve a empezar sin corte. */}
+            {[0, 1].map((copia) =>
+              fila.items.map(({ s, ancho }) => (
+                <li class="pb-item" style={`--ancho:${ancho}`} aria-hidden={copia === 1 && f === 0 ? 'true' : undefined}>
+                  <a href={`#${s.id}`} class="pb-tarjeta chamfer [--chamfer:22px]" tabindex={copia === 1 || f === 1 ? -1 : undefined}>
+                    <img src={s.imagen} alt="" loading="eager" decoding="async" class="pb-foto" />
+                    <span class="pb-velo" aria-hidden="true" />
+                    <span class="pb-info">
+                      <span class="pb-titulo">{s.titulo}</span>
+                    </span>
+                  </a>
+                </li>
+              )),
+            )}
+          </ul>
+        </div>
+      ))
+    }
+    <div class="pb-degradado" aria-hidden="true"></div>
+  </div>
+</section>
+
+<style>
+  .pb-carruseles { --alto: 13rem; display: grid; gap: 0.75rem; padding-bottom: 2rem; }
+  @media (min-width: 640px) { .pb-carruseles { --alto: 17rem; gap: 1rem; } }
+  @media (min-width: 1024px) { .pb-carruseles { --alto: 21rem; } }
+
+  .pb-fila { overflow: hidden; }
+  /* Sin `gap`: cada tarjeta lleva su margen para que la mitad de la pista sea exactamente una copia. */
+  .pb-pista { display: flex; width: max-content; animation: pb-avanza var(--duracion) linear infinite; }
+  .pb-reversa { animation-direction: reverse; }
+  .pb-carruseles:hover .pb-pista, .pb-carruseles:focus-within .pb-pista { animation-play-state: paused; }
+  @keyframes pb-avanza { to { transform: translate3d(-50%, 0, 0); } }
+
+  .pb-item { flex: none; width: calc(var(--alto) * var(--ancho)); height: var(--alto); margin-right: 0.75rem; }
+  @media (min-width: 640px) { .pb-item { margin-right: 1rem; } }
+
+  .pb-tarjeta { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--color-neutral-900); color: var(--color-text-inverse); }
+  .pb-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+  /* Velo parejo con un poco más de sombra al centro, donde va el nombre. */
+  .pb-velo { position: absolute; inset: 0; background: radial-gradient(closest-side, rgb(0 0 0 / 55%), rgb(0 0 0 / 30%)); transition: background 400ms; }
+  .pb-info { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; }
+  .pb-titulo { max-width: 16ch; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1; text-transform: uppercase; text-wrap: balance; text-shadow: 0 4px 18px rgb(0 0 0 / 50%); }
+  @media (min-width: 640px) { .pb-info { padding: 1.5rem; } .pb-titulo { font-size: 2.1rem; } }
+
+  .pb-tarjeta:hover .pb-foto, .pb-tarjeta:focus-visible .pb-foto { transform: scale(1.06); }
+  .pb-tarjeta:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+
+  /* Degradado que oscurece las tarjetas: la primera fila queda limpia, la segunda se va
+     perdiendo hacia abajo, y los dos bordes se funden con el fondo. No bloquea los clics. */
+  .pb-degradado {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, transparent 0%, transparent 40%, rgb(11 13 12 / 55%) 62%, rgb(11 13 12 / 90%) 86%, var(--color-neutral-950) 100%),
+      linear-gradient(to right, var(--color-neutral-950) 0%, transparent 9%, transparent 91%, var(--color-neutral-950) 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pb-pista { animation: none; }
+    .pb-fila { overflow-x: auto; }
+    .pb-foto { transition: none; }
+  }
+</style>

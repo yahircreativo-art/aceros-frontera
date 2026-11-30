@@ -81,7 +81,7 @@ export const tarjetas: TarjetaNosotros[] = [
     titulo: 'Nuestros servicios',
     texto: 'Fabricación de armex y lámina a la medida, corte de placa, entrega en obra y centro de servicio autorizado.',
     imagen: '/images/dsc06752.webp', // Foto de ejemplo: cámbiala por una propia de esta tarjeta.
-    href: '/#servicios',
+    href: '/servicios',
     enlace: 'Ver servicios',
   },
 ];

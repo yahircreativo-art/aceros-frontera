@@ -98,10 +98,10 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
       </div>
     </div>
 
-    <!-- Cajetín del plano: qué se dibuja y cuánto falta -->
+    <!-- Cajetín del plano: solo se ve mientras la obra está en proceso; al terminar se oculta. -->
     <div class="hm-cajetin absolute bottom-6 right-[clamp(1rem,4vw,2rem)] z-20 hidden sm:grid">
       <span class="hm-celda"><small>Obra</small><b>{edificio.nombre}</b></span>
-      <span class="hm-celda"><small>Estado</small><b data-hm-estado>Terminada</b></span>
+      <span class="hm-celda"><small>Estado</small><b data-hm-estado>En obra</b></span>
       <span class="hm-celda hm-celda-barra"><span class="hm-barra" data-hm-barra><i></i></span></span>
     </div>
   </div>
@@ -130,12 +130,10 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
   if (root && !quieto) cuandoLibre(() => {
     const escenas = JSON.parse(root.querySelector('[data-hm-datos]')!.textContent!) as EscenaCamara[];
     const lienzo = root.querySelector<SVGSVGElement>('[data-hm-lienzo]')!;
-    const estado = root.querySelector<HTMLElement>('[data-hm-estado]')!;
     const barra = root.querySelector<HTMLElement>('[data-hm-barra]')!;
     const escritorio = window.matchMedia('(min-width: 64rem)');
 
     root.classList.add('is-camara');
-    estado.textContent = 'En obra';
     const obra = iniciarObra({
       svg: lienzo,
       escenas,
@@ -144,7 +142,6 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
       escala: () => (escritorio.matches ? 1 : 2.2),
       alAvanzar: (_i, p) => barra.style.setProperty('--p', Math.min(p, 1).toFixed(3)),
       alTerminar: () => {
-        estado.textContent = 'Terminada';
         root.classList.add('is-terminada');
       },
     });
@@ -226,7 +223,10 @@ const cobertura = `Acero y ferretería en ${ciudades.slice(0, -1).join(', ')} y 
   :global(html.js) .hm-cota { opacity: 0; animation: hm-cota 500ms ease 700ms forwards; }
   @keyframes hm-cota { from { opacity: 0; clip-path: inset(0 50% 0 50%); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 
-  /* Cajetín */
+  /* Cajetín: oculto sin JS o con movimiento reducido (no hay obra en proceso);
+     aparece con la cámara y se desvanece cuando la obra termina. */
+  .hm-cajetin { visibility: hidden; opacity: 0; transition: opacity 500ms, visibility 0s 500ms; }
+  .hm.is-camara:not(.is-terminada) .hm-cajetin { visibility: visible; opacity: 1; transition: opacity 500ms; }
   .hm-cajetin { grid-template-columns: auto auto auto; border: 1px solid rgb(255 255 255 / 25%); background: rgb(11 13 12 / 70%); color: var(--color-text-inverse); }
   .hm-celda { display: flex; flex-direction: column; justify-content: center; gap: 0.1rem; padding: 0.5rem 0.9rem; font-size: 0.8125rem; line-height: 1.2; }
   .hm-celda + .hm-celda { border-left: 1px solid rgb(255 255 255 / 25%); }

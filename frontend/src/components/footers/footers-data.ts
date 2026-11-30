@@ -32,7 +32,7 @@ export const columnas: { titulo: string; enlaces: EnlacePie[] }[] = [
     titulo: 'Empresa',
     enlaces: [
       { href: '/nosotros', label: 'Nosotros' },
-      { href: '/#servicios', label: 'Servicios' },
+      { href: '/servicios', label: 'Servicios' },
       { href: '/sucursales', label: 'Sucursales' },
       { href: '/contacto', label: 'Contacto' },
     ],

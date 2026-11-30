@@ -2,14 +2,17 @@
 /**
  * Contenido de la página Nosotros (Figma: "About"):
  * 1. Portada + historia (HistoriaLogo): el isotipo viaja y se acomoda junto a la historia.
+ *    Con `Portada` (components/nosotros-portada/) esa sección completa (portada + historia
+ *    con el logo animado) se cambia por la propuesta.
  * 2. Tarjetas: por defecto la cuadrícula publicada; las propuestas pasan otra en `Tarjetas`.
- * 3. Cotización (Quote Form + "¿Por qué cotizar con nosotros?").
+ * 3. Contacto: la misma sección "Visítanos o escríbenos" de la portada
+ *    (contacto-propuestas/ContactoF.astro): selector de sucursal, ficha y mapa.
  * La usan /nosotros y las vistas internas /propuestas/nosotros-tarjetas-x/.
  */
 import Base from '../layouts/Base.astro';
 import Header from './navbars/NavbarE.astro';
-import Footer from './Footer.astro';
-import Cotizacion from './contacto/Cotizacion.astro';
+import Footer from './footers/FooterF.astro';
+import Contacto from './contacto-propuestas/ContactoF.astro';
 import HistoriaLogo from './nosotros/HistoriaLogo.astro';
 import TarjetasActual from './tarjetas-nosotros/TarjetasActual.astro';
 import type { PageId } from '../lib/seo';
@@ -20,22 +23,20 @@ interface Props {
   page?: PageId;
   canonicalPath?: string;
   Tarjetas?: any;
+  /** Otra versión de la sección portada + historia (components/nosotros-portada/). Sin ella, HistoriaLogo. */
+  Portada?: any;
 }
-const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual } = Astro.props;
+const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual, Portada } = Astro.props;
 ---
 
 <Base page={page} canonicalPath={canonicalPath}>
   <Header productos={productos} />
 
   <main id="contenido">
-    <HistoriaLogo />
-    <Tarjetas />
+    <div data-propuesta="portada" class="contents">{Portada ? <Portada /> : <HistoriaLogo />}</div>
+    <div data-propuesta="tarjetas" class="contents"><Tarjetas /></div>
 
-    <section class="bg-surface-canvas py-16 lg:py-24">
-      <div class="container-page">
-        <Cotizacion />
-      </div>
-    </section>
+    <Contacto />
   </main>
 
   <Footer />

@@ -3,9 +3,12 @@
  * Figma: "Section/Sucursales" (Branch Card) — "Visítanos".
  */
 import { assetUrl, rutaInterna } from '../../lib/asset-url';
-import { sucursales, telHref, rutaUrl } from '../../data/sucursales';
+import { sucursalesPorCantidad, telHref, rutaUrl } from '../../data/sucursales';
 import Button from '../ui/Button.astro';
 import SectionHeading from '../ui/SectionHeading.astro';
+
+/* Tijuana (3), Ensenada (2), Mexicali (1): de más a menos sucursales. */
+const sucursales = sucursalesPorCantidad();
 
 const icono = (nombre: string) => `${assetUrl('/icons.svg')}#${nombre}`;
 ---
@@ -18,7 +21,7 @@ const icono = (nombre: string) => `${assetUrl('/icons.svg')}#${nombre}`;
     <div class="flex flex-wrap items-end justify-between gap-6">
       <SectionHeading
         title="Visítanos en Baja California"
-        cota={`${sucursales.length} sucursales en Tijuana, Mexicali y Ensenada`}
+        cota={`${sucursales.length} sucursales en Tijuana, Ensenada y Mexicali`}
         description="Dirección, teléfono y horario de cada sucursal."
       />
       <Button href="/sucursales" variant="link" icon="arrow-right" iconPosition="right" label="Ver mapa de sucursales" className="reveal" />

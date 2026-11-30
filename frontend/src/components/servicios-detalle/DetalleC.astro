@@ -1,0 +1,122 @@
+---
+/**
+ * Detalle de servicios C · Recorrido con foto fija.
+ * En escritorio la foto queda fija a la izquierda mientras el texto pasa a la
+ * derecha; al llegar a cada servicio la foto cambia (fundido con barrido) y
+ * el pie de foto dice cuál es. En celular cada servicio lleva su foto.
+ * Sin JS: la foto fija muestra el primer servicio y cada bloque se lee igual.
+ */
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { serviciosDetalle, infoUrl } from '../servicios-propuestas/servicios-data';
+---
+
+<div data-dc class="bg-surface-primary py-16 lg:py-0">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16">
+    <!-- Foto fija (solo escritorio) -->
+    <div class="hidden lg:block" aria-hidden="true">
+      <div class="sticky top-[72px] flex h-[calc(100svh-72px)] flex-col justify-center py-10">
+        <div class="dc-marco chamfer relative aspect-[4/5] max-h-full overflow-hidden bg-neutral-900 [--chamfer:36px]">
+          {
+            serviciosDetalle.map((s, i) => (
+              <img src={s.imagen} alt="" loading="lazy" decoding="async" data-dc-foto={s.id} class:list={['dc-foto', { 'is-activa': i === 0 }]} />
+            ))
+          }
+          <div class="dc-pie">
+            {serviciosDetalle.map((s, i) => (
+              <span data-dc-pie={s.id} class:list={['dc-pie-txt', { 'is-activa': i === 0 }]}>
+                <Pictogram name={s.pictograma} class="size-6 text-accent-primary" />
+                {s.titulo}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Texto de cada servicio -->
+    <div class="min-w-0">
+      {
+        serviciosDetalle.map((s) => (
+          <section
+            id={s.id}
+            data-dc-bloque={s.id}
+            aria-labelledby={`t-${s.id}`}
+            class="dc-bloque scroll-mt-24 py-10 lg:flex lg:min-h-[80svh] lg:flex-col lg:justify-center lg:py-16"
+          >
+            <div class="chamfer mb-7 aspect-[4/3] overflow-hidden bg-neutral-200 [--chamfer:26px] lg:hidden">
+              <img src={s.imagen} alt={s.titulo} loading="lazy" decoding="async" class="size-full object-cover" />
+            </div>
+            <h2 id={`t-${s.id}`} class="font-display text-4xl leading-[0.95] font-extrabold uppercase text-text-primary sm:text-5xl">
+              {s.titulo}
+            </h2>
+            <p class="mt-5 type-body-l text-text-secondary">{s.descripcion}</p>
+            <ul class="mt-7 space-y-3">
+              {s.ficha.map((f) => (
+                <li class="flex gap-3 type-body-m">
+                  <span class="mt-2 size-2 shrink-0 bg-accent-primary" aria-hidden="true" />
+                  <span>
+                    <strong class="font-semibold text-text-primary">{f.etiqueta}:</strong> <span class="text-text-secondary">{f.valor}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <Button
+              href={infoUrl(s)}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="primary"
+              size="lg"
+              icon="whatsapp"
+              iconPosition="right"
+              label="Pedir información por WhatsApp"
+              className="mt-8 self-start"
+            />
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  const raiz = document.querySelector<HTMLElement>('[data-dc]');
+  if (raiz) {
+    const fotos = [...raiz.querySelectorAll<HTMLElement>('[data-dc-foto]')];
+    const pies = [...raiz.querySelectorAll<HTMLElement>('[data-dc-pie]')];
+    const bloques = [...raiz.querySelectorAll<HTMLElement>('[data-dc-bloque]')];
+    const activar = (id: string) => {
+      fotos.forEach((f) => f.classList.toggle('is-activa', f.dataset.dcFoto === id));
+      pies.forEach((p) => p.classList.toggle('is-activa', p.dataset.dcPie === id));
+      bloques.forEach((b) => b.classList.toggle('is-activo', b.dataset.dcBloque === id));
+    };
+    /* El bloque que cruza la franja central de la pantalla es el activo. */
+    const obs = new IntersectionObserver(
+      (entradas) => entradas.forEach((e) => e.isIntersecting && activar((e.target as HTMLElement).dataset.dcBloque!)),
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    bloques.forEach((b) => obs.observe(b));
+  }
+</script>
+
+<style>
+  .dc-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08); clip-path: inset(0 0 100% 0); transition: opacity 500ms, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), clip-path 800ms cubic-bezier(0.65, 0, 0.35, 1); }
+  .dc-foto.is-activa { opacity: 1; transform: scale(1); clip-path: inset(0 0 0 0); }
+  .dc-pie { position: absolute; inset: auto 0 0 0; height: 4.5rem; background: linear-gradient(to top, rgb(0 28 18 / 90%), transparent); }
+  .dc-pie-txt {
+    position: absolute; left: 1.5rem; bottom: 1.25rem; display: flex; align-items: center; gap: 0.75rem;
+    font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; text-transform: uppercase; color: var(--color-text-inverse);
+    opacity: 0; transform: translateY(10px); transition: opacity 300ms, transform 400ms;
+  }
+  .dc-pie-txt.is-activa { opacity: 1; transform: none; transition-delay: 250ms; }
+
+  /* En escritorio, el bloque que no está activo baja de intensidad. */
+  @media (min-width: 1024px) {
+    :global(html.js) .dc-bloque { opacity: 0.35; transition: opacity 500ms; }
+    :global(html.js) .dc-bloque.is-activo { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dc-foto, .dc-pie-txt, :global(html.js) .dc-bloque { transition: none; }
+    .dc-foto { transform: none; }
+  }
+</style>

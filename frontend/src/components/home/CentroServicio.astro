@@ -1,26 +1,20 @@
 ---
 /**
  * Figma: "Section/Centro de servicio" — foto + Section Tag, titular,
- * lista con check y botón "Agendar servicio".
+ * lista con check y botón "Agendar servicio". Sin patrón de fondo.
+ * Datos en servicios-propuestas/servicios-data.ts (`centro`).
  */
 import { assetUrl } from '../../lib/asset-url';
-import { whatsappUrl } from '../../lib/seo';
 import Button from '../ui/Button.astro';
+import { centro } from '../servicios-propuestas/servicios-data';
 
-const puntos = [
-  'Herramienta eléctrica e inalámbrica',
-  'Refacciones originales',
-  'Garantía de fábrica',
-  'Mantenimiento preventivo',
-];
-const marcas = ['Makita', 'Bosch', 'Lincoln Electric'];
+const { puntos, marcas } = centro;
 ---
 
 <section
   id="centro-de-servicio"
   class="relative isolate scroll-mt-24 overflow-hidden bg-surface-inverse py-20 text-text-inverse lg:py-28"
 >
-  <div aria-hidden="true" class="pattern-placa absolute inset-0 -z-10 opacity-60"></div>
   <span
     aria-hidden="true"
     class="text-outline pointer-events-none absolute -bottom-10 right-0 -z-10 font-display text-[clamp(8rem,20vw,18rem)] leading-none font-extrabold whitespace-nowrap text-white/10 uppercase"
@@ -32,8 +26,8 @@ const marcas = ['Makita', 'Bosch', 'Lincoln Electric'];
     <div class="reveal relative">
       <div class="chamfer aspect-[4/3] overflow-hidden [--chamfer:40px]">
         <img
-          src={assetUrl('/images/dsc06784.webp')}
-          alt="Taller del centro de servicio autorizado de Aceros Frontera"
+          src={centro.imagen}
+          alt={centro.alt}
           loading="lazy"
           decoding="async"
           class="size-full object-cover"
@@ -46,10 +40,10 @@ const marcas = ['Makita', 'Bosch', 'Lincoln Electric'];
 
     <div class="reveal [--reveal-delay:150ms]">
       <h2 class="font-display text-5xl leading-[0.92] font-extrabold uppercase sm:text-6xl">
-        Reparación y garantía de tu herramienta
+        {centro.titulo}
       </h2>
       <p class="mt-5 max-w-lg type-body-l text-green-100">
-        Diagnóstico, mantenimiento y refacciones originales para la herramienta que usas todos los días.
+        {centro.descripcion}
       </p>
       <ul class="mt-8 grid gap-3 sm:grid-cols-2">
         {
@@ -66,7 +60,7 @@ const marcas = ['Makita', 'Bosch', 'Lincoln Electric'];
         }
       </ul>
       <Button
-        href={whatsappUrl('Hola, quiero agendar un servicio para mi herramienta.')}
+        href={centro.whatsapp}
         target="_blank"
         variant="secondary"
         size="lg"

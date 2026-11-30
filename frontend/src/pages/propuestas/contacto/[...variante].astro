@@ -1,0 +1,56 @@
+---
+/**
+ * Vista interna (noindex, fuera del sitemap) para comparar las variantes de la
+ * página Contacto con el mismo panel que la portada. /propuestas/contacto/
+ * es lo publicado y /propuestas/contacto/<seccion>-<letra>/ cambia solo esa
+ * sección. Configuración en src/data/propuestas-contacto.ts.
+ */
+import PaginaContacto from '../../../components/PaginaContacto.astro';
+import PanelPropuestas from '../../../components/PanelPropuestas.astro';
+import FormularioA from '../../../components/contacto-formulario/FormularioA.astro';
+import FormularioB from '../../../components/contacto-formulario/FormularioB.astro';
+import FormularioC from '../../../components/contacto-formulario/FormularioC.astro';
+import { obtenerProductos } from '../../../lib/productos';
+import {
+  propuestasContacto,
+  rutaPropuestaContacto,
+  seleccionContactoActual,
+  type SeccionContacto,
+  type SeleccionContacto,
+} from '../../../data/propuestas-contacto';
+
+export function getStaticPaths() {
+  const base = seleccionContactoActual();
+  return [
+    { params: { variante: undefined }, props: { seleccion: base, vista: null } },
+    ...propuestasContacto.flatMap((p) =>
+      p.letras
+        .filter((letra) => letra !== p.actual)
+        .map((letra) => ({
+          params: { variante: `${p.id}-${letra.toLowerCase()}` },
+          props: { seleccion: { ...base, [p.id]: letra }, vista: p.id },
+        })),
+    ),
+  ];
+}
+
+const { seleccion, vista } = Astro.props as { seleccion: SeleccionContacto; vista: SeccionContacto | null };
+
+const componentes: Record<SeccionContacto, Record<string, any>> = {
+  formulario: { A: FormularioA, B: FormularioB, C: FormularioC },
+};
+
+const productos = await obtenerProductos();
+const ruta = Astro.params.variante ? `/propuestas/contacto/${Astro.params.variante}/` : '/propuestas/contacto/';
+---
+
+<PaginaContacto productos={productos} page="propuestas" canonicalPath={ruta} Formulario={componentes.formulario[seleccion.formulario]}>
+  <PanelPropuestas
+    seleccion={seleccion}
+    vista={vista}
+    propuestas={propuestasContacto}
+    ruta={rutaPropuestaContacto}
+    clave="propuestas-contacto-eleccion"
+    nombre="la página Contacto"
+  />
+</PaginaContacto>

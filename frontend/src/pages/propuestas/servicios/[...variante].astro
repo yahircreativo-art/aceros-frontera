@@ -1,0 +1,76 @@
+---
+/**
+ * Vista interna (noindex, fuera del sitemap) para comparar las variantes de la
+ * página Servicios con el mismo panel que la portada. /propuestas/servicios/
+ * es lo publicado y /propuestas/servicios/<seccion>-<letra>/ cambia solo esa
+ * sección. Configuración en src/data/propuestas-servicios.ts.
+ */
+import PaginaServicios from '../../../components/PaginaServicios.astro';
+import PanelPropuestas from '../../../components/PanelPropuestas.astro';
+import PortadaActual from '../../../components/servicios-portada/PortadaActual.astro';
+import PortadaA from '../../../components/servicios-portada/PortadaA.astro';
+import PortadaB from '../../../components/servicios-portada/PortadaB.astro';
+import PortadaC from '../../../components/servicios-portada/PortadaC.astro';
+import DetalleActual from '../../../components/servicios-detalle/DetalleActual.astro';
+import DetalleA from '../../../components/servicios-detalle/DetalleA.astro';
+import DetalleC from '../../../components/servicios-detalle/DetalleC.astro';
+import DetalleD from '../../../components/servicios-detalle/DetalleD.astro';
+import DetalleE from '../../../components/servicios-detalle/DetalleE.astro';
+import CentroServicio from '../../../components/home/CentroServicio.astro';
+import CentroA from '../../../components/servicios-centro/CentroA.astro';
+import CentroB from '../../../components/servicios-centro/CentroB.astro';
+import CentroC from '../../../components/servicios-centro/CentroC.astro';
+import { obtenerProductos } from '../../../lib/productos';
+import {
+  propuestasServicios,
+  rutaPropuestaServicios,
+  seleccionServiciosActual,
+  type SeccionServicios,
+  type SeleccionServicios,
+} from '../../../data/propuestas-servicios';
+
+export function getStaticPaths() {
+  const base = seleccionServiciosActual();
+  return [
+    { params: { variante: undefined }, props: { seleccion: base, vista: null } },
+    ...propuestasServicios.flatMap((p) =>
+      p.letras
+        .filter((letra) => letra !== p.actual)
+        .map((letra) => ({
+          params: { variante: `${p.id}-${letra.toLowerCase()}` },
+          props: { seleccion: { ...base, [p.id]: letra }, vista: p.id },
+        })),
+    ),
+  ];
+}
+
+const { seleccion, vista } = Astro.props as { seleccion: SeleccionServicios; vista: SeccionServicios | null };
+
+/* '' = la versión de siempre de cada sección. */
+const componentes: Record<SeccionServicios, Record<string, any>> = {
+  portada: { '': PortadaActual, A: PortadaA, B: PortadaB, C: PortadaC },
+  detalle: { '': DetalleActual, A: DetalleA, C: DetalleC, D: DetalleD, E: DetalleE },
+  centro: { '': CentroServicio, A: CentroA, B: CentroB, C: CentroC },
+};
+
+const productos = await obtenerProductos();
+const ruta = Astro.params.variante ? `/propuestas/servicios/${Astro.params.variante}/` : '/propuestas/servicios/';
+---
+
+<PaginaServicios
+  productos={productos}
+  page="propuestas"
+  canonicalPath={ruta}
+  Portada={componentes.portada[seleccion.portada]}
+  Detalle={componentes.detalle[seleccion.detalle]}
+  Centro={componentes.centro[seleccion.centro]}
+>
+  <PanelPropuestas
+    seleccion={seleccion}
+    vista={vista}
+    propuestas={propuestasServicios}
+    ruta={rutaPropuestaServicios}
+    clave="propuestas-servicios-eleccion"
+    nombre="la página Servicios"
+  />
+</PaginaServicios>

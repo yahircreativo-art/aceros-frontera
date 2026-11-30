@@ -1,0 +1,257 @@
+---
+/**
+ * Portada de servicios A · Escaparate en arco (basada en el antiguo Hero E).
+ * Fondo claro con retícula. Titular centrado con una palabra que rota por cada
+ * servicio (armex, lámina, estribos…), el personaje a la izquierda y, debajo,
+ * un carrusel infinito de los servicios que corre solo sobre un arco: las
+ * tarjetas se inclinan y bajan según su distancia al centro. Tarjetas con foto
+ * alternadas con tarjetas de color (amarillo, verde, negro) con su pictograma.
+ * Se puede arrastrar (con inercia), se pausa con el cursor encima o con foco y
+ * se detiene fuera de pantalla. Cada tarjeta lleva al bloque de su servicio.
+ * Movimiento reducido: la palabra no rota y el carrusel solo se mueve al
+ * arrastrarlo. Sin JS: las tarjetas en una fila con desplazamiento horizontal.
+ * Datos: servicios-propuestas/servicios-data.ts.
+ */
+import Button from '../ui/Button.astro';
+import Pictogram from '../ui/Pictogram.astro';
+import { servicios, encabezado, type Servicio } from '../servicios-propuestas/servicios-data';
+import { whatsappUrl } from '../../lib/seo';
+import { assetUrl } from '../../lib/asset-url';
+
+/* Dos vueltas de los servicios. La segunda va recorrida un lugar, así cada
+   servicio sale una vez con foto y otra con color. Solo la primera se lee. */
+const solidos = ['amarillo', 'verde', 'negro'] as const;
+const vuelta2 = [...servicios.slice(1), servicios[0]];
+const tarjetas = [...servicios, ...vuelta2].map((s: Servicio, i) => ({
+  s,
+  estilo: i % 2 === 0 ? ('foto' as const) : solidos[((i - 1) / 2) % solidos.length],
+  copia: i >= servicios.length,
+}));
+const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribución', 'reparación'];
+---
+
+<section id="servicios-portada" data-pa class="pa relative isolate overflow-hidden bg-neutral-50 text-text-primary">
+  <div aria-hidden="true" class="pa-fondo absolute inset-0 -z-10"></div>
+
+  <div class="container-page relative pt-12 text-center lg:pt-14">
+    <h1 class="pa-in mx-auto max-w-5xl font-display text-[clamp(2.75rem,5vw,4.5rem)] leading-[0.92] font-extrabold uppercase" style="--i:1">
+      Servicios de<br />
+      <span class="pa-rota" data-pa-rota aria-hidden="true">
+        {palabras.map((p, i) => <span class:list={['pa-palabra', { 'is-on': i === 0 }]}>{p}</span>)}
+      </span>
+      <span class="sr-only">armex, lámina, estribos, corte de placa, distribución y reparación</span>{' '}
+      para tu obra
+    </h1>
+    <p class="pa-in mx-auto mt-5 max-w-xl type-body-l text-text-secondary" style="--i:2">{encabezado.descripcion}</p>
+    <div class="pa-in mt-7 flex flex-wrap justify-center gap-4" style="--i:3">
+      <Button href={whatsappUrl('Hola, quiero cotizar un servicio.')} target="_blank" rel="noopener noreferrer" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Cotizar por WhatsApp" />
+      <Button href="/catalogo" variant="primary" size="lg" icon="arrow-right" iconPosition="right" label="Ver catálogo" />
+    </div>
+
+    <img
+      src={assetUrl('/images/personaje.webp')}
+      alt="Personaje de Aceros Frontera con los brazos cruzados"
+      width="780"
+      height="1400"
+      loading="eager"
+      class="pa-personaje pointer-events-none absolute -bottom-40 left-[4%] z-0 hidden h-auto w-48 xl:block 2xl:w-56"
+    />
+  </div>
+
+  <!-- Carrusel en arco -->
+  <div data-pa-pista class="pa-pista relative mt-8 h-[20rem] cursor-grab select-none touch-pan-y sm:h-[22rem] lg:mt-10" aria-label="Servicios">
+    {
+      tarjetas.map(({ s, estilo, copia }) => (
+        <a
+          href={`#${s.id}`}
+          data-pa-card
+          class:list={['pa-card', `pa-${estilo}`]}
+          aria-hidden={copia ? 'true' : undefined}
+          tabindex={copia ? -1 : undefined}
+          draggable="false"
+        >
+          <span class="pa-placa chamfer [--chamfer:22px]">
+            {estilo === 'foto' ? (
+              <>
+                <img src={s.imagen} alt="" loading="lazy" decoding="async" draggable="false" class="absolute inset-0 size-full object-cover" />
+                <span class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                <span class="pa-titulo relative mt-auto text-text-inverse">{s.titulo}</span>
+              </>
+            ) : (
+              <>
+                <Pictogram name={s.pictograma} class="size-14" />
+                <span class="mt-auto">
+                  <span class="pa-titulo block">{s.titulo}</span>
+                  <span class="mt-2 block type-caption opacity-80">{s.resumen}</span>
+                </span>
+              </>
+            )}
+          </span>
+        </a>
+      ))
+    }
+  </div>
+
+  <div class="h-3 bg-accent-primary" aria-hidden="true"></div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-pa]');
+  if (root) {
+    requestAnimationFrame(() => root.classList.add('is-in'));
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* Palabra que rota (la caja cambia de ancho con cada palabra). */
+    const palabras = [...root.querySelectorAll<HTMLElement>('.pa-palabra')];
+    const caja = root.querySelector<HTMLElement>('[data-pa-rota]')!;
+    let p = 0;
+    const ajustar = () => (caja.style.width = `${palabras[p].offsetWidth}px`);
+    ajustar();
+    document.fonts?.ready.then(ajustar);
+    window.addEventListener('resize', ajustar);
+    if (!quieto)
+      window.setInterval(() => {
+        if (document.hidden) return;
+        const anterior = palabras[p];
+        anterior.classList.replace('is-on', 'is-off');
+        window.setTimeout(() => anterior.classList.remove('is-off'), 600);
+        p = (p + 1) % palabras.length;
+        palabras[p].classList.add('is-on');
+        ajustar();
+      }, 2200);
+
+    /* Carrusel en arco con arrastre e inercia. */
+    const pista = root.querySelector<HTMLElement>('[data-pa-pista]')!;
+    const cards = [...pista.querySelectorAll<HTMLElement>('[data-pa-card]')];
+    const HUECO = 20;
+    let ancho = 0, paso = 0, total = 0;
+    const medir = () => {
+      ancho = pista.clientWidth;
+      paso = cards[0].offsetWidth + HUECO;
+      total = paso * cards.length;
+    };
+    medir();
+    window.addEventListener('resize', medir);
+
+    const BASE = quieto ? 0 : 0.45;
+    let pos = 0, vel = BASE;
+    let arrastrando = false, sobre = false, visible = true, cuadro = 0, ultimoX = 0, movido = 0;
+
+    const pintar = () => {
+      const centro = ancho / 2;
+      cards.forEach((c, i) => {
+        let x = (i * paso - pos) % total;
+        if (x < -paso) x += total;
+        const n = (x + paso / 2 - HUECO / 2 - centro) / (centro || 1); // -1 … 1 aprox.
+        c.style.transform = `translate3d(${x.toFixed(1)}px, ${(n * n * 70).toFixed(1)}px, 0) rotate(${(n * 9).toFixed(2)}deg)`;
+        c.style.zIndex = String(100 - Math.round(Math.abs(n) * 50));
+      });
+    };
+    const bucle = () => {
+      cuadro = 0;
+      if (!arrastrando) {
+        vel += ((sobre ? 0 : BASE) - vel) * 0.04;
+        pos = (pos + vel + total) % total;
+      }
+      pintar();
+      if (visible) cuadro = requestAnimationFrame(bucle);
+    };
+    pintar();
+
+    /* Fuera de pantalla no se calcula nada. */
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !cuadro) cuadro = requestAnimationFrame(bucle);
+    }).observe(pista);
+
+    pista.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sobre = true; });
+    pista.addEventListener('pointerleave', () => (sobre = false));
+    pista.addEventListener('pointerdown', (e) => {
+      arrastrando = true; movido = 0; ultimoX = e.clientX; vel = 0;
+      pista.setPointerCapture(e.pointerId);
+      pista.classList.add('is-drag');
+    });
+    pista.addEventListener('pointermove', (e) => {
+      if (!arrastrando) return;
+      const dx = e.clientX - ultimoX;
+      ultimoX = e.clientX;
+      movido += Math.abs(dx);
+      pos = (pos - dx + total) % total;
+      vel = -dx;
+    });
+    const soltar = () => { arrastrando = false; pista.classList.remove('is-drag'); };
+    pista.addEventListener('pointerup', soltar);
+    pista.addEventListener('pointercancel', soltar);
+    /* Si se arrastró, el clic no navega. */
+    pista.addEventListener('click', (e) => { if (movido > 6) e.preventDefault(); }, true);
+
+    /* Con teclado: la tarjeta con foco se centra y el carrusel se detiene. */
+    pista.addEventListener('focusin', (e) => {
+      const i = cards.indexOf((e.target as HTMLElement).closest('[data-pa-card]') as HTMLElement);
+      if (i < 0) return;
+      sobre = true; vel = 0;
+      pista.scrollLeft = 0;
+      pos = (i * paso - (ancho / 2 - paso / 2) + total) % total;
+    });
+    pista.addEventListener('focusout', () => (sobre = false));
+  }
+</script>
+
+<style>
+  .pa-fondo {
+    background:
+      radial-gradient(50% 60% at 50% 100%, rgb(234 192 43 / 18%), transparent 70%),
+      linear-gradient(to right, rgb(8 18 13 / 0.04) 1px, transparent 1px) 0 0 / 64px 64px,
+      linear-gradient(to bottom, rgb(8 18 13 / 0.04) 1px, transparent 1px) 0 0 / 64px 64px;
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+  }
+
+  /* Entrada escalonada del texto. */
+  :global(html.js) .pa-in { opacity: 0; transform: translateY(18px); transition: opacity 700ms, transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(100ms + var(--i) * 100ms); }
+  :global(html.js) .pa:global(.is-in) .pa-in { opacity: 1; transform: none; }
+
+  /* Palabra que rota, con regla amarilla debajo. */
+  .pa-rota { position: relative; display: inline-block; height: 0.95em; vertical-align: bottom; overflow: hidden; color: var(--color-green-700); transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pa-palabra { position: absolute; left: 0; bottom: 0; white-space: nowrap; opacity: 0; transform: translateY(100%); }
+  .pa-palabra:global(.is-on) { position: relative; display: inline-block; opacity: 1; transform: none; transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms; }
+  .pa-palabra:global(.is-off) { opacity: 0; transform: translateY(-100%); transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 600ms; }
+  .pa-rota::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.04em; height: 0.08em; background: var(--color-accent-primary); }
+
+  /* Personaje: entra desde la izquierda. */
+  .pa-personaje { filter: drop-shadow(0 20px 30px rgb(8 18 13 / 20%)); }
+  :global(html.js) .pa-personaje { opacity: 0; transform: translateX(-30px) rotate(-4deg); transition: opacity 700ms 700ms, transform 1000ms cubic-bezier(0.34, 1.3, 0.5, 1) 700ms; }
+  :global(html.js) .pa:global(.is-in) .pa-personaje { opacity: 1; transform: none; }
+
+  /* Tarjetas: el enlace se mueve y lleva la sombra; la placa recorta la esquina. */
+  .pa-pista { overflow: hidden; }
+  .pa-pista:global(.is-drag) { cursor: grabbing; }
+  .pa-card {
+    position: absolute; top: 1rem; left: 0; display: block;
+    width: clamp(12rem, 17vw, 14.5rem); aspect-ratio: 3 / 4;
+    will-change: transform; transform-origin: 50% 100%;
+    filter: drop-shadow(0 18px 22px rgb(8 18 13 / 28%));
+  }
+  .pa-placa { position: relative; display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 1.25rem; overflow: hidden; text-align: left; }
+  .pa-placa::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: box-shadow 250ms; }
+  .pa-card:hover .pa-placa::after { box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .pa-card:focus-visible { outline: none; }
+  .pa-card:focus-visible .pa-placa::after { box-shadow: inset 0 0 0 4px var(--color-accent-primary); }
+  .pa-card img { transition: scale 700ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pa-card:hover img { scale: 1.08; }
+  .pa-titulo { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 0.95; text-transform: uppercase; text-wrap: balance; }
+
+  .pa-foto .pa-placa { background: var(--color-neutral-900); }
+  .pa-amarillo .pa-placa { background: var(--color-accent-primary); color: var(--color-neutral-1000); }
+  .pa-verde .pa-placa { background: var(--color-green-700); color: var(--color-neutral-0); }
+  .pa-negro .pa-placa { background: var(--color-neutral-950); color: var(--color-neutral-0); }
+  .pa-verde :global(svg), .pa-negro :global(svg) { color: var(--color-accent-primary); }
+
+  /* Sin JS: fila con desplazamiento horizontal (sin arco). */
+  :global(html:not(.js)) .pa-pista { display: flex; gap: 20px; height: auto; padding: 1rem var(--container-gutter, 1rem) 2rem; overflow-x: auto; cursor: auto; }
+  :global(html:not(.js)) .pa-card { position: relative; top: 0; flex: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .pa-in, :global(html.js) .pa-personaje { opacity: 1; transform: none; transition: none; }
+    .pa-rota, .pa-palabra, .pa-card img, .pa-placa::after { transition: none !important; }
+  }
+</style>
