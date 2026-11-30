@@ -124,13 +124,60 @@ async function leerCrudo(url: string | undefined, clave: string | undefined, arc
     return JSON.parse(await readFile(archivo, 'utf-8')) as Crudo;
   }
   if (!url || !clave) return { grupos: [], variantes: [], columnas: [], config: [] };
-  const [grupos, variantes, columnas, config] = await Promise.all([
+  const [grupos, variantes, columnas, config, ligeras] = await Promise.all([
     leerVista<FilaGrupo>(url, clave, 'web_grupos', '*', 'grupo_id.asc'),
     leerVista<FilaVariante>(url, clave, 'web_variantes', '*', 'clave.asc'),
     leerVista<FilaColumna>(url, clave, 'web_columnas', '*', 'tabla.asc,columna.asc'),
     leerVista<FilaConfig>(url, clave, 'web_config', '*', 'tabla.asc,rol.asc,posicion.asc'),
+    leerImagenesLigeras(url),
   ]);
+  for (const g of grupos) if (g.imagen) g.imagen = ligeras(g.imagen);
+  for (const v of variantes) v.imagenes = v.imagenes?.map((i) => (i ? ligeras(i) : i)) ?? null;
   return { grupos, variantes, columnas, config };
+}
+
+/* ------------------------------------------------------------------ fotos ligeras */
+
+const BUCKET_ORIGEN = (import.meta.env.SUPABASE_IMAGENES_ORIGEN as string | undefined)?.trim() || 'productos-web';
+const BUCKET_LIGERO = (import.meta.env.SUPABASE_IMAGENES_OPT as string | undefined)?.trim() || 'productos-web-opt';
+
+interface EntradaLigera { ruta: string; ancho?: number; alto?: number }
+
+/**
+ * scripts/optimizar-imagenes-supabase.mjs deja en BUCKET_LIGERO una copia WebP de menos de 50 KB de cada foto
+ * y un manifest.json (ruta original → copia). Devuelve una función que cambia cada foto por su copia ligera;
+ * las que aún no se optimizan se quedan con la original. Sin manifiesto no cambia nada.
+ */
+async function leerImagenesLigeras(url: string): Promise<(img: ImagenWeb) => ImagenWeb> {
+  const publico = `${url}/storage/v1/object/public/`;
+  const prefijo = `${publico}${BUCKET_ORIGEN}/`;
+  let mapa: Record<string, EntradaLigera> = {};
+  try {
+    const r = await fetch(`${publico}${BUCKET_LIGERO}/manifest.json`, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+    if (r.ok) mapa = ((await r.json()) as { imagenes?: Record<string, EntradaLigera> }).imagenes ?? {};
+  } catch (error) {
+    console.warn(`[catalogo-web] Sin manifiesto de fotos ligeras, se usan las originales: ${error instanceof Error ? error.message : error}`);
+  }
+  const total = Object.keys(mapa).length;
+  if (total) console.info(`[catalogo-web] ${total} fotos ligeras disponibles (${BUCKET_LIGERO}).`);
+
+  const codificar = (ruta: string) => ruta.split('/').map(encodeURIComponent).join('/');
+  return (img) => {
+    if (!img.url?.startsWith(prefijo)) return img;
+    let ruta: string;
+    try {
+      ruta = decodeURIComponent(img.url.slice(prefijo.length));
+    } catch {
+      return img;
+    }
+    const ligera = mapa[ruta];
+    if (!ligera) return img;
+    return {
+      url: `${publico}${BUCKET_LIGERO}/${codificar(ligera.ruta)}`,
+      ancho: ligera.ancho ?? img.ancho,
+      alto: ligera.alto ?? img.alto,
+    };
+  };
 }
 
 /* ------------------------------------------------------------------ armado */

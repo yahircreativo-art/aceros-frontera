@@ -270,10 +270,21 @@ const avisos = [
        "mouseenter" simulado que abría el menú y luego el clic lo cerraba: había que tocar
        dos veces. Con pointerType === 'mouse' el toque solo pasa por el clic. */
     const esMouse = (e: PointerEvent) => e.pointerType === 'mouse';
+    /* Si el hover acaba de abrir el panel, el clic que llega enseguida no debe cerrarlo:
+       al entrar y dar clic rápido, el menú se abría y se cerraba en el mismo gesto. */
+    let abiertoPorHover = 0;
     triggers.forEach((t) => {
       const vista = t.dataset.neTrigger!;
-      t.addEventListener('click', () => alternarMega(abierta === vista ? null : vista));
-      t.addEventListener('pointerenter', (e) => esMouse(e) && alternarMega(vista));
+      t.addEventListener('click', () => {
+        const recien = performance.now() - abiertoPorHover < 600;
+        alternarMega(abierta === vista && !recien ? null : vista);
+        abiertoPorHover = 0;
+      });
+      t.addEventListener('pointerenter', (e) => {
+        if (!esMouse(e) || abierta === vista) return;
+        alternarMega(vista);
+        abiertoPorHover = performance.now();
+      });
     });
     root.querySelectorAll<HTMLElement>('[data-ne-plain]').forEach((a) => a.addEventListener('pointerenter', (e) => esMouse(e) && abierta !== 'buscar' && alternarMega(null)));
     /* El buscador solo se cierra con clic fuera, Escape o la lupa: no al sacar el cursor mientras se escribe. */

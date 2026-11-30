@@ -13,3 +13,6 @@ backend/.cache
 backend/build
 backend/logs
 backend/public/uploads
+
+# Pruebas de scripts/optimizar-imagenes-supabase.mjs --seco
+frontend/.cache

@@ -6,6 +6,8 @@
   "scripts": {
     "images:webp": "node scripts/convert-images-to-webp.mjs",
     "optimizar-imagenes": "node scripts/optimizar-imagenes.mjs",
+    "fotos:optimizar": "node scripts/optimizar-imagenes-supabase.mjs",
+    "fotos:probar": "node scripts/optimizar-imagenes-supabase.mjs --seco",
     "predev": "node scripts/convert-images-to-webp.mjs",
     "dev": "astro dev",
     "prebuild": "node scripts/convert-images-to-webp.mjs",

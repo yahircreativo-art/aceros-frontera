@@ -16,7 +16,11 @@ npm run build    # prebuild WebP → astro build → postbuild scripts/limpiar-d
 npm run preview
 npm run check    # astro check (types + .astro). The only automated check: there are no tests or linter.
 npm run optimizar-imagenes
+npm run fotos:optimizar   # catalog photos (bucket productos-web) → WebP < 50 KB in bucket productos-web-opt + manifest.json; incremental; needs SUPABASE_SERVICE_ROLE_KEY in .env
+npm run fotos:probar      # same conversion, saved only to .cache/imagenes-opt/ (uploads nothing)
 ```
+
+`lib/catalogo-web.ts` reads `productos-web-opt/manifest.json` at build time and swaps each photo for its light copy; photos not optimized yet keep the original URL.
 
 A dev server is often already running on :4321. Check before starting another one.
 
