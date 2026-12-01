@@ -3,9 +3,9 @@
  * publicada. La vista /propuestas/nosotros/ genera una página por variante
  * (mismo panel que la portada: components/PanelPropuestas.astro).
  * Para publicar otra variante: cambia `actual` aquí y pásala en
- * src/pages/nosotros.astro (`Portada` o `Tarjetas` de PaginaNosotros).
+ * src/pages/nosotros.astro (`Portada`, `Historia`, `Tarjetas`, `Eventos` o `Testimonios` de PaginaNosotros).
  */
-export type SeccionNosotros = 'portada' | 'tarjetas';
+export type SeccionNosotros = 'portada' | 'historia' | 'tarjetas' | 'eventos' | 'testimonios';
 
 export interface PropuestaNosotros {
   id: SeccionNosotros;
@@ -18,8 +18,14 @@ export interface PropuestaNosotros {
 
 export const propuestasNosotros: PropuestaNosotros[] = [
   /* '' = la portada de HistoriaLogo (el logo grande que viaja a la historia). */
-  { id: 'portada', titulo: 'Portada', letras: ['A', 'B', 'C'], actual: '', sinVariante: 'la actual' },
-  { id: 'tarjetas', titulo: 'Tarjetas', letras: ['A', 'B', 'C', 'D', 'E', 'F'], actual: 'F' },
+  { id: 'portada', titulo: 'Portada', letras: ['A', 'B', 'C'], actual: 'C', sinVariante: 'la anterior' },
+  /* '' = nosotros/LineaTiempo.astro (recorrido horizontal como las tarjetas C). */
+  { id: 'historia', titulo: 'Historia', letras: ['A', 'C', 'D', 'E'], actual: 'E', sinVariante: 'la anterior' },
+  { id: 'tarjetas', titulo: 'Tarjetas', letras: ['C', 'D'], actual: 'D' },
+  /* A = nosotros/Eventos.astro (cuadrícula que se despliega); B = collage de fotos. */
+  { id: 'eventos', titulo: 'Eventos', letras: ['A', 'B'], actual: 'B' },
+  /* components/nosotros-testimonios/. '' = la página publicada no tiene esta sección. */
+  { id: 'testimonios', titulo: 'Testimonios', letras: ['A', 'B', 'C'], actual: 'A', sinVariante: 'sin sección' },
 ];
 
 export type SeleccionNosotros = Record<SeccionNosotros, string>;

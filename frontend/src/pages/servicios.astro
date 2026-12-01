@@ -1,13 +1,13 @@
 ---
 /**
  * Página Servicios: el contenido está en components/PaginaServicios.astro.
- * Publicadas: Portada B (carruseles) y Detalle E (bandas que se iluminan con el scroll).
+ * Publicadas: Portada A y Detalle A; el centro de servicio es el de siempre (home/CentroServicio.astro).
  * Para comparar variantes: /propuestas/servicios/ (panel de propuestas).
  * Para publicar otra, cámbiala aquí y su `actual` en src/data/propuestas-servicios.ts.
  */
 import PaginaServicios from '../components/PaginaServicios.astro';
-import Portada from '../components/servicios-portada/PortadaB.astro';
-import Detalle from '../components/servicios-detalle/DetalleE.astro';
+import Portada from '../components/servicios-portada/PortadaA.astro';
+import Detalle from '../components/servicios-detalle/DetalleA.astro';
 import { obtenerProductos } from '../lib/productos';
 
 const productos = await obtenerProductos();

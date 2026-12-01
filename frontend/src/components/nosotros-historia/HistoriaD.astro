@@ -1,0 +1,116 @@
+---
+/**
+ * Nosotros · línea de tiempo D · Cortes diagonales.
+ * Escena fija sobre blanco con una fila de fotos recortadas en flecha ">"
+ * que encajan una en la otra. Al bajar, la rebanada del hito actual se abre a lo
+ * ancho y muestra su texto mientras las demás se cierran; el avance pasa de
+ * izquierda a derecha, de una imagen a la siguiente.
+ * Las rebanadas cerradas muestran el nombre de su etapa en vertical.
+ * Sin JS o con movimiento reducido: los hitos uno debajo del otro.
+ * Datos: `lineaTiempo` en data/nosotros.ts (PENDIENTE: años reales).
+ */
+import Cota from '../ui/Cota.astro';
+import { lineaTiempo } from '../../data/nosotros';
+import { assetUrl } from '../../lib/asset-url';
+
+const n = lineaTiempo.length;
+---
+
+<section id="trayectoria" data-hid aria-labelledby="hid-titulo" class="hid relative scroll-mt-24 bg-neutral-0 text-text-primary" style={`--n:${n}`}>
+  <div class="hid-escena">
+    <div class="hid-cabeza container-page">
+      <Cota texto="Más de 25 años de experiencia en la industria" class="text-green-800" />
+      <h2 id="hid-titulo" class="mt-4 font-display text-[clamp(2rem,3.5vw,3.25rem)] leading-[0.9] font-extrabold uppercase">Nuestra trayectoria</h2>
+    </div>
+
+    <ol data-hid-pista class="hid-pista">
+      {lineaTiempo.map((h, i) => (
+        <li data-hid-corte class="hid-corte" style={`--a:${i === 0 ? 1 : 0}`}>
+          <img src={assetUrl(h.imagen)} alt="" loading="lazy" decoding="async" class="hid-foto" />
+          <div class="hid-velo" aria-hidden="true"></div>
+          <p class="hid-lomo" aria-hidden="true">{h.anio || h.etapa}</p>
+          <div class="hid-texto">
+            <p class="hid-etapa">{h.anio || h.etapa}</p>
+            <h3 class="mt-2 font-display text-[clamp(1.875rem,3.6vw,3.5rem)] leading-[0.92] font-extrabold uppercase">{h.titulo}</h3>
+            <p class="mt-3 max-w-md type-body-m text-neutral-200">{h.texto}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+  const raiz = document.querySelector<HTMLElement>('[data-hid]');
+  if (raiz && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    raiz.classList.add('is-escena');
+    const cortes = [...raiz.querySelectorAll<HTMLElement>('[data-hid-corte]')];
+    const n = cortes.length;
+    /* f recorre de 0 a n-1: cada corte se abre (--a = 1) cuando f pasa por su índice. */
+    progresoScroll(raiz, 'fijo', (p) => {
+      const f = Math.min(1, Math.max(0, p / 0.9)) * (n - 1);
+      cortes.forEach((c, i) => c.style.setProperty('--a', Math.max(0, 1 - Math.abs(f - i)).toFixed(3)));
+    });
+  }
+</script>
+
+<style>
+  /* --- Sin escena: hitos uno debajo del otro --- */
+  .hid-cabeza { padding-block: 4rem 2rem; }
+  .hid-pista { margin: 0; padding: 0; list-style: none; }
+  .hid-corte { position: relative; isolation: isolate; color: var(--color-text-inverse); display: flex; align-items: flex-end; min-height: 30rem; overflow: hidden; }
+  .hid-foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+  .hid-velo { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / 90%) 15%, rgb(0 0 0 / 20%) 65%); }
+  .hid-texto { width: 100%; max-width: var(--container-page, 75rem); margin-inline: auto; padding: 3rem var(--container-gutter, 1.25rem); }
+  .hid-etapa { font-family: var(--font-display); font-size: clamp(1.25rem, 2vw, 1.75rem); font-weight: 800; text-transform: uppercase; color: var(--color-accent-primary); }
+  .hid-lomo { display: none; }
+
+  /* --- Escena fija con cortes diagonales --- */
+  .hid:global(.is-escena) { height: calc(100vh + (var(--n) - 1) * 75vh); }
+  .hid:global(.is-escena) .hid-escena { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; overflow: hidden; }
+  .hid:global(.is-escena) .hid-cabeza { padding-block: 2rem 1.5rem; }
+  .hid:global(.is-escena) .hid-pista {
+    /* --d: cuánto se inclina el corte; la pista se sale por los lados para que los extremos también sean diagonales. */
+    /* --d: profundidad de la punta (la mitad de la altura recorre esta distancia). */
+    --d: clamp(2.5rem, 9vw, 9rem); --k: 7; --gap: clamp(1rem, 1.6vw, 1.75rem);
+    container-type: inline-size;
+    flex: 1; min-height: 0; display: flex; margin-inline: calc(-1 * var(--d)); padding-bottom: 2rem;
+  }
+  .hid:global(.is-escena) .hid-corte {
+    flex: calc(1 + var(--a, 0) * var(--k)) 1 0; min-width: 0; min-height: 0;
+    /* Flecha ">": punta a la derecha y muesca a la izquierda donde encaja la punta anterior. */
+    clip-path: polygon(0 0, calc(100% - var(--d)) 0, 100% 50%, calc(100% - var(--d)) 100%, 0 100%, var(--d) 50%);
+  }
+  /* Encimados para que la separación entre cortes sea una franja diagonal blanca y gruesa. */
+  .hid:global(.is-escena) .hid-corte + .hid-corte { margin-left: calc(-1 * var(--d) + var(--gap)); }
+  /* La foto siempre mide lo que el corte abierto (suma de flex constante = n + k):
+     al abrirse el corte solo se descubre más imagen, sin que cambie de tamaño. */
+  .hid:global(.is-escena) .hid-foto {
+    left: 50%; right: auto; width: calc((100cqw + (var(--n) - 1) * (var(--d) - var(--gap))) * (1 + var(--k)) / (var(--n) + var(--k)));
+    max-width: none; translate: -50% 0; filter: grayscale(calc(1 - var(--a, 0)));
+  }
+  .hid:global(.is-escena) .hid-velo {
+    background: linear-gradient(to top, rgb(0 0 0 / 85%) 0%, rgb(0 0 0 / 0%) 55%), rgb(0 0 0 / calc(55% - var(--a, 0) * 45%));
+  }
+  /* Texto: solo cuando el corte está casi abierto. */
+  .hid:global(.is-escena) .hid-texto {
+    position: absolute; left: 0; bottom: 0; width: max(100%, 22rem); max-width: none; margin: 0;
+    padding: 0 calc(var(--d) + 1.5rem) 2.5rem calc(var(--d) + 0.5rem);
+    opacity: clamp(0, (var(--a, 0) - 0.55) * 2.5, 1); translate: 0 calc((1 - var(--a, 0)) * 2rem);
+  }
+  @media (min-width: 64rem) {
+    .hid:global(.is-escena) .hid-pista { --k: 4; }
+    .hid:global(.is-escena) .hid-texto { width: max(100%, 34rem); padding-left: calc(var(--d) * 0.75 + 1.5rem); }
+  }
+  /* El primer corte empieza fuera de la pantalla: su texto se recorre a la vista. */
+  .hid:global(.is-escena) .hid-corte:first-child .hid-texto { padding-left: calc(var(--d) + var(--container-gutter, 1.25rem)); }
+  /* Etapa vertical en los cortes cerrados. */
+  .hid:global(.is-escena) .hid-lomo {
+    display: block; position: absolute; left: calc(50% + var(--d) / 2); top: 50%; translate: -50% -50%; rotate: 180deg; writing-mode: vertical-rl; white-space: nowrap;
+    font-family: var(--font-display); font-size: clamp(1rem, 1.6vw, 1.5rem); font-weight: 800; text-transform: uppercase; color: var(--color-text-inverse);
+    opacity: clamp(0, 1 - var(--a, 0) * 2.5, 1);
+  }
+  /* Celular: los cortes cerrados son muy angostos para el nombre. */
+  @media (max-width: 63.99rem) { .hid:global(.is-escena) .hid-lomo { display: none; } }
+</style>

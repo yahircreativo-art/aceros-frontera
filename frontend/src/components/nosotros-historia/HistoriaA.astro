@@ -1,0 +1,116 @@
+---
+/**
+ * Nosotros · línea de tiempo A · Vertical al centro.
+ * Fondo negro. Una línea vertical baja por el centro y se va llenando de
+ * amarillo con el scroll; los hitos van alternados a izquierda y derecha.
+ * En la punta de la línea baja una flecha amarilla (la misma de la
+ * propuesta E); cuando llega a la marca de un hito, la marca se enciende y
+ * su tarjeta (foto + texto) entra desde su lado.
+ * En celular la línea va a la izquierda y todos los hitos a la derecha.
+ * Sin JS o con movimiento reducido: línea llena y todo visible.
+ * Datos: `lineaTiempo` en data/nosotros.ts (PENDIENTE: años reales).
+ */
+import Cota from '../ui/Cota.astro';
+import { lineaTiempo } from '../../data/nosotros';
+import { assetUrl } from '../../lib/asset-url';
+---
+
+<section id="trayectoria" data-hia aria-labelledby="hia-titulo" class="hia overflow-x-clip scroll-mt-24 bg-neutral-950 py-20 text-text-inverse lg:py-28">
+  <div class="container-page">
+    <div class="flex flex-col items-center text-center">
+      <Cota texto="Más de 25 años de experiencia en la industria" class="text-text-accent" />
+      <h2 id="hia-titulo" class="mt-5 font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Nuestra trayectoria</h2>
+    </div>
+
+    <div data-hia-caja class="hia-caja">
+    <ol class="hia-lista">
+      {lineaTiempo.map((h, i) => (
+        <li data-hia-hito class:list={['hia-hito', i % 2 ? 'hia-der' : 'hia-izq']}>
+          <span class="hia-marca" aria-hidden="true"></span>
+          <article class="hia-tarjeta">
+            <div class="hia-foto"><img src={assetUrl(h.imagen)} alt="" loading="lazy" decoding="async" /></div>
+            <div class="hia-texto">
+              <p class="hia-fecha">{h.anio || h.etapa}</p>
+              <h3 class="mt-2 font-display text-[clamp(1.75rem,2.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">{h.titulo}</h3>
+              <p class="mt-3 type-body-m text-neutral-300">{h.texto}</p>
+            </div>
+          </article>
+        </li>
+      ))}
+    </ol>
+    <span class="hia-flecha" aria-hidden="true"><svg viewBox="0 0 16 20"><path d="M1.5 1.5 15 10 1.5 18.5 5.5 10z" /></svg></span>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+  const raiz = document.querySelector<HTMLElement>('[data-hia]');
+  const lista = raiz?.querySelector<HTMLElement>('[data-hia-caja]');
+  if (raiz && lista && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    raiz.classList.add('is-anima');
+    const hitos = [...lista.querySelectorAll<HTMLElement>('[data-hia-hito]')];
+    /* La punta de la línea va a media pantalla: lo que ya pasó de esa altura está lleno. */
+    const pintar = () => {
+      const r = lista.getBoundingClientRect();
+      const punta = window.innerHeight * 0.55 - r.top;
+      const lleno = Math.min(1, Math.max(0, punta / r.height));
+      lista.style.setProperty('--lleno', lleno.toFixed(4));
+      hitos.forEach((h) => h.classList.toggle('is-alcanzado', h.offsetTop + 12 <= punta));
+    };
+    progresoScroll(lista, 'paso', pintar);
+    window.addEventListener('resize', pintar);
+    pintar();
+  }
+</script>
+
+<style>
+  /* --x: posición del riel (centro). */
+  .hia-caja { --x: 0.75rem; position: relative; margin-top: 4rem; padding-left: 2.5rem; }
+  .hia-lista { display: grid; gap: 4rem; margin: 0; padding: 0; list-style: none; }
+  /* Riel: gris de fondo y relleno amarillo que crece hacia abajo, 4 px como en la propuesta E. */
+  .hia-caja::before, .hia-caja::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); width: 4px; translate: -50% 0; background: rgb(255 255 255 / 16%); }
+  .hia-caja::after { background: var(--color-accent-primary); transform-origin: top; scale: 1 var(--lleno, 1); }
+  .hia-hito { position: relative; }
+  /* Marca: raya corta cruzando el riel. */
+  .hia-marca {
+    position: absolute; left: calc(var(--x) - 2.5rem); top: 1rem; width: 1.5rem; height: 3px; translate: -50% -50%;
+    background: var(--color-neutral-600); transition: background 300ms, width 300ms;
+  }
+  /* Flecha amarilla en la punta de la línea, apuntando hacia abajo. */
+  .hia-flecha {
+    position: absolute; z-index: 2; left: var(--x); top: calc(var(--lleno, 1) * 100%); width: 2.25rem; height: 2.5rem;
+    translate: -50% -65%; rotate: 90deg;
+  }
+  .hia-flecha svg { display: block; width: 100%; height: 100%; fill: var(--color-accent-primary); stroke: var(--color-accent-primary); stroke-width: 1.25; stroke-linejoin: round; animation: hia-empujon 2.2s ease-in-out infinite; }
+  @keyframes hia-empujon { 0%, 55%, 100% { translate: 0 0; } 70% { translate: 5px 0; } 85% { translate: -1px 0; } }
+  @media (prefers-reduced-motion: reduce) { .hia-flecha svg { animation: none; } }
+  .hia-tarjeta { display: grid; background: var(--color-neutral-900); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%); }
+  .hia-foto { aspect-ratio: 16 / 9; overflow: hidden; }
+  .hia-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .hia-texto { padding: 1.5rem 1.75rem 2rem; }
+  .hia-fecha { font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; text-transform: uppercase; color: var(--color-accent-primary); }
+
+  /* Escritorio: riel al centro y hitos alternados. */
+  @media (min-width: 64rem) {
+    .hia-caja { --x: 50%; padding-left: 0; }
+    .hia-lista { gap: 0; }
+    .hia-hito { width: 50%; padding-bottom: 5rem; }
+    .hia-izq { padding-right: 4rem; }
+    .hia-der { margin-left: 50%; padding-left: 4rem; }
+    /* Cada hito sube media tarjeta para que se encimen en el eje. */
+    .hia-hito + .hia-hito { margin-top: -12rem; }
+    .hia-izq .hia-marca { left: 100%; }
+    .hia-der .hia-marca { left: 0; }
+    .hia-tarjeta { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Encendido al llegar la línea. */
+  .hia-hito.is-alcanzado .hia-marca, .hia:not(.is-anima) .hia-marca { width: 2rem; background: var(--color-accent-primary); }
+  .hia.is-anima .hia-tarjeta { opacity: 0; translate: 0 2rem; transition: opacity 600ms, translate 800ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (min-width: 64rem) {
+    .hia.is-anima .hia-der .hia-tarjeta { translate: 2rem 0; }
+    .hia.is-anima .hia-izq .hia-tarjeta { translate: -2rem 0; }
+  }
+  .hia.is-anima .hia-hito.is-alcanzado .hia-tarjeta { opacity: 1; translate: 0 0; }
+</style>

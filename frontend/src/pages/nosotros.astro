@@ -1,14 +1,19 @@
 ---
 /**
  * Página Nosotros: el contenido está en components/PaginaNosotros.astro.
- * Tarjetas publicadas: F · Recorrido oscuro. Para comparar otras:
- * /propuestas/nosotros/ (panel con Portada y Tarjetas) o /propuestas/nosotros-tarjetas-a/ … -f/.
+ * Publicadas: Portada C, Historia E, Tarjetas D, Eventos B (collage) y
+ * Testimonios A (videos). Para comparar otras: /propuestas/nosotros/
+ * (configuración en src/data/propuestas-nosotros.ts).
  */
 import PaginaNosotros from '../components/PaginaNosotros.astro';
-import Tarjetas from '../components/tarjetas-nosotros/TarjetasF.astro';
+import Portada from '../components/nosotros-portada/PortadaC.astro';
+import Historia from '../components/nosotros-historia/HistoriaE.astro';
+import Tarjetas from '../components/tarjetas-nosotros/TarjetasD.astro';
+import Eventos from '../components/nosotros-eventos/EventosB.astro';
+import Testimonios from '../components/nosotros-testimonios/TestimoniosA.astro';
 import { obtenerProductos } from '../lib/productos';
 
 const productos = await obtenerProductos();
 ---
 
-<PaginaNosotros productos={productos} Tarjetas={Tarjetas} />
+<PaginaNosotros productos={productos} Portada={Portada} Historia={Historia} Tarjetas={Tarjetas} Eventos={Eventos} Testimonios={Testimonios} />

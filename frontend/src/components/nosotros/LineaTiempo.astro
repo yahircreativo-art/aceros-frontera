@@ -1,0 +1,152 @@
+---
+/**
+ * Nosotros · Línea de tiempo.
+ * Mismo recorrido que las tarjetas C: en escritorio la sección se queda fija
+ * y, al bajar, los hitos pasan de derecha a izquierda. Encima de las tarjetas
+ * corre la línea del tiempo: se va dibujando de un punto al siguiente con el
+ * avance, cada punto se enciende al llegar y su tarjeta pasa de apagada a
+ * color. En celular es un carrusel con el dedo y la línea avanza igual con
+ * el deslizamiento.
+ * Sin JS o con movimiento reducido: toda la línea dibujada y todo encendido.
+ * Datos: `lineaTiempo` en data/nosotros.ts (PENDIENTE: años reales).
+ */
+import Cota from '../ui/Cota.astro';
+import { lineaTiempo } from '../../data/nosotros';
+import { assetUrl } from '../../lib/asset-url';
+---
+
+<section id="trayectoria" data-lt aria-labelledby="lt-titulo" class="lt relative scroll-mt-24 bg-neutral-100 text-text-primary">
+  <div class="lt-fijo">
+    <div class="container-page">
+      <h2 id="lt-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Nuestra trayectoria</h2>
+      <Cota texto="Más de 25 años de experiencia en la industria" class="mt-4 text-green-800" />
+    </div>
+
+    <div class="lt-ventana">
+      <ol data-lt-pista class="lt-pista">
+        {lineaTiempo.map((h, i) => (
+          <li data-lt-hito class:list={['lt-item', { 'lt-primero': i === 0 }]} style={`--i:${i}`}>
+            <div class="lt-marca" aria-hidden="true">
+              <span class="lt-tramo"><i></i></span>
+              <span class="lt-punto"></span>
+            </div>
+            <p class="lt-fecha">{h.anio || h.etapa}</p>
+            <article class="lt-tarjeta">
+              <div class="lt-foto"><img src={assetUrl(h.imagen)} alt="" loading="lazy" decoding="async" /></div>
+              <div class="lt-texto">
+                <h3 class="font-display text-[clamp(1.75rem,2.4vw,2.5rem)] leading-[0.95] font-extrabold uppercase">{h.titulo}</h3>
+                <p class="mt-3 type-body-m text-text-secondary">{h.texto}</p>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { progresoScroll } from '../../lib/scroll-progreso';
+
+  const sec = document.querySelector<HTMLElement>('[data-lt]');
+  const pista = sec?.querySelector<HTMLElement>('[data-lt-pista]');
+  if (sec && pista) {
+    const hitos = [...pista.querySelectorAll<HTMLElement>('[data-lt-hito]')];
+    const n = hitos.length;
+    const escritorio = window.matchMedia('(min-width: 64rem)');
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const FIN = 0.85; // el recorrido termina al 85 % y el último hito se queda quieto un momento
+
+    /* q = avance de 0 a 1. Cada tramo i (del punto i-1 al i) se dibuja entre
+       (i-1)/(n-1) y i/(n-1); al completarse, el hito i se enciende. */
+    const pintar = (q: number) => {
+      sec.style.setProperty('--q', q.toFixed(4));
+      hitos.forEach((h, i) => {
+        const l = i === 0 ? 1 : Math.min(1, Math.max(0, q * (n - 1) - (i - 1)));
+        h.style.setProperty('--l', l.toFixed(3));
+        h.classList.toggle('is-alcanzado', l >= 0.999);
+      });
+    };
+
+    if (quieto) pintar(1);
+    else {
+      sec.classList.add('is-anima');
+      /* Escritorio: sección fija y la pista se mueve con el scroll (como tarjetas C). */
+      const medir = () => {
+        const on = escritorio.matches;
+        sec.classList.toggle('is-fijo', on);
+        if (!on) { sec.style.removeProperty('--recorrido'); sec.style.removeProperty('height'); return; }
+        const ultima = pista.lastElementChild as HTMLElement;
+        const margen = parseFloat(getComputedStyle(pista).paddingLeft) || 0;
+        const sobra = Math.max(0, ultima.offsetLeft + ultima.offsetWidth + margen - pista.clientWidth);
+        sec.style.setProperty('--recorrido', `${sobra}px`);
+        sec.style.height = `calc(100svh + ${Math.round(sobra / FIN) + 200}px)`;
+      };
+      medir();
+      document.fonts?.ready.then(medir);
+      window.addEventListener('resize', medir);
+      escritorio.addEventListener('change', medir);
+      progresoScroll(sec, 'fijo', (p) => { if (escritorio.matches) pintar(Math.min(1, p / FIN)); });
+
+      /* Celular: el carrusel avanza la línea al deslizar (el primer hito ya va encendido). */
+      const alDeslizar = () => {
+        if (escritorio.matches) return;
+        const max = pista.scrollWidth - pista.clientWidth;
+        pintar(max > 0 ? pista.scrollLeft / max : 1);
+      };
+      pista.addEventListener('scroll', alDeslizar, { passive: true });
+      alDeslizar();
+    }
+  }
+</script>
+
+<style>
+  .lt-fijo { padding-block: 5rem; }
+  .lt-ventana { margin-top: 2.5rem; }
+  .lt-pista {
+    display: flex; gap: 0; margin: 0; padding: 0 var(--container-gutter, 1.25rem); list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--container-gutter, 1.25rem);
+  }
+  .lt-pista::-webkit-scrollbar { display: none; }
+  .lt-item { --pr: 1.25rem; flex: 0 0 min(82vw, 22rem); padding-right: var(--pr); scroll-snap-align: start; }
+
+  /* Línea del tiempo: tramo que llega al punto de cada hito. */
+  .lt-marca { position: relative; height: 1.25rem; }
+  /* Del centro del punto anterior (un ancho de hito a la izquierda) al centro de este. */
+  .lt-tramo { position: absolute; top: 50%; left: calc(-100% - var(--pr) + 0.625rem); width: calc(100% + var(--pr)); height: 2px; translate: 0 -50%; background: var(--color-neutral-300); }
+  .lt-primero .lt-tramo { display: none; }
+  .lt-tramo i { position: absolute; inset: 0; background: var(--color-green-800); transform-origin: left; scale: var(--l, 1) 1; }
+  .lt-punto {
+    position: absolute; left: 0; top: 0; width: 1.25rem; height: 1.25rem; background: var(--color-neutral-100);
+    box-shadow: inset 0 0 0 2px var(--color-neutral-300); transition: background 300ms, box-shadow 300ms, scale 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    clip-path: polygon(0 0, 100% 0, 100% 65%, 65% 100%, 0 100%);
+  }
+  .lt-fecha { margin-top: 1rem; font-family: var(--font-display); font-size: clamp(1.5rem, 2vw, 2rem); font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--color-neutral-400); transition: color 300ms; }
+
+  .lt-tarjeta { margin-top: 1rem; background: var(--color-neutral-0); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%); transition: opacity 400ms, translate 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lt-foto { aspect-ratio: 16 / 10; overflow: hidden; background: var(--color-neutral-200); }
+  .lt-foto img { width: 100%; height: 100%; object-fit: cover; transition: filter 600ms, scale 900ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lt-texto { padding: 1.25rem 1.5rem 1.75rem; }
+
+  /* Estado encendido (y estado final sin JS / sin animación). */
+  .lt-item.is-alcanzado .lt-punto, .lt:not(.is-anima) .lt-punto { background: var(--color-accent-primary); box-shadow: inset 0 0 0 2px var(--color-green-800); }
+  .lt-item.is-alcanzado .lt-punto { scale: 1.15; }
+  .lt-item.is-alcanzado .lt-fecha, .lt:not(.is-anima) .lt-fecha { color: var(--color-green-800); }
+  /* Apagado mientras no llega la línea. */
+  .lt.is-anima .lt-item:not(.is-alcanzado) .lt-tarjeta { opacity: 0.55; translate: 0 0.75rem; }
+  .lt.is-anima .lt-item:not(.is-alcanzado) .lt-foto img { filter: grayscale(1); scale: 1.04; }
+
+  /* Escritorio: sección fija, la pista se mueve con el scroll. */
+  .lt.is-fijo .lt-fijo { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; justify-content: center; padding-block: 2rem; overflow: hidden; }
+  .lt.is-fijo .lt-pista {
+    overflow: visible; scroll-snap-type: none;
+    padding-left: max(var(--container-gutter, 2rem), calc((100vw - 80rem) / 2 + var(--container-gutter, 2rem)));
+    translate: calc(var(--q, 0) * -1 * var(--recorrido, 0px)) 0;
+  }
+  .lt.is-fijo .lt-item { --pr: 2rem; flex-basis: clamp(24rem, 32vw, 30rem); }
+  .lt.is-fijo .lt-ventana { margin-top: 3rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lt-punto, .lt-fecha, .lt-tarjeta, .lt-foto img { transition: none; }
+  }
+</style>

@@ -1,63 +1,37 @@
 ---
 /**
- * Figma: "Section/Centro de servicio" — foto + Section Tag, titular,
- * lista con check y botón "Agendar servicio". Sin patrón de fondo.
+ * Centro de servicio (reparación y garantía), versión minimalista.
+ * Fondo negro liso: foto con esquina cortada y, al lado, las marcas como
+ * cota, titular, descripción, lo que incluye como lista con líneas finas
+ * (igual que la ficha de Detalle A) y el botón "Agendar servicio".
  * Datos en servicios-propuestas/servicios-data.ts (`centro`).
  */
-import { assetUrl } from '../../lib/asset-url';
 import Button from '../ui/Button.astro';
+import Cota from '../ui/Cota.astro';
 import { centro } from '../servicios-propuestas/servicios-data';
 
 const { puntos, marcas } = centro;
+const listaMarcas = marcas.length > 1 ? `${marcas.slice(0, -1).join(', ')} y ${marcas.at(-1)}` : marcas[0];
 ---
 
-<section
-  id="centro-de-servicio"
-  class="relative isolate scroll-mt-24 overflow-hidden bg-surface-inverse py-20 text-text-inverse lg:py-28"
->
-  <span
-    aria-hidden="true"
-    class="text-outline pointer-events-none absolute -bottom-10 right-0 -z-10 font-display text-[clamp(8rem,20vw,18rem)] leading-none font-extrabold whitespace-nowrap text-white/10 uppercase"
-  >
-    Servicio
-  </span>
-
-  <div class="container-page grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-    <div class="reveal relative">
-      <div class="chamfer aspect-[4/3] overflow-hidden [--chamfer:40px]">
-        <img
-          src={centro.imagen}
-          alt={centro.alt}
-          loading="lazy"
-          decoding="async"
-          class="size-full object-cover"
-        />
-      </div>
-      <ul class="absolute -bottom-5 left-6 flex flex-wrap gap-2">
-        {marcas.map((marca) => <li class="bg-surface-inverse px-3 py-2 type-label text-text-accent">{marca}</li>)}
-      </ul>
+<section id="centro-de-servicio" class="scroll-mt-24 bg-surface-inverse py-20 text-text-inverse lg:py-28">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
+    <div class="reveal chamfer aspect-[4/3] overflow-hidden [--chamfer:24px]">
+      <img src={centro.imagen} alt={centro.alt} loading="lazy" decoding="async" class="size-full object-cover" />
     </div>
 
-    <div class="reveal [--reveal-delay:150ms]">
-      <h2 class="font-display text-5xl leading-[0.92] font-extrabold uppercase sm:text-6xl">
+    <div class="reveal min-w-0 [--reveal-delay:150ms]">
+      <Cota texto={`Herramienta ${listaMarcas}`} class="text-text-accent" />
+      <h2 class="mt-5 font-display text-[clamp(2.5rem,4.5vw,3.75rem)] leading-[0.92] font-extrabold uppercase">
         {centro.titulo}
       </h2>
-      <p class="mt-5 max-w-lg type-body-l text-green-100">
+      <p class="mt-5 max-w-lg text-base leading-relaxed text-neutral-300">
         {centro.descripcion}
       </p>
-      <ul class="mt-8 grid gap-3 sm:grid-cols-2">
-        {
-          puntos.map((punto) => (
-            <li class="flex items-center gap-3 type-label">
-              <span class="grid size-7 shrink-0 place-items-center bg-accent-primary text-text-on-accent">
-                <svg viewBox="0 0 24 24" class="size-4" aria-hidden="true">
-                  <use href={`${assetUrl('/icons.svg')}#check`} />
-                </svg>
-              </span>
-              {punto}
-            </li>
-          ))
-        }
+      <ul class="mt-8 border-t border-white/15">
+        {puntos.map((punto) => (
+          <li class="border-b border-white/15 py-3.5 text-[0.9375rem] font-medium">{punto}</li>
+        ))}
       </ul>
       <Button
         href={centro.whatsapp}

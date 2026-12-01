@@ -1,34 +1,26 @@
 ---
 /**
  * Vista interna (noindex, fuera del sitemap) para comparar las propuestas de
- * tarjetas de la página Nosotros: /propuestas/nosotros-tarjetas-a/ … -f/ y
+ * tarjetas de la página Nosotros: /propuestas/nosotros-tarjetas-c/, -d/ y
  * -actual/. La portada y la historia (el logo que viaja) no cambian.
  * Para publicar una: pásala como `Tarjetas` en src/pages/nosotros.astro.
  */
 import PaginaNosotros from '../../components/PaginaNosotros.astro';
 import TarjetasActual from '../../components/tarjetas-nosotros/TarjetasActual.astro';
-import TarjetasA from '../../components/tarjetas-nosotros/TarjetasA.astro';
-import TarjetasB from '../../components/tarjetas-nosotros/TarjetasB.astro';
 import TarjetasC from '../../components/tarjetas-nosotros/TarjetasC.astro';
 import TarjetasD from '../../components/tarjetas-nosotros/TarjetasD.astro';
-import TarjetasE from '../../components/tarjetas-nosotros/TarjetasE.astro';
-import TarjetasF from '../../components/tarjetas-nosotros/TarjetasF.astro';
 import { obtenerProductos } from '../../lib/productos';
 import { rutaInterna } from '../../lib/asset-url';
 
 const variantes = {
   actual: { nombre: 'Actual', c: TarjetasActual },
-  a: { nombre: 'A · Mosaico', c: TarjetasA },
-  b: { nombre: 'B · Persianas', c: TarjetasB },
   c: { nombre: 'C · Recorrido', c: TarjetasC },
   d: { nombre: 'D · Editorial', c: TarjetasD },
-  e: { nombre: 'E · Pila', c: TarjetasE },
-  f: { nombre: 'F · Recorrido oscuro', c: TarjetasF },
 } as const;
 type Letra = keyof typeof variantes;
 
 export function getStaticPaths() {
-  return ['actual', 'a', 'b', 'c', 'd', 'e', 'f'].map((letra) => ({ params: { letra } }));
+  return ['actual', 'c', 'd'].map((letra) => ({ params: { letra } }));
 }
 
 const letra = Astro.params.letra as Letra;

@@ -13,6 +13,8 @@ import Base from '../layouts/Base.astro';
 import Header from './navbars/NavbarE.astro';
 import Footer from './footers/FooterF.astro';
 import Contacto from './contacto-propuestas/ContactoF.astro';
+import LineaTiempo from './nosotros/LineaTiempo.astro';
+import EventosActual from './nosotros/Eventos.astro';
 import HistoriaLogo from './nosotros/HistoriaLogo.astro';
 import TarjetasActual from './tarjetas-nosotros/TarjetasActual.astro';
 import type { PageId } from '../lib/seo';
@@ -23,10 +25,16 @@ interface Props {
   page?: PageId;
   canonicalPath?: string;
   Tarjetas?: any;
+  /** Otra línea de tiempo (components/nosotros-historia/). Sin ella, nosotros/LineaTiempo. */
+  Historia?: any;
+  /** Otra galería de eventos (components/nosotros-eventos/). Sin ella, nosotros/Eventos. */
+  Eventos?: any;
+  /** Testimonios de clientes (components/nosotros-testimonios/). Sin ella, no hay sección. */
+  Testimonios?: any;
   /** Otra versión de la sección portada + historia (components/nosotros-portada/). Sin ella, HistoriaLogo. */
   Portada?: any;
 }
-const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual, Portada } = Astro.props;
+const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual, Portada, Historia = LineaTiempo, Eventos = EventosActual, Testimonios } = Astro.props;
 ---
 
 <Base page={page} canonicalPath={canonicalPath}>
@@ -34,7 +42,10 @@ const { productos, page = 'nosotros', canonicalPath, Tarjetas = TarjetasActual, 
 
   <main id="contenido">
     <div data-propuesta="portada" class="contents">{Portada ? <Portada /> : <HistoriaLogo />}</div>
+    <div data-propuesta="historia" class="contents"><Historia /></div>
     <div data-propuesta="tarjetas" class="contents"><Tarjetas /></div>
+    <div data-propuesta="eventos" class="contents"><Eventos /></div>
+    <div data-propuesta="testimonios" class="contents">{Testimonios && <Testimonios />}</div>
 
     <Contacto />
   </main>

@@ -85,3 +85,56 @@ export const tarjetas: TarjetaNosotros[] = [
     enlace: 'Ver servicios',
   },
 ];
+
+export interface HitoNosotros {
+  /** Año del hito. PENDIENTE: vacío mientras no tengamos la fecha real; entonces se muestra `etapa`. */
+  anio: string;
+  etapa: string;
+  titulo: string;
+  texto: string;
+  imagen: string;
+}
+
+/**
+ * Línea de tiempo de /nosotros (components/nosotros/LineaTiempo.astro).
+ * PENDIENTE: acerosfrontera.com no publica fechas ni hitos. Los textos salen
+ * de lo que ya dice el sitio; falta poner el año de cada hito (`anio`) y
+ * confirmar el orden con la empresa. Las fotos son de ejemplo.
+ */
+export const lineaTiempo: HitoNosotros[] = [
+  {
+    anio: '',
+    etapa: 'El comienzo',
+    titulo: 'Más de 25 años en el acero',
+    texto: 'Desde herrería artística hasta los cimientos de un nuevo edificio: más de 25 años de experiencia en la industria del acero en Baja California.',
+    imagen: '/images/hero-bg.webp',
+  },
+  {
+    anio: '',
+    etapa: 'Inventario',
+    titulo: 'Más de 3000 productos',
+    texto: 'El inventario más extenso de la región: perfiles, lámina, varilla, tubería, ferretería y herramienta de las mejores marcas.',
+    imagen: '/images/dsc06636.webp',
+  },
+  {
+    anio: '',
+    etapa: 'Fabricación',
+    titulo: 'Fabricamos a la medida',
+    texto: 'Somos fabricantes de armex, anillos para castillos, lámina para techo R-72 y lámina steel deck, además de corte de placa.',
+    imagen: '/images/dsc06679.webp',
+  },
+  {
+    anio: '',
+    etapa: 'Centro de servicio',
+    titulo: 'Venta y reparación',
+    texto: 'Venta y servicio de reparación de maquinaria. Centro de servicio autorizado de Makita, Bosch y Lincoln Electric.',
+    imagen: '/images/dsc06784.webp',
+  },
+  {
+    anio: '',
+    etapa: 'Hoy',
+    titulo: '6 sucursales en Baja California',
+    texto: 'Sucursales y centros de distribución en Tijuana, Mexicali y Ensenada que proveen acero a todo el estado.',
+    imagen: '/images/dsc06752.webp',
+  },
+];

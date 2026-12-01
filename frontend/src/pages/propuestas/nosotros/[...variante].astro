@@ -10,12 +10,17 @@ import PanelPropuestas from '../../../components/PanelPropuestas.astro';
 import PortadaA from '../../../components/nosotros-portada/PortadaA.astro';
 import PortadaB from '../../../components/nosotros-portada/PortadaB.astro';
 import PortadaC from '../../../components/nosotros-portada/PortadaC.astro';
-import TarjetasA from '../../../components/tarjetas-nosotros/TarjetasA.astro';
-import TarjetasB from '../../../components/tarjetas-nosotros/TarjetasB.astro';
 import TarjetasC from '../../../components/tarjetas-nosotros/TarjetasC.astro';
 import TarjetasD from '../../../components/tarjetas-nosotros/TarjetasD.astro';
-import TarjetasE from '../../../components/tarjetas-nosotros/TarjetasE.astro';
-import TarjetasF from '../../../components/tarjetas-nosotros/TarjetasF.astro';
+import HistoriaA from '../../../components/nosotros-historia/HistoriaA.astro';
+import HistoriaC from '../../../components/nosotros-historia/HistoriaC.astro';
+import HistoriaD from '../../../components/nosotros-historia/HistoriaD.astro';
+import HistoriaE from '../../../components/nosotros-historia/HistoriaE.astro';
+import EventosA from '../../../components/nosotros/Eventos.astro';
+import EventosB from '../../../components/nosotros-eventos/EventosB.astro';
+import TestimoniosA from '../../../components/nosotros-testimonios/TestimoniosA.astro';
+import TestimoniosB from '../../../components/nosotros-testimonios/TestimoniosB.astro';
+import TestimoniosC from '../../../components/nosotros-testimonios/TestimoniosC.astro';
 import { obtenerProductos } from '../../../lib/productos';
 import {
   propuestasNosotros,
@@ -45,7 +50,10 @@ const { seleccion, vista } = Astro.props as { seleccion: SeleccionNosotros; vist
 /* '' en portada = la de siempre (HistoriaLogo con su portada): no se pasa `Portada`. */
 const componentes: Record<SeccionNosotros, Record<string, any>> = {
   portada: { '': undefined, A: PortadaA, B: PortadaB, C: PortadaC },
-  tarjetas: { A: TarjetasA, B: TarjetasB, C: TarjetasC, D: TarjetasD, E: TarjetasE, F: TarjetasF },
+  historia: { '': undefined, A: HistoriaA, C: HistoriaC, D: HistoriaD, E: HistoriaE },
+  tarjetas: { C: TarjetasC, D: TarjetasD },
+  eventos: { A: EventosA, B: EventosB },
+  testimonios: { '': undefined, A: TestimoniosA, B: TestimoniosB, C: TestimoniosC },
 };
 
 const productos = await obtenerProductos();
@@ -58,6 +66,9 @@ const ruta = Astro.params.variante ? `/propuestas/nosotros/${Astro.params.varian
   canonicalPath={ruta}
   Portada={componentes.portada[seleccion.portada]}
   Tarjetas={componentes.tarjetas[seleccion.tarjetas]}
+  Historia={componentes.historia[seleccion.historia]}
+  Eventos={componentes.eventos[seleccion.eventos]}
+  Testimonios={componentes.testimonios[seleccion.testimonios]}
 >
   <PanelPropuestas
     seleccion={seleccion}

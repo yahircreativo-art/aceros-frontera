@@ -1,0 +1,411 @@
+---
+/**
+ * Nosotros · Eventos: galería de eventos.
+ * Cuadrícula tipo mosaico (algunas piezas ocupan 2 columnas o 2 filas) con
+ * filtros Todo / Fotos / Videos. Cada tarjeta muestra la fecha y el título.
+ * Al abrir un evento, su tarjeta se despliega a todo lo ancho dentro de la
+ * misma cuadrícula: foto o video a un lado y, al otro, fecha, título, lugar,
+ * descripción y sus fotos y videos. La tarjeta crece desde su lugar y las
+ * demás se recorren con animación (técnica FLIP, sin cambiar de página).
+ * Las fotos y videos se ven en grande en un visor (flechas, teclado,
+ * deslizar en celular; Esc cierra).
+ * Sin JS: cada tarjeta muestra su información debajo de la foto.
+ * Datos: `eventos` en data/eventos.ts (PENDIENTE: eventos reales).
+ */
+import Cota from '../ui/Cota.astro';
+import { eventos as eventosDatos, fechaLegible, type Evento, type MedioEvento } from '../../data/eventos';
+import { assetUrl } from '../../lib/asset-url';
+
+interface Props {
+  eventos?: Evento[];
+}
+const { eventos = eventosDatos } = Astro.props;
+
+const esVideo = (m: MedioEvento) => m.tipo !== 'imagen';
+const nVideos = eventos.filter((e) => esVideo(e.portada)).length;
+const nFotos = eventos.length - nVideos;
+const cota = `${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'} en Baja California`;
+const miniatura = (m: MedioEvento) => {
+  if (m.tipo === 'youtube') return m.poster ? assetUrl(m.poster) : `https://i.ytimg.com/vi/${m.id}/hqdefault.jpg`;
+  return assetUrl(m.tipo === 'imagen' ? (m.src ?? '') : (m.poster ?? ''));
+};
+/* Lo que se puede ver en el visor de cada evento: la portada y sus medios. */
+const piezasDe = (e: Evento) => [e.portada, ...(e.medios ?? []).filter((m) => m.src !== e.portada.src || m.tipo !== e.portada.tipo)];
+const paraVisor = eventos.map((e) =>
+  piezasDe(e).map((m) => ({ tipo: m.tipo, src: m.src ? assetUrl(m.src) : '', id: m.id ?? '', poster: m.poster ? assetUrl(m.poster) : '', alt: m.alt ?? e.titulo })),
+);
+---
+
+<section id="eventos" data-ev aria-labelledby="ev-titulo" class="ev scroll-mt-24 bg-neutral-0 py-20 text-text-primary lg:py-28">
+  <div class="container-page">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <h2 id="ev-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Eventos</h2>
+        <Cota texto={cota} class="mt-4 text-green-800" />
+      </div>
+      {nFotos > 0 && nVideos > 0 && (
+        <div class="ev-filtros" role="group" aria-label="Mostrar">
+          <button type="button" data-ev-filtro="todo" aria-pressed="true">Todo</button>
+          <button type="button" data-ev-filtro="foto" aria-pressed="false">Fotos</button>
+          <button type="button" data-ev-filtro="video" aria-pressed="false">Videos</button>
+        </div>
+      )}
+    </div>
+
+    <ul data-ev-mosaico class="ev-mosaico" role="list">
+      {eventos.map((e, i) => {
+        const piezas = piezasDe(e);
+        return (
+          <li class:list={['ev-item', e.tamano && `ev-${e.tamano}`]} data-ev-item={i} data-tipo={esVideo(e.portada) ? 'video' : 'foto'}>
+            <button type="button" class="ev-tarjeta" data-ev-abrir aria-expanded="false" aria-controls={`ev-info-${e.slug}`}>
+              <span class="ev-medio">
+                {e.portada.tipo === 'video' ? (
+                  <video src={assetUrl(e.portada.src ?? '')} poster={miniatura(e.portada) || undefined} muted loop playsinline preload="metadata" data-ev-vista />
+                ) : (
+                  <img src={miniatura(e.portada)} alt={e.portada.alt ?? ''} loading="lazy" decoding="async" />
+                )}
+              </span>
+              {esVideo(e.portada) && (
+                <span class="ev-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+              )}
+              <span class="ev-pie">
+                <span class="ev-fecha">{fechaLegible(e.fecha)}</span>
+                <span class="ev-pie-titulo">{e.titulo}</span>
+              </span>
+            </button>
+
+            <div id={`ev-info-${e.slug}`} class="ev-info" data-ev-info>
+              <button type="button" class="ev-cerrar" data-ev-cerrar aria-label={`Cerrar ${e.titulo}`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+              </button>
+              <time class="ev-info-fecha" datetime={e.fecha || undefined}>{fechaLegible(e.fecha)}</time>
+              <h3 class="ev-info-titulo">{e.titulo}</h3>
+              {e.lugar && (
+                <p class="ev-info-lugar">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+                  {e.lugar}
+                </p>
+              )}
+              <p class="ev-info-texto">{e.resumen}</p>
+              {e.descripcion?.map((p) => <p class="ev-info-texto">{p}</p>)}
+              <ul class="ev-miniaturas" role="list">
+                {piezas.map((m, k) => (
+                  <li>
+                    <a
+                      href={m.tipo === 'youtube' ? `https://www.youtube.com/watch?v=${m.id}` : assetUrl(m.src ?? '')}
+                      class="ev-mini"
+                      data-ev-ver={k}
+                      aria-label={`${esVideo(m) ? 'Ver video' : 'Ver foto'} ${k + 1} de ${piezas.length}`}
+                    >
+                      <img src={miniatura(m)} alt="" loading="lazy" decoding="async" />
+                      {esVideo(m) && <span class="ev-mini-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+
+  <!-- Visor de fotos y videos del evento abierto -->
+  <dialog data-ev-visor class="ev-visor" aria-label="Fotos y videos del evento">
+    <div class="ev-visor-barra">
+      <p class="ev-visor-cuenta" aria-live="polite"><span data-ev-n>1</span> de <span data-ev-total>1</span></p>
+      <button type="button" data-ev-visor-cerrar class="ev-boton" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+      </button>
+    </div>
+    <div class="ev-visor-centro">
+      <button type="button" data-ev-ant class="ev-boton ev-visor-flecha" aria-label="Anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg>
+      </button>
+      <div data-ev-medio class="ev-visor-medio"></div>
+      <button type="button" data-ev-sig class="ev-boton ev-visor-flecha" aria-label="Siguiente">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg>
+      </button>
+    </div>
+  </dialog>
+
+  <script type="application/json" data-ev-datos set:html={JSON.stringify(paraVisor)} />
+</section>
+
+<script>
+  type Pieza = { tipo: 'imagen' | 'video' | 'youtube'; src: string; id: string; poster: string; alt: string };
+
+  const raiz = document.querySelector<HTMLElement>('[data-ev]');
+  const visor = raiz?.querySelector<HTMLDialogElement>('[data-ev-visor]');
+  if (raiz && visor) {
+    raiz.classList.add('is-js');
+    const datos: Pieza[][] = JSON.parse(raiz.querySelector('[data-ev-datos]')?.textContent || '[]');
+    const items = [...raiz.querySelectorAll<HTMLElement>('[data-ev-item]')];
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SUAVE = 'cubic-bezier(0.65, 0, 0.25, 1)';
+    let abierto: HTMLElement | null = null;
+
+    /* FLIP: se miden las tarjetas, se cambia la cuadrícula y cada una se anima
+       desde donde estaba. La que se abre crece desde su tamaño anterior
+       recortándose (no se deforma); las demás solo se desplazan. */
+    /* Devuelve dónde quedó cada tarjeta (antes de animarla). */
+    const animarCambio = (cambio: () => void) => {
+      const antes = new Map(items.map((li) => [li, li.getBoundingClientRect()]));
+      cambio();
+      const despues = new Map(items.map((li) => [li, li.getBoundingClientRect()]));
+      if (quieto) return despues;
+      items.forEach((li) => {
+        const a = antes.get(li)!;
+        if (li.hidden || !a.width) return;
+        const d = despues.get(li)!;
+        const dx = a.left - d.left, dy = a.top - d.top;
+        const creció = d.width > a.width + 1 || d.height > a.height + 1;
+        const encogió = d.width < a.width - 1 || d.height < a.height - 1;
+        if (creció) {
+          li.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px)`, clipPath: `inset(0 ${d.width - a.width}px ${d.height - a.height}px 0)` },
+              { transform: 'none', clipPath: 'inset(0 0 0 0)' },
+            ],
+            { duration: 600, easing: SUAVE },
+          );
+        } else if (encogió) {
+          li.animate([{ transform: `translate(${dx}px, ${dy}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: SUAVE });
+        } else if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 600, easing: SUAVE });
+        }
+      });
+      return despues;
+    };
+
+    const marcar = (li: HTMLElement, on: boolean) => {
+      li.classList.toggle('is-abierto', on);
+      li.querySelector('[data-ev-abrir]')!.setAttribute('aria-expanded', on ? 'true' : 'false');
+      const v = li.querySelector<HTMLVideoElement>('[data-ev-vista]');
+      if (v) { if (on && !quieto) v.play().catch(() => {}); else { v.pause(); v.currentTime = 0; } }
+    };
+
+    const abrir = (li: HTMLElement | null) => {
+      const anterior = abierto;
+      if (anterior === li) li = null; // clic en la abierta: se cierra
+      const lugar = animarCambio(() => {
+        if (anterior) marcar(anterior, false);
+        if (li) marcar(li, true);
+      });
+      abierto = li;
+      if (li) {
+        /* Que el evento abierto quede a la vista (con su posición final, no la animada). */
+        const r = lugar.get(li)!;
+        if (r.top < 90 || r.bottom > window.innerHeight) {
+          window.scrollBy({ top: r.top - 96, behavior: quieto ? 'auto' : 'smooth' });
+        }
+        li.querySelector<HTMLElement>('[data-ev-cerrar]')?.focus({ preventScroll: true });
+      } else if (anterior) {
+        anterior.querySelector<HTMLElement>('[data-ev-abrir]')?.focus({ preventScroll: true });
+      }
+    };
+
+    items.forEach((li) => {
+      li.querySelector('[data-ev-abrir]')!.addEventListener('click', () => abrir(li));
+      li.querySelector('[data-ev-cerrar]')!.addEventListener('click', () => abrir(null));
+    });
+    raiz.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && abierto && !visor.open) abrir(null);
+    });
+
+    /* Filtros (también animados). Si el abierto queda oculto, se cierra. */
+    const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-ev-filtro]')];
+    botones.forEach((b) =>
+      b.addEventListener('click', () => {
+        const f = b.dataset.evFiltro;
+        botones.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+        animarCambio(() => {
+          items.forEach((it) => { it.hidden = f !== 'todo' && it.dataset.tipo !== f; });
+          if (abierto?.hidden) { marcar(abierto, false); abierto = null; }
+        });
+      }),
+    );
+
+    /* Vista previa: los videos se reproducen en silencio al pasar el mouse. */
+    if (!quieto && window.matchMedia('(hover: hover)').matches) {
+      raiz.querySelectorAll<HTMLVideoElement>('[data-ev-vista]').forEach((v) => {
+        const li = v.closest<HTMLElement>('[data-ev-item]')!;
+        const tarjeta = v.closest('button')!;
+        tarjeta.addEventListener('pointerenter', () => { v.play().catch(() => {}); });
+        tarjeta.addEventListener('pointerleave', () => { if (li !== abierto) { v.pause(); v.currentTime = 0; } });
+      });
+    }
+
+    /* --- Visor --- */
+    const medio = visor.querySelector<HTMLElement>('[data-ev-medio]')!;
+    const num = visor.querySelector<HTMLElement>('[data-ev-n]')!;
+    const total = visor.querySelector<HTMLElement>('[data-ev-total]')!;
+    let lista: Pieza[] = [];
+    let actual = 0;
+    const mostrar = (i: number) => {
+      actual = (i + lista.length) % lista.length;
+      const p = lista[actual];
+      medio.replaceChildren();
+      if (p.tipo === 'imagen') {
+        medio.append(Object.assign(document.createElement('img'), { src: p.src, alt: p.alt }));
+      } else if (p.tipo === 'video') {
+        const v = Object.assign(document.createElement('video'), { src: p.src, controls: true, playsInline: true, autoplay: !quieto });
+        if (p.poster) v.poster = p.poster;
+        medio.append(v);
+      } else {
+        medio.append(Object.assign(document.createElement('iframe'), {
+          src: `https://www.youtube-nocookie.com/embed/${p.id}?autoplay=${quieto ? 0 : 1}&rel=0`,
+          title: p.alt, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowFullscreen: true,
+        }));
+      }
+      num.textContent = String(actual + 1);
+      total.textContent = String(lista.length);
+    };
+    items.forEach((li) =>
+      li.querySelectorAll<HTMLAnchorElement>('[data-ev-ver]').forEach((a) =>
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          lista = datos[Number(li.dataset.evItem)] ?? [];
+          mostrar(Number(a.dataset.evVer));
+          visor.showModal();
+        }),
+      ),
+    );
+    visor.querySelector('[data-ev-ant]')!.addEventListener('click', () => mostrar(actual - 1));
+    visor.querySelector('[data-ev-sig]')!.addEventListener('click', () => mostrar(actual + 1));
+    visor.querySelector('[data-ev-visor-cerrar]')!.addEventListener('click', () => visor.close());
+    visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); });
+    visor.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') mostrar(actual - 1);
+      if (e.key === 'ArrowRight') mostrar(actual + 1);
+    });
+    let x0: number | null = null;
+    medio.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+    medio.addEventListener('pointerup', (e) => {
+      if (x0 !== null && Math.abs(e.clientX - x0) > 50) mostrar(actual + (e.clientX < x0 ? 1 : -1));
+      x0 = null;
+    });
+    visor.addEventListener('close', () => medio.replaceChildren());
+  }
+</script>
+
+<style>
+  /* Filtros: pestañas con esquina cortada. */
+  .ev-filtros { display: flex; gap: 0.5rem; }
+  .ev-filtros button {
+    padding: 0.625rem 1.125rem; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+    background: var(--color-neutral-100); color: var(--color-text-primary); cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); transition: background 200ms, color 200ms;
+  }
+  .ev-filtros button:hover { background: var(--color-neutral-200); }
+  .ev-filtros button[aria-pressed='true'] { background: var(--color-green-800); color: var(--color-text-inverse); }
+  .ev-filtros button:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+
+  /* --- Mosaico --- */
+  .ev-mosaico { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 3rem 0 0; padding: 0; list-style: none; }
+  .ev-item { position: relative; min-width: 0; scroll-margin-top: 6rem; }
+  .ev-tarjeta {
+    position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; padding: 0; text-align: left;
+    background: var(--color-neutral-900); color: #fff; cursor: pointer;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  }
+  .ev-medio { position: absolute; inset: 0; z-index: -1; display: block; }
+  .ev-medio img, .ev-medio video { width: 100%; height: 100%; object-fit: cover; }
+  .ev-tarjeta::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(0 0 0 / 78%), rgb(0 0 0 / 0%) 55%); opacity: 0.85; transition: opacity 300ms; }
+  .ev-tarjeta:hover::after, .ev-tarjeta:focus-visible::after { opacity: 1; }
+  .ev-tarjeta:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .ev-pie { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: start; gap: 0.35rem; padding: 1rem 1.25rem 1.25rem; transition: opacity 300ms; }
+  .ev-fecha { font-size: 0.75rem; font-weight: 600; line-height: 1.25; color: var(--color-accent-primary); }
+  @media (min-width: 64rem) { .ev-fecha { font-size: 0.8125rem; } }
+  .ev-pie-titulo { font-family: var(--font-display); font-size: clamp(1.125rem, 1.6vw, 1.5rem); font-weight: 800; line-height: 1; text-transform: uppercase; }
+  .ev-play {
+    position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; translate: -50% -50%;
+    background: var(--color-accent-primary); color: var(--color-neutral-950);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); transition: scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 300ms;
+  }
+  .ev-grande .ev-play { width: 5rem; height: 5rem; }
+  .ev-play svg { width: 45%; height: 45%; fill: currentColor; }
+  .ev-tarjeta:hover .ev-play { scale: 1.08; }
+  @media (hover: hover) { .ev-tarjeta:hover .ev-play { opacity: 0; } }
+
+  /* Panel de información (sin JS se ve debajo de cada foto). */
+  .ev-info { position: relative; padding: 1.25rem 0 0.5rem; }
+  .ev-cerrar { display: none; }
+  .ev-info-fecha { display: inline-block; padding: 0.3rem 0.7rem; font-family: var(--font-display); font-size: 1rem; font-weight: 800; text-transform: uppercase; background: var(--color-accent-primary); color: var(--color-neutral-950); }
+  .ev-info-titulo { margin-top: 0.75rem; font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 3rem); font-weight: 800; line-height: 0.92; text-transform: uppercase; }
+  .ev-info-lugar { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; font-weight: 600; color: var(--color-neutral-300); }
+  .ev-info-lugar svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: var(--color-accent-primary); stroke-width: 2; }
+  .ev-info-texto { margin-top: 1rem; max-width: 34rem; font-size: 0.9375rem; line-height: 1.6; color: var(--color-neutral-200); }
+  .ev-miniaturas { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+  .ev-mini { position: relative; display: block; width: 5.5rem; aspect-ratio: 4 / 3; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+  .ev-mini img { width: 100%; height: 100%; object-fit: cover; transition: filter 200ms; }
+  .ev-mini:hover img { filter: brightness(0.8); }
+  .ev-mini:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .ev-mini-play { position: absolute; inset: 0; display: grid; place-items: center; }
+  .ev-mini-play svg { width: 1.5rem; height: 1.5rem; fill: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 70%)); }
+  /* Sin JS, la info va sobre fondo claro. */
+  .ev:not(.is-js) .ev-info-lugar { color: var(--color-text-secondary); }
+  .ev:not(.is-js) .ev-info-texto { color: var(--color-text-secondary); }
+
+  /* --- Con JS: mosaico de filas fijas; la info solo en la tarjeta abierta --- */
+  .ev.is-js .ev-mosaico { grid-auto-rows: 10rem; grid-auto-flow: dense; }
+  .ev.is-js .ev-tarjeta { height: 100%; aspect-ratio: auto; }
+  .ev.is-js .ev-info { display: none; }
+  .ev.is-js .ev-grande { grid-column: span 2; grid-row: span 2; }
+  .ev.is-js .ev-ancho { grid-column: span 2; }
+  .ev.is-js .ev-alto { grid-row: span 2; }
+  @media (min-width: 64rem) {
+    .ev-mosaico { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .ev.is-js .ev-mosaico { grid-auto-rows: 15rem; }
+  }
+
+  /* Tarjeta abierta: ocupa todo el ancho; foto a un lado e información al otro. */
+  .ev.is-js .ev-item.is-abierto {
+    z-index: 2; grid-column: 1 / -1; grid-row: span 4; display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    background: var(--color-neutral-950); color: var(--color-text-inverse);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  @media (min-width: 64rem) {
+    .ev.is-js .ev-item.is-abierto { grid-row: span 2; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: none; }
+  }
+  .ev.is-js .is-abierto .ev-tarjeta { clip-path: none; }
+  .ev.is-js .is-abierto .ev-tarjeta::after { opacity: 0; }
+  .ev.is-js .is-abierto .ev-pie, .ev.is-js .is-abierto .ev-play { opacity: 0; }
+  .ev.is-js .is-abierto .ev-info { position: static; display: block; overflow-y: auto; padding: 1.75rem 1.5rem 2rem; }
+  @media (min-width: 64rem) { .ev.is-js .is-abierto .ev-info { padding: 2.5rem 2.75rem; align-self: center; } }
+  .ev.is-js .is-abierto .ev-cerrar {
+    position: absolute; z-index: 3; top: 0.75rem; right: 0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: #fff; cursor: pointer; transition: color 200ms;
+    filter: drop-shadow(0 1px 4px rgb(0 0 0 / 70%));
+  }
+  .ev-cerrar svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; }
+  .ev-cerrar:hover { color: var(--color-accent-primary); }
+  .ev-cerrar:focus-visible { outline: none; color: var(--color-accent-primary); box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+  /* La información entra escalonada después de que la tarjeta crece. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ev.is-js .is-abierto .ev-info > * { animation: ev-entra 500ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 300ms; }
+    .ev.is-js .is-abierto .ev-info > :nth-child(3) { animation-delay: 360ms; }
+    .ev.is-js .is-abierto .ev-info > :nth-child(4) { animation-delay: 420ms; }
+    .ev.is-js .is-abierto .ev-info > :nth-child(n + 5) { animation-delay: 480ms; }
+    @keyframes ev-entra { from { opacity: 0; translate: 1.5rem 0; } }
+  }
+
+  /* --- Visor --- */
+  .ev-visor { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 1rem; border: 0; background: rgb(0 0 0 / 94%); color: #fff; }
+  .ev-visor[open] { display: flex; flex-direction: column; }
+  .ev-visor::backdrop { background: transparent; }
+  .ev-visor-barra { display: flex; align-items: center; justify-content: space-between; }
+  .ev-visor-cuenta { font-size: 0.875rem; font-weight: 600; color: var(--color-neutral-300); }
+  .ev-visor-centro { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+  .ev-visor-medio { display: flex; justify-content: center; min-height: 0; touch-action: pan-y; }
+  .ev-visor-medio :global(img), .ev-visor-medio :global(video) { max-width: 100%; max-height: calc(100dvh - 6rem); object-fit: contain; }
+  .ev-visor-medio :global(iframe) { width: min(100%, calc((100dvh - 6rem) * 16 / 9)); aspect-ratio: 16 / 9; border: 0; }
+  .ev-boton { display: grid; place-items: center; width: 3rem; height: 3rem; color: #fff; cursor: pointer; transition: color 200ms; }
+  .ev-boton svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: square; }
+  .ev-boton:hover { color: var(--color-accent-primary); }
+  .ev-boton:focus-visible { outline: none; color: var(--color-accent-primary); box-shadow: inset 0 0 0 2px var(--color-accent-primary); }
+  @media (max-width: 39.99rem) { .ev-visor-flecha { display: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ev-tarjeta::after, .ev-play, .ev-pie, .ev-filtros button, .ev-mini img, .ev-cerrar, .ev-boton { transition: none; }
+  }
+</style>
