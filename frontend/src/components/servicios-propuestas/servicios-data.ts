@@ -136,3 +136,7 @@ export const centro = {
   alt: 'Taller del centro de servicio autorizado de Aceros Frontera',
   whatsapp: whatsappUrl('Hola, quiero agendar un servicio para mi herramienta.'),
 };
+
+/** Marcas del centro de servicio en una frase ("Makita, Bosch y Lincoln Electric"), para la cota. */
+export const marcasCentro =
+  centro.marcas.length > 1 ? `${centro.marcas.slice(0, -1).join(', ')} y ${centro.marcas.at(-1)}` : centro.marcas[0];

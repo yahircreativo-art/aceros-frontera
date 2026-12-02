@@ -7,7 +7,8 @@
  * tarjetas se inclinan y bajan según su distancia al centro. Tarjetas con foto
  * alternadas con tarjetas de color (amarillo, verde, negro) con su pictograma.
  * Se puede arrastrar (con inercia), se pausa con el cursor encima o con foco y
- * se detiene fuera de pantalla. Cada tarjeta lleva al bloque de su servicio.
+ * se detiene fuera de pantalla. Cada tarjeta baja animada al bloque de su
+ * servicio (Detalle A cambia al servicio de la tarjeta).
  * Movimiento reducido: la palabra no rota y el carrusel solo se mueve al
  * arrastrarlo. Sin JS: las tarjetas en una fila con desplazamiento horizontal.
  * Datos: servicios-propuestas/servicios-data.ts.
@@ -165,11 +166,11 @@ const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribuci�
     }).observe(pista);
 
     pista.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') sobre = true; });
-    pista.addEventListener('pointerleave', () => (sobre = false));
+    let presionada: HTMLAnchorElement | null = null;
     pista.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       arrastrando = true; movido = 0; ultimoX = e.clientX; vel = 0;
-      pista.setPointerCapture(e.pointerId);
-      pista.classList.add('is-drag');
+      presionada = (e.target as Element).closest<HTMLAnchorElement>('[data-pa-card]');
     });
     pista.addEventListener('pointermove', (e) => {
       if (!arrastrando) return;
@@ -178,12 +179,40 @@ const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribuci�
       movido += Math.abs(dx);
       pos = (pos - dx + total) % total;
       vel = -dx;
+      /* El puntero se captura solo cuando de verdad se arrastra: si se capturara
+         al presionar, el clic le llegaría a la pista y la tarjeta no abriría su servicio. */
+      if (movido > 6 && !pista.hasPointerCapture(e.pointerId)) {
+        pista.setPointerCapture(e.pointerId);
+        pista.classList.add('is-drag');
+      }
     });
     const soltar = () => { arrastrando = false; pista.classList.remove('is-drag'); };
     pista.addEventListener('pointerup', soltar);
     pista.addEventListener('pointercancel', soltar);
-    /* Si se arrastró, el clic no navega. */
-    pista.addEventListener('click', (e) => { if (movido > 6) e.preventDefault(); }, true);
+    /* Si sale de la pista sin haber empezado a arrastrar (sin captura), se suelta. */
+    pista.addEventListener('pointerleave', (e) => {
+      sobre = false;
+      if (!pista.hasPointerCapture(e.pointerId)) soltar();
+    });
+    /* Clic o toque en una tarjeta: la página baja animada hasta su sección y se
+       avisa del cambio de ancla (Detalle A muestra ese servicio). Si se
+       arrastró, no navega. Con teclado (detail 0) queda el salto normal del
+       enlace, que también mueve el foco a la sección. */
+    pista.addEventListener('click', (e) => {
+      if (e.detail === 0) return;
+      if (movido > 6) { e.preventDefault(); return; }
+      /* Se abre la tarjeta que se presionó. En las orillas del arco las tarjetas
+         giradas se enciman: si al soltar quedó otra bajo el puntero, el
+         navegador manda el clic a la pista y la tarjeta no se abriría. */
+      const card = presionada ?? (e.target as Element).closest<HTMLAnchorElement>('[data-pa-card]');
+      const destino = card && document.getElementById(decodeURIComponent(card.hash.slice(1)));
+      if (!card || !destino) return;
+      e.preventDefault();
+      const antes = location.href;
+      history.pushState(history.state, '', card.hash);
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: antes, newURL: location.href }));
+      destino.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+    }, true);
 
     /* Con teclado: la tarjeta con foco se centra y el carrusel se detiene. */
     pista.addEventListener('focusin', (e) => {

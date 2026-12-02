@@ -42,7 +42,10 @@ const { productos, page = 'servicios', canonicalPath, Portada = PortadaActual, D
     <div data-propuesta="detalle" class="contents"><Detalle /></div>
 
     <div data-propuesta="centro" class="contents">
-      <div id={ID_CENTRO} class="scroll-mt-24">
+      <!-- La sección va de orilla a orilla: el ancla queda justo bajo el menú
+           (78 px = barra de 72 + franja amarilla de 6; 1 menos para que no
+           asome una rendija de la sección anterior). -->
+      <div id={ID_CENTRO} class="scroll-mt-[77px]">
         <Centro />
       </div>
     </div>

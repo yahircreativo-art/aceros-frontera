@@ -1,89 +1,42 @@
 ---
 /**
- * Centro de servicio C · Linterna.
- * Foto del taller a todo lo ancho, casi a oscuras y sin color. Una luz
- * circular deja ver la foto a color:
- * - con mouse, la luz sigue al cursor;
- * - en celular (o sin cursor encima), la luz recorre la foto con el scroll.
- * El texto va encima, a la izquierda, sobre un degradado negro.
- * Con movimiento reducido la luz queda fija; sin JS, fija a la derecha.
+ * Centro de servicio C · Franja clara con lo que incluye al lado.
+ * Lo mínimo de la original (home/CentroServicio.astro) sobre fondo blanco: a
+ * la izquierda la cota de marcas (en verde, el amarillo no se lee en blanco),
+ * el titular, la descripción y "Agendar servicio"; a la derecha lo que
+ * incluye, como la ficha de Detalle A (línea verde arriba y líneas finas).
+ * En celular la lista va debajo del texto. Sin foto.
  * Datos: `centro` en servicios-propuestas/servicios-data.ts.
  */
 import Button from '../ui/Button.astro';
 import Cota from '../ui/Cota.astro';
-import { centro } from '../servicios-propuestas/servicios-data';
-import { assetUrl } from '../../lib/asset-url';
+import { centro, marcasCentro } from '../servicios-propuestas/servicios-data';
 ---
 
-<section id="centro-de-servicio" data-cc aria-labelledby="cc-titulo" class="cc relative isolate scroll-mt-24 overflow-hidden bg-black text-text-inverse">
-  <div class="absolute inset-0 -z-10" aria-hidden="true">
-    <img src={centro.imagen} alt="" loading="lazy" decoding="async" class="cc-oscura absolute inset-0 size-full object-cover" />
-    <img src={centro.imagen} alt="" loading="lazy" decoding="async" class="cc-luz absolute inset-0 size-full object-cover" />
-    <div class="cc-degradado absolute inset-0"></div>
-  </div>
-
-  <div class="container-page flex min-h-[40rem] items-center py-16 lg:min-h-[46rem] lg:py-24">
-    <div class="reveal max-w-xl">
-      <Cota texto={`Centro de servicio autorizado de ${centro.marcas.length} marcas`} class="text-text-accent" />
-      <h2 id="cc-titulo" class="mt-5 font-display text-5xl leading-[0.92] font-extrabold uppercase sm:text-6xl">{centro.titulo}</h2>
-      <p class="mt-5 type-body-l text-neutral-300">{centro.descripcion}</p>
-      <ul class="mt-8 grid gap-3 sm:grid-cols-2">
-        {centro.puntos.map((punto) => (
-          <li class="flex items-center gap-3 type-label">
-            <svg viewBox="0 0 24 24" class="size-5 shrink-0 text-accent-primary" aria-hidden="true"><use href={`${assetUrl('/icons.svg')}#check`} /></svg>
-            {punto}
-          </li>
-        ))}
-      </ul>
-      <p class="mt-8 font-display text-2xl font-extrabold uppercase sm:text-3xl" aria-label={`Marcas: ${centro.marcas.join(', ')}`}>
-        {centro.marcas.map((m) => <span class="mr-5 inline-block whitespace-nowrap">{m}</span>)}
-      </p>
-      <Button href={centro.whatsapp} target="_blank" rel="noopener noreferrer" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Agendar servicio" className="mt-8" />
+<section id="centro-de-servicio" aria-labelledby="cec-titulo" class="scroll-mt-24 bg-surface-primary py-16 text-text-primary lg:py-20">
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20">
+    <div class="reveal min-w-0">
+      <Cota texto={`Herramienta ${marcasCentro}`} class="text-green-800" />
+      <h2 id="cec-titulo" class="mt-4 font-display text-[clamp(2rem,3.5vw,3rem)] leading-[0.95] font-extrabold uppercase">
+        {centro.titulo}
+      </h2>
+      <p class="mt-3 max-w-xl text-base leading-relaxed text-text-secondary">{centro.descripcion}</p>
+      <Button
+        href={centro.whatsapp}
+        target="_blank"
+        variant="secondary"
+        size="lg"
+        icon="whatsapp"
+        iconPosition="right"
+        label="Agendar servicio"
+        className="mt-8"
+      />
     </div>
+
+    <ul class="reveal min-w-0 border-t-2 border-green-800 [--reveal-delay:150ms]">
+      {centro.puntos.map((punto) => (
+        <li class="border-b border-green-800/15 py-3.5 text-[0.9375rem] font-medium">{punto}</li>
+      ))}
+    </ul>
   </div>
 </section>
-
-<script>
-  import { progresoScroll } from '../../lib/scroll-progreso';
-  const raiz = document.querySelector<HTMLElement>('[data-cc]');
-  if (raiz) {
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let conCursor = false;
-    const fijar = (x: number, y: number) => {
-      raiz.style.setProperty('--lx', `${x}%`);
-      raiz.style.setProperty('--ly', `${y}%`);
-    };
-    if (!quieto) {
-      /* Sin cursor encima: la luz cruza la foto de izquierda a derecha con el scroll. */
-      progresoScroll(raiz, 'paso', (p) => { if (!conCursor) fijar(35 + p * 55, 70 - p * 35); });
-      let cuadro = 0;
-      raiz.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse' || cuadro) return;
-        cuadro = requestAnimationFrame(() => {
-          cuadro = 0;
-          const r = raiz.getBoundingClientRect();
-          conCursor = true;
-          raiz.classList.add('is-cursor');
-          fijar(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
-        });
-      });
-      raiz.addEventListener('pointerleave', () => { conCursor = false; raiz.classList.remove('is-cursor'); });
-    }
-  }
-</script>
-
-<style>
-  .cc { --lx: 72%; --ly: 45%; --radio: clamp(11rem, 22vw, 20rem); }
-  /* Capa de abajo: la foto casi negra y sin color. */
-  .cc-oscura { filter: grayscale(1) brightness(0.28); }
-  /* Capa de arriba: la foto a color, visible solo dentro del círculo de luz (borde difuso). */
-  .cc-luz {
-    -webkit-mask-image: radial-gradient(circle var(--radio) at var(--lx) var(--ly), #000 0%, #000 45%, transparent 100%);
-    mask-image: radial-gradient(circle var(--radio) at var(--lx) var(--ly), #000 0%, #000 45%, transparent 100%);
-  }
-  /* Al seguir el cursor la luz crece un poco. */
-  .cc.is-cursor { --radio: clamp(13rem, 26vw, 24rem); }
-  /* Degradado negro del lado del texto para que se lea sobre la luz. */
-  .cc-degradado { background: linear-gradient(90deg, rgb(0 0 0 / 92%) 0%, rgb(0 0 0 / 70%) 38%, rgb(0 0 0 / 0%) 70%); }
-  @media (max-width: 1023px) { .cc-degradado { background: linear-gradient(to bottom, rgb(0 0 0 / 55%), rgb(0 0 0 / 85%)); } }
-</style>
