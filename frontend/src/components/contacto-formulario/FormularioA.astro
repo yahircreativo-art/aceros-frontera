@@ -138,7 +138,11 @@ const campo = 'fa-campo';
   .fa-izq { display: contents; }
   @media (min-width: 64rem) { .fa-izq { display: block; min-width: 0; } }
   /* Fija al bajar solo si cabe entera en la pantalla (bajo el menú de 78 px). */
-  @media (min-width: 64rem) and (min-height: 50rem) { .fa-izq { position: sticky; top: 6.5rem; } }
+  @media (min-width: 64rem) and (min-height: 50rem) {
+    .fa-izq { position: sticky; top: 6.5rem; }
+    /* Con un mensaje largo, la vista previa se desplaza por dentro para que la columna siga cabiendo. */
+    .fa-mensaje { max-height: calc(100vh - 37rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-neutral-600) transparent; }
+  }
   .fa-vista { background: var(--color-neutral-950); color: var(--color-text-inverse); padding: 1.5rem; }
   .fa-mensaje { margin-top: 0.75rem; white-space: pre-wrap; word-break: break-word; font-family: var(--font-sans, inherit); font-size: 0.9375rem; line-height: 1.55; color: var(--color-neutral-100); }
   .fa-dato { font-weight: 600; color: var(--color-green-800); text-decoration: underline; text-underline-offset: 3px; }
