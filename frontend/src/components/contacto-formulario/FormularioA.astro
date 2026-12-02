@@ -1,86 +1,37 @@
 ---
 /**
  * Formulario de cotización A · Hoja de pedido.
- * Fondo claro. A la izquierda, una hoja blanca en tres bloques (tus datos,
- * qué material, detalles); los materiales son placas con su pictograma que
- * se marcan (puedes elegir varios, y "Otro" abre un campo). A la derecha,
- * fija al bajar, la vista previa del mensaje tal como llegará por WhatsApp,
- * que se escribe sola mientras llenas el formulario, y los datos directos.
+ * Fondo claro, en dos columnas. A la izquierda, fija al bajar, el titular,
+ * la vista previa del mensaje tal como llegará por WhatsApp (se escribe sola
+ * mientras llenas el formulario) y los datos directos. A la derecha, una hoja
+ * blanca en tres bloques (tus datos, qué material, detalles); los materiales
+ * son placas con su pictograma que se marcan (puedes elegir varios, y "Otro"
+ * abre un campo). En celular: titular, hoja y vista previa.
+ * En "Detalles", la ciudad de preferencia y sus sucursales sugeridas
+ * (CiudadSucursal.astro, compartido con el formulario C).
  * Al enviar se abre WhatsApp (lib/formulario-cotizacion.ts).
  */
 import Cota from '../ui/Cota.astro';
 import Button from '../ui/Button.astro';
 import Pictogram from '../ui/Pictogram.astro';
-import { materiales, OTRO, opcionesSucursal, contactoDirecto, cotaFormulario } from './formulario-data';
+import CiudadSucursal from './CiudadSucursal.astro';
+import { materiales, OTRO, contactoDirecto, cotaFormulario } from './formulario-data';
 
 const campo = 'fa-campo';
 ---
 
 <section id="cotizar" data-fa aria-labelledby="fa-titulo" class="scroll-mt-24 bg-neutral-100 py-16 text-text-primary lg:py-24">
-  <div class="container-page">
-    <h1 id="fa-titulo" class="mt-5 max-w-[16ch] font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.9] font-extrabold uppercase">Cotiza tu material</h1>
-    <p class="mt-5 max-w-xl type-body-l text-text-secondary">Llena la hoja y te respondemos por WhatsApp con precio y existencia.</p>
+  <!-- Escritorio: a la izquierda (fija al bajar) el titular, la vista previa y
+       los datos directos; a la derecha la hoja. En celular .fa-izq no cuenta
+       como caja (display: contents) y el orden es titular, hoja y vista previa. -->
+  <div class="container-page grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:gap-16">
+    <div class="fa-izq">
+      <div class="min-w-0">
+        <h1 id="fa-titulo" class="font-display text-[clamp(2.75rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Cotiza tu material</h1>
+        <p class="mt-5 max-w-xl type-body-l text-text-secondary">Llena la hoja y te respondemos por WhatsApp con precio y existencia.</p>
+      </div>
 
-    <div class="mt-12 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-12">
-      <form data-fa-form class="fa-hoja min-w-0 bg-neutral-0 p-6 sm:p-10">
-        <!-- 1 -->
-        <fieldset class="fa-bloque">
-          <legend class="fa-leyenda"><span class="fa-num">1</span>Tus datos</legend>
-          <div class="grid clear-both grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-            <label class="fa-etq">Nombre<input name="nombre" type="text" autocomplete="name" required class={campo} placeholder="Tu nombre" /></label>
-            <label class="fa-etq"><span>Empresa <span class="fa-opc">(opcional)</span></span><input name="empresa" type="text" autocomplete="organization" class={campo} placeholder="Nombre de la empresa" /></label>
-            <label class="fa-etq">Correo<input name="correo" type="email" autocomplete="email" required class={campo} placeholder="tucorreo@ejemplo.com" /></label>
-            <label class="fa-etq">Teléfono<input name="telefono" type="tel" autocomplete="tel" required class={campo} placeholder="664 000 0000" /></label>
-          </div>
-        </fieldset>
-
-        <!-- 2 -->
-        <fieldset class="fa-bloque">
-          <legend class="fa-leyenda"><span class="fa-num">2</span>¿Qué material necesitas?</legend>
-          <p class="mb-4 type-body-s text-text-secondary" style="clear: both">Puedes elegir varios.</p>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-            {materiales.map((m) => (
-              <label class="fa-mat">
-                <input type="checkbox" name="material" value={m.valor} class="sr-only" />
-                <span class="fa-mat-caja chamfer [--chamfer:10px]">
-                  <Pictogram name={m.icono} class="size-7" />
-                  <span>{m.corto}</span>
-                </span>
-              </label>
-            ))}
-            <label class="fa-mat">
-              <input type="checkbox" name="material" value={OTRO} class="sr-only" />
-              <span class="fa-mat-caja chamfer [--chamfer:10px]">
-                <span class="fa-mas" aria-hidden="true">+</span>
-                <span>Otro</span>
-              </span>
-            </label>
-          </div>
-          <label data-fc-otro hidden class="fa-etq mt-4">¿Qué otro material?<input name="material_otro" type="text" class={campo} placeholder="Escribe el material o la pieza" /></label>
-        </fieldset>
-
-        <!-- 3 -->
-        <fieldset class="fa-bloque">
-          <legend class="fa-leyenda"><span class="fa-num">3</span>Detalles</legend>
-          <div class="grid clear-both grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-            <label class="fa-etq">Medidas y cantidad<input name="medidas" type="text" class={campo} placeholder="Ej. PTR 2×2 cal. 14, 20 tramos" /></label>
-            <label class="fa-etq">Sucursal
-              <span class="relative block">
-                <select name="sucursal" class={`${campo} appearance-none pr-10`}>
-                  <option value="">La que me quede más cerca</option>
-                  {opcionesSucursal.map((s) => <option>{s}</option>)}
-                </select>
-                <svg viewBox="0 0 12 8" class="fa-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </span>
-            </label>
-            <label class="fa-etq sm:col-span-2"><span>Mensaje <span class="fa-opc">(opcional)</span></span><textarea name="mensaje" rows="3" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto o si necesitas corte o entrega"></textarea></label>
-          </div>
-        </fieldset>
-
-        <Button type="submit" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Enviar por WhatsApp" className="w-full sm:w-fit" />
-      </form>
-
-      <aside class="fa-lado min-w-0">
+      <aside class="min-w-0 max-lg:order-2 lg:mt-10">
         <div class="fa-vista chamfer [--chamfer:16px]">
           <p class="type-body-s text-neutral-400">Así llegará tu mensaje</p>
           <pre data-fa-vista class="fa-mensaje">Hola, quiero solicitar una cotización.</pre>
@@ -91,6 +42,55 @@ const campo = 'fa-campo';
         </dl>
       </aside>
     </div>
+
+    <form data-fa-form class="fa-hoja min-w-0 bg-neutral-0 p-6 max-lg:order-1 sm:p-10">
+      <!-- 1 -->
+      <fieldset class="fa-bloque">
+        <legend class="fa-leyenda"><span class="fa-num">1</span>Tus datos</legend>
+        <div class="grid clear-both grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <label class="fa-etq">Nombre<input name="nombre" type="text" autocomplete="name" required class={campo} placeholder="Tu nombre" /></label>
+          <label class="fa-etq"><span>Empresa <span class="fa-opc">(opcional)</span></span><input name="empresa" type="text" autocomplete="organization" class={campo} placeholder="Nombre de la empresa" /></label>
+          <label class="fa-etq">Correo<input name="correo" type="email" autocomplete="email" required class={campo} placeholder="tucorreo@ejemplo.com" /></label>
+          <label class="fa-etq">Teléfono<input name="telefono" type="tel" autocomplete="tel" required class={campo} placeholder="664 000 0000" /></label>
+        </div>
+      </fieldset>
+
+      <!-- 2 -->
+      <fieldset class="fa-bloque">
+        <legend class="fa-leyenda"><span class="fa-num">2</span>¿Qué material necesitas?</legend>
+        <p class="mb-4 type-body-s text-text-secondary" style="clear: both">Puedes elegir varios.</p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {materiales.map((m) => (
+            <label class="fa-mat">
+              <input type="checkbox" name="material" value={m.valor} class="sr-only" />
+              <span class="fa-mat-caja chamfer [--chamfer:10px]">
+                <Pictogram name={m.icono} class="size-7" />
+                <span>{m.corto}</span>
+              </span>
+            </label>
+          ))}
+          <label class="fa-mat">
+            <input type="checkbox" name="material" value={OTRO} class="sr-only" />
+            <span class="fa-mat-caja chamfer [--chamfer:10px]">
+              <span class="fa-mas" aria-hidden="true">+</span>
+              <span>Otro</span>
+            </span>
+          </label>
+        </div>
+        <label data-fc-otro hidden class="fa-etq mt-4">¿Qué otro material?<input name="material_otro" type="text" class={campo} placeholder="Escribe el material o la pieza" /></label>
+      </fieldset>
+
+      <!-- 3 -->
+      <fieldset class="fa-bloque">
+        <legend class="fa-leyenda"><span class="fa-num">3</span>Detalles</legend>
+        <div class="grid clear-both grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <CiudadSucursal campo={campo} />
+          <label class="fa-etq sm:col-span-2"><span>Mensaje <span class="fa-opc">(opcional)</span></span><textarea name="mensaje" rows="3" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto: medidas, cantidad o si necesitas corte o entrega"></textarea></label>
+        </div>
+      </fieldset>
+
+      <Button type="submit" variant="secondary" size="lg" icon="whatsapp" iconPosition="right" label="Enviar por WhatsApp" className="w-full sm:w-fit" />
+    </form>
   </div>
 </section>
 
@@ -101,6 +101,7 @@ const campo = 'fa-campo';
   const vista = raiz?.querySelector<HTMLElement>('[data-fa-vista]');
   if (form) {
     enlazarFormulario(form, (m) => { if (vista) vista.textContent = m; });
+
   }
 </script>
 
@@ -110,7 +111,7 @@ const campo = 'fa-campo';
   .fa-bloque + .fa-bloque { padding-top: 2.5rem; border-top: 1px dashed var(--color-neutral-200); }
   .fa-leyenda { float: left; width: 100%; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1; text-transform: uppercase; }
   .fa-num { display: grid; place-items: center; width: 2rem; height: 2rem; background: var(--color-green-800); color: var(--color-text-inverse); font-size: 1.125rem; }
-  .fa-etq { display: grid; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+  .fa-etq { display: grid; gap: 0.5rem; align-content: start; font-size: 0.875rem; font-weight: 600; }
   .fa-opc { font-weight: 400; color: var(--color-text-secondary); }
   :global(.fa-campo) {
     height: 3rem; width: 100%; border: 0; border-bottom: 2px solid var(--color-neutral-200); background: var(--color-neutral-100);
@@ -134,7 +135,10 @@ const campo = 'fa-campo';
   .fa-mas { display: grid; place-items: center; width: 1.75rem; font-size: 1.75rem; font-weight: 300; line-height: 1; }
 
   /* Vista previa del mensaje. */
-  @media (min-width: 64rem) { .fa-lado { position: sticky; top: 6rem; } }
+  .fa-izq { display: contents; }
+  @media (min-width: 64rem) { .fa-izq { display: block; min-width: 0; } }
+  /* Fija al bajar solo si cabe entera en la pantalla (bajo el menú de 78 px). */
+  @media (min-width: 64rem) and (min-height: 50rem) { .fa-izq { position: sticky; top: 6.5rem; } }
   .fa-vista { background: var(--color-neutral-950); color: var(--color-text-inverse); padding: 1.5rem; }
   .fa-mensaje { margin-top: 0.75rem; white-space: pre-wrap; word-break: break-word; font-family: var(--font-sans, inherit); font-size: 0.9375rem; line-height: 1.55; color: var(--color-neutral-100); }
   .fa-dato { font-weight: 600; color: var(--color-green-800); text-decoration: underline; text-underline-offset: 3px; }

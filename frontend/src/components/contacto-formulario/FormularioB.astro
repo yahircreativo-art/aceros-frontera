@@ -106,7 +106,7 @@ const campo = 'fb-campo';
   const raiz = document.querySelector<HTMLElement>('[data-fb]');
   const form = raiz?.querySelector<HTMLFormElement>('[data-fb-form]');
   if (raiz && form) {
-    enlazarFormulario(form);
+    const { revisarEn } = enlazarFormulario(form);
     const pasos = [...form.querySelectorAll<HTMLElement>('[data-fb-paso]')];
     const marcas = [...form.querySelectorAll<HTMLElement>('[data-fb-marca]')];
     const barra = form.querySelector<HTMLElement>('[data-fb-barra]')!;
@@ -124,9 +124,8 @@ const campo = 'fb-campo';
       form.dataset.paso = String(i);
       if (enfocar) pasos[i].querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
     };
-    /* Revisa los campos del paso visible antes de avanzar. */
-    const pasoValido = () =>
-      [...pasos[actual].querySelectorAll<HTMLInputElement>('input, select, textarea')].every((c) => c.reportValidity());
+    /* Revisa los campos del paso visible antes de avanzar (avisos en texto, como al enviar). */
+    const pasoValido = () => revisarEn(pasos[actual]);
 
     siguiente.addEventListener('click', () => { if (pasoValido()) mostrar(Math.min(actual + 1, pasos.length - 1), true); });
     form.querySelector('[data-fb-ir="-1"]')!.addEventListener('click', () => mostrar(Math.max(actual - 1, 0), true));
@@ -152,7 +151,8 @@ const campo = 'fb-campo';
     background-position: center top;
     mask-image: radial-gradient(ellipse 70% 60% at 50% 25%, #000 0%, transparent 100%);
   }
-  .fb-placa { background: var(--color-neutral-900); padding: clamp(1.5rem, 4vw, 3rem); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
+  /* --fc-error: rojo claro para los avisos de error sobre el fondo oscuro (lib/formulario-cotizacion.ts). */
+  .fb-placa { --fc-error: var(--color-error-300); background: var(--color-neutral-900); padding: clamp(1.5rem, 4vw, 3rem); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%); }
 
   .fb-avance { display: flex; justify-content: space-between; gap: 1rem; list-style: none; margin: 0; padding: 0; }
   .fb-marca { display: flex; align-items: center; gap: 0.6rem; color: var(--color-neutral-400); font-weight: 600; font-size: 0.9375rem; transition: color 300ms; }
@@ -172,7 +172,7 @@ const campo = 'fb-campo';
   .fb-paso .grid .grid { padding-top: 0; }
   .fb-ayuda + .grid { padding-top: 0; }
 
-  .fb-etq { display: grid; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+  .fb-etq { display: grid; gap: 0.5rem; align-content: start; font-size: 0.875rem; font-weight: 600; }
   .fb-opc { font-weight: 400; color: var(--color-neutral-400); }
   :global(.fb-campo) {
     height: 3rem; width: 100%; border: 0; border-bottom: 2px solid rgb(255 255 255 / 18%); background: rgb(255 255 255 / 6%);

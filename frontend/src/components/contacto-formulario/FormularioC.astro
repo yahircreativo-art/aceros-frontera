@@ -6,14 +6,16 @@
  * blanco. Los materiales se eligen en un selector desplegable con las
  * familias y sus productos (Láminas → Metal desplegado, Perforada…), con
  * casillas para marcar varios; lo elegido se muestra como etiquetas que se
- * quitan con un toque. "Otro" abre un campo.
+ * quitan con un toque. "Otro" abre un campo. Debajo, la ciudad de
+ * preferencia y sus sucursales sugeridas (CiudadSucursal.astro, como en A).
  * Sin JS el selector se abre y cierra igual (es un <details>).
  * Al enviar se abre WhatsApp (lib/formulario-cotizacion.ts).
  */
 import Cota from '../ui/Cota.astro';
 import Button from '../ui/Button.astro';
 import Pictogram from '../ui/Pictogram.astro';
-import { materiales, OTRO, opcionesSucursal, contactoDirecto, cotaFormulario } from './formulario-data';
+import CiudadSucursal from './CiudadSucursal.astro';
+import { materiales, OTRO, contactoDirecto, cotaFormulario } from './formulario-data';
 import { whatsappUrl } from '../../lib/seo';
 
 const campo = 'fcc-campo';
@@ -74,17 +76,8 @@ const campo = 'fcc-campo';
         </div>
         <label data-fc-otro hidden class="fcc-etq sm:col-span-2">¿Qué otro material?<input name="material_otro" type="text" class={campo} placeholder="Escribe el material o la pieza" /></label>
 
-        <label class="fcc-etq">Medidas y cantidad<input name="medidas" type="text" class={campo} placeholder="Ej. Ángulo 1×1/8, 10 tramos" /></label>
-        <label class="fcc-etq">Sucursal
-          <span class="relative block">
-            <select name="sucursal" class={`${campo} appearance-none pr-10`}>
-              <option value="">La que me quede más cerca</option>
-              {opcionesSucursal.map((s) => <option>{s}</option>)}
-            </select>
-            <svg viewBox="0 0 12 8" class="fcc-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </span>
-        </label>
-        <label class="fcc-etq sm:col-span-2"><span>Mensaje <span class="fcc-opc">(opcional)</span></span><textarea name="mensaje" rows="3" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto o si necesitas corte o entrega"></textarea></label>
+        <CiudadSucursal campo={campo} />
+        <label class="fcc-etq sm:col-span-2"><span>Mensaje <span class="fcc-opc">(opcional)</span></span><textarea name="mensaje" rows="3" class={`${campo} h-auto py-3`} placeholder="Cuéntanos de tu proyecto: medidas, cantidad o si necesitas corte o entrega"></textarea></label>
 
         <div class="sm:col-span-2">
           <Button type="submit" variant="primary" size="lg" icon="whatsapp" iconPosition="right" label="Enviar por WhatsApp" className="w-full sm:w-fit" />
@@ -151,6 +144,8 @@ const campo = 'fcc-campo';
   }
   :global(.fcc-campo):focus, :global(.fcc-campo):focus-visible { border-bottom-color: var(--color-green-800); background: var(--color-neutral-0); box-shadow: inset 0 0 0 1px var(--color-neutral-200); }
   :global(.fcc-campo)::placeholder { color: var(--color-text-muted); }
+  /* El mensaje usa sus tres filas (la altura fija de 3rem es para una línea). */
+  :global(textarea.fcc-campo) { height: auto; }
   .fcc-flecha { position: absolute; right: 1rem; top: 50%; width: 0.75rem; translate: 0 -50%; pointer-events: none; color: var(--color-text-secondary); transition: rotate 200ms; }
 
   /* Selector desplegable. */

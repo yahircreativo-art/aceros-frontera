@@ -1,0 +1,89 @@
+---
+/**
+ * Ciudad de preferencia y sucursales sugeridas (formularios de cotización A y C).
+ * Al elegir la ciudad aparecen sus sucursales como placas con nombre y
+ * dirección, más "La que me quede más cerca" (elegida de inicio). Mexicali,
+ * con una sola sucursal, la deja elegida; al cambiar de ciudad se vuelve a
+ * "la más cerca". Sin JS se ven todas las sucursales.
+ * Va dentro de una rejilla de dos columnas (ocupa las dos). La lógica está en
+ * lib/formulario-cotizacion.ts (enlazarSucursales, hooks data-fc-*).
+ * Datos: ciudadesSucursal (formulario-data.ts, desde data/sucursales.ts).
+ */
+import { ciudadesSucursal } from './formulario-data';
+import { assetUrl } from '../../lib/asset-url';
+
+interface Props {
+  /** Clase de los campos del formulario que lo usa (fa-campo, fcc-campo). */
+  campo: string;
+}
+const { campo } = Astro.props;
+---
+
+<label class="cs-etq sm:col-span-2"><span>Ciudad de preferencia <span class="cs-opc">(opcional)</span></span>
+  <span class="relative block">
+    <select name="ciudad" data-fc-ciudad class={`${campo} appearance-none pr-10`}>
+      <option value="">Elige tu ciudad</option>
+      {ciudadesSucursal.map(({ ciudad }) => <option>{ciudad}</option>)}
+    </select>
+    <svg viewBox="0 0 12 8" class="cs-flecha" fill="none" aria-hidden="true"><path d="M1 1.5l5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  </span>
+</label>
+
+<!-- Con JS solo se ven las sucursales de la ciudad elegida. -->
+<fieldset data-fc-sucursales class="cs-sucursales sm:col-span-2">
+  <legend data-fc-suc-titulo class="mb-3 text-sm font-semibold">Sucursales sugeridas</legend>
+  <!-- "La más cerca" a lo ancho; debajo, una columna por sucursal de la ciudad (--cols, desde JS). -->
+  <div data-fc-rejilla class="grid grid-cols-[minmax(0,1fr)] gap-2 [--cols:3] sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]">
+    <label class="cs-suc cs-suc-cerca sm:col-span-full" data-fc-cerca>
+      <input type="radio" name="sucursal" value="" checked class="sr-only" />
+      <span class="cs-caja chamfer [--chamfer:10px]">
+        <svg class="size-5 shrink-0" aria-hidden="true"><use href={`${assetUrl('/icons.svg')}#pin`} /></svg>
+        <span class="cs-nombre">La que me quede más cerca</span>
+      </span>
+    </label>
+    {
+      ciudadesSucursal.flatMap(({ ciudad, sucursales }) =>
+        sucursales.map((s) => (
+          <label class="cs-suc" data-ciudad={ciudad}>
+            <input type="radio" name="sucursal" value={s.valor} class="sr-only" />
+            <span class="cs-caja chamfer [--chamfer:10px]">
+              <span class="min-w-0">
+                <span class="cs-nombre">{s.corto}</span>
+                <span class="cs-dir">{s.direccion}</span>
+              </span>
+            </span>
+          </label>
+        )),
+      )
+    }
+  </div>
+</fieldset>
+
+<style>
+  .cs-etq { display: grid; gap: 0.5rem; align-content: start; font-size: 0.875rem; font-weight: 600; }
+  .cs-opc { font-weight: 400; color: var(--color-text-secondary); }
+  .cs-flecha { position: absolute; right: 1rem; top: 50%; width: 0.75rem; translate: 0 -50%; pointer-events: none; color: var(--color-text-secondary); }
+
+  /* Placas como las de material, con nombre y dirección. */
+  .cs-sucursales { min-width: 0; margin: 0; padding: 0; border: 0; }
+  :global(html.js) .cs-sucursales:not([hidden]) { animation: cs-aparece 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes cs-aparece { from { opacity: 0; translate: 0 8px; } }
+  .cs-suc { cursor: pointer; }
+  .cs-suc[hidden] { display: none; }
+  .cs-caja {
+    display: flex; align-items: center; gap: 0.75rem; height: 100%; min-height: 4rem; padding: 0.75rem 1rem;
+    background: var(--color-neutral-100); color: var(--color-text-primary); transition: background 200ms, color 200ms;
+  }
+  .cs-suc-cerca .cs-caja { min-height: 3.25rem; }
+  .cs-nombre { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; }
+  .cs-dir { display: block; margin-top: 0.2rem; font-size: 0.8125rem; font-weight: 400; line-height: 1.3; color: var(--color-text-secondary); transition: color 200ms; }
+  .cs-suc:hover .cs-caja { background: var(--color-neutral-200); }
+  .cs-suc input:checked + .cs-caja { background: var(--color-green-800); color: var(--color-text-inverse); }
+  .cs-suc input:checked + .cs-caja .cs-dir { color: var(--color-neutral-300); }
+  .cs-suc input:checked + .cs-caja svg { color: var(--color-accent-primary); }
+  .cs-suc input:focus-visible + .cs-caja { box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .cs-sucursales:not([hidden]) { animation: none; }
+    .cs-caja, .cs-dir { transition: none; }
+  }
+</style>

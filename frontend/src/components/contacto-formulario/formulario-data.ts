@@ -6,7 +6,7 @@
  * Ferretería como Accesorio y Herramienta como Herramienta.
  */
 import { familias } from '../../data/familias';
-import { sucursales } from '../../data/sucursales';
+import { sucursales, sucursalesPorCantidad } from '../../data/sucursales';
 import { siteSeo } from '../../lib/seo';
 import type { PictogramName } from '../ui/Pictogram.astro';
 
@@ -28,6 +28,23 @@ export const materiales: MaterialFormulario[] = [
 export const OTRO = 'Otro';
 
 export const opcionesSucursal = sucursales.map((s) => s.nombre);
+
+/**
+ * Ciudades con sus sucursales (de la ciudad con más sucursales a la que tiene
+ * menos, como en Contacto), para "Ciudad de preferencia" y las sucursales
+ * sugeridas de los formularios A y C (CiudadSucursal.astro). `valor` es el nombre completo que va en el
+ * mensaje; `corto` quita "Sucursal" y la ciudad ("Sucursal Ensenada Hidalgo" → "Hidalgo").
+ */
+export const ciudadesSucursal = [...new Set(sucursalesPorCantidad().map((s) => s.ciudad))].map((ciudad) => ({
+  ciudad,
+  sucursales: sucursales
+    .filter((s) => s.ciudad === ciudad)
+    .map((s) => ({
+      valor: s.nombre,
+      corto: s.nombre.replace(/^Sucursal /, '').replace(new RegExp(`^${ciudad} `), '') || s.nombre,
+      direccion: `${s.direccion}, ${s.colonia}`,
+    })),
+}));
 
 export const contactoDirecto = {
   telefono: siteSeo.phone,
