@@ -1,0 +1,253 @@
+---
+/**
+ * Nosotros · Testimonios E · Reproductor con lista.
+ * Fondo verde oscuro. A la izquierda una pantalla grande con el video
+ * vertical; a la derecha la frase del cliente en grande, su nombre y oficio,
+ * y debajo la lista de todos los testimonios (miniatura, nombre y oficio).
+ * - Al elegir uno de la lista, pasa a la pantalla, cambia la frase y se
+ *   reproduce con sonido. La fila del que está en pantalla se marca y una
+ *   barra amarilla avanza con el video.
+ * - Al terminar uno sigue el siguiente, como una lista de reproducción; al
+ *   terminar el último vuelve a su portada.
+ * - Si la sección sale de la pantalla, se pausa.
+ * - Al llegar a la sección, la pantalla y las filas entran escalonadas.
+ * Sin JS: el primer video con sus controles y la lista abre cada video.
+ * Con movimiento reducido: sin animaciones.
+ * Datos: src/data/testimonios-video.ts (PENDIENTE: hoy son de ejemplo, sale el aviso).
+ */
+import { testimoniosVideo, hayVideosDeEjemplo } from '../../data/testimonios-video';
+import { assetUrl } from '../../lib/asset-url';
+
+const [primero] = testimoniosVideo;
+const datos = testimoniosVideo.map((t) => ({
+  nombre: t.nombre,
+  detalle: t.detalle,
+  cita: t.cita,
+  video: assetUrl(t.video),
+  poster: assetUrl(t.poster),
+}));
+---
+
+{primero && (
+<section id="testimonios" data-tse aria-labelledby="tse-titulo" class="tse relative scroll-mt-24 overflow-hidden bg-green-950 py-20 text-text-inverse lg:py-28">
+  <div aria-hidden="true" class="pattern-placa absolute inset-0 opacity-[0.06]"></div>
+
+  <div class="container-page relative">
+    <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+      <div>
+        <h2 id="tse-titulo" class="max-w-[18ch] font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.9] font-extrabold uppercase">Lo que dicen quienes compran aquí</h2>
+      </div>
+      <div class="flex flex-col items-start gap-4 lg:items-end">
+        {hayVideosDeEjemplo && (
+          <p class="chamfer w-fit bg-accent-primary px-3 py-1.5 text-xs font-semibold text-text-on-accent [--chamfer:6px]">
+            Videos de ejemplo: cambiar por los reales antes de publicar
+          </p>
+        )}
+      </div>
+    </div>
+
+    <div class="tse-cuerpo" data-tse-cuerpo>
+      <!-- Pantalla -->
+      <div class="tse-pantalla">
+        <div class="tse-marco">
+          <video src={assetUrl(primero.video)} poster={assetUrl(primero.poster)} preload="none" playsinline controls data-tse-video aria-label={`Testimonio de ${primero.nombre}`} />
+          <button type="button" class="tse-play" data-tse-play aria-label={`Ver el testimonio de ${primero.nombre}`}>
+            <span class="tse-play-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Frase y lista -->
+      <div class="min-w-0">
+        <figure class="tse-cita-caja" data-tse-cita aria-live="polite">
+          <blockquote class="tse-cita" data-tse-frase>“{primero.cita}”</blockquote>
+          <figcaption class="mt-5">
+            <p class="font-display text-2xl leading-none font-extrabold uppercase" data-tse-nombre>{primero.nombre}</p>
+            <p class="mt-1 text-sm text-neutral-300" data-tse-detalle>{primero.detalle}</p>
+          </figcaption>
+        </figure>
+
+        <ul class="tse-lista" role="list" aria-label="Testimonios en video">
+          {testimoniosVideo.map((t, i) => (
+            <li style={`--i:${i}`} class="tse-item">
+              <a href={assetUrl(t.video)} target="_blank" rel="noopener" class="tse-fila" data-tse-fila={i} aria-current={i === 0 ? 'true' : undefined}>
+                <span class="tse-mini"><img src={assetUrl(t.poster)} alt="" loading="lazy" decoding="async" /></span>
+                <span class="min-w-0">
+                  <span class="block truncate font-display text-lg leading-tight font-extrabold uppercase">{t.nombre}</span>
+                  <span class="block truncate text-sm text-neutral-300">{t.detalle}</span>
+                </span>
+                <span class="tse-estado" data-tse-estado>{t.duracion ?? ''}</span>
+                <span class="tse-progreso" aria-hidden="true"><span data-tse-barra></span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" data-tse-datos set:html={JSON.stringify(datos)} />
+</section>
+)}
+
+<script>
+  import { alAparecer } from '../../lib/scroll-progreso';
+
+  type Dato = { nombre: string; detalle: string; cita: string; video: string; poster: string };
+
+  const raiz = document.querySelector<HTMLElement>('[data-tse]');
+  if (raiz) {
+    raiz.classList.add('is-js');
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const datos: Dato[] = JSON.parse(raiz.querySelector('[data-tse-datos]')?.textContent || '[]');
+    const $ = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
+    const video = $<HTMLVideoElement>('[data-tse-video]');
+    const play = $<HTMLButtonElement>('[data-tse-play]');
+    const cita = $('[data-tse-cita]');
+    const filas = [...raiz.querySelectorAll<HTMLAnchorElement>('[data-tse-fila]')];
+    const duraciones = filas.map((f) => f.querySelector('[data-tse-estado]')?.textContent ?? '');
+    let actual = 0;
+
+    if (!quieto) {
+      raiz.classList.add('is-anima');
+      alAparecer([$('[data-tse-cuerpo]')], 0.15);
+    }
+
+    video.controls = false;
+
+    const marcar = () => {
+      const sonando = raiz.classList.contains('is-sonando');
+      filas.forEach((f, j) => {
+        if (j === actual) f.setAttribute('aria-current', 'true'); else f.removeAttribute('aria-current');
+        const estado = f.querySelector('[data-tse-estado]');
+        if (estado) estado.textContent = j === actual ? (sonando ? 'Reproduciendo' : 'En pantalla') : duraciones[j];
+        if (j !== actual) f.style.setProperty('--progreso', '0');
+      });
+    };
+    /* Vuelve a la portada del que está en pantalla. */
+    const reposo = () => {
+      raiz.classList.remove('is-sonando');
+      video.pause();
+      video.controls = false;
+      video.currentTime = 0;
+      video.load();
+      filas[actual]?.style.setProperty('--progreso', '0');
+      marcar();
+    };
+    const reproducir = () => {
+      raiz.classList.add('is-sonando');
+      video.controls = true;
+      video.play().catch(() => {});
+      video.focus({ preventScroll: true });
+      marcar();
+    };
+    /* Pasa un testimonio a la pantalla. */
+    const elegir = (k: number, sonar: boolean) => {
+      const d = datos[k];
+      if (!d) return;
+      if (k !== actual) {
+        actual = k;
+        raiz.classList.remove('is-sonando');
+        video.pause();
+        video.src = d.video;
+        video.poster = d.poster;
+        video.setAttribute('aria-label', `Testimonio de ${d.nombre}`);
+        play.setAttribute('aria-label', `Ver el testimonio de ${d.nombre}`);
+        $('[data-tse-frase]').textContent = `“${d.cita}”`;
+        $('[data-tse-nombre]').textContent = d.nombre;
+        $('[data-tse-detalle]').textContent = d.detalle;
+        if (!quieto) {
+          cita.classList.remove('is-cambio');
+          void cita.offsetWidth;
+          cita.classList.add('is-cambio');
+        }
+      } else video.currentTime = 0;
+      if (sonar) reproducir(); else reposo();
+    };
+
+    play.addEventListener('click', reproducir);
+    /* En celular la lista queda abajo: al elegir, sube a la pantalla si no se ve completa. */
+    const pantalla = $('.tse-pantalla');
+    filas.forEach((f, j) => f.addEventListener('click', (e) => {
+      e.preventDefault();
+      elegir(j, true);
+      const r = pantalla.getBoundingClientRect();
+      if (r.top < 72 || r.bottom > window.innerHeight) pantalla.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' });
+    }));
+
+    /* Barra de avance en la fila del que suena. */
+    video.addEventListener('timeupdate', () => {
+      if (video.duration) filas[actual]?.style.setProperty('--progreso', String(video.currentTime / video.duration));
+    });
+    /* Al terminar, sigue el siguiente; tras el último, vuelve a la portada. */
+    video.addEventListener('ended', () => {
+      if (actual < datos.length - 1) elegir(actual + 1, true); else reposo();
+    });
+
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) video.pause(); }).observe(raiz);
+    marcar();
+  }
+</script>
+
+<style>
+  .tse-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; margin-top: 3rem; }
+  @media (min-width: 48rem) { .tse-cuerpo { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); align-items: start; } }
+  @media (min-width: 64rem) { .tse-cuerpo { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 4rem; margin-top: 4rem; } }
+
+  /* Pantalla vertical. */
+  .tse-pantalla { width: 100%; max-width: 20rem; margin-inline: auto; }
+  @media (min-width: 48rem) { .tse-pantalla { max-width: none; } }
+  .tse-marco {
+    position: relative; aspect-ratio: 9 / 16; overflow: hidden; background: var(--color-neutral-950);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%);
+  }
+  .tse-marco video { width: 100%; height: 100%; object-fit: cover; }
+  .tse-marco video:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .tse-play { display: none; }
+  .tse.is-js .tse-play {
+    position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer;
+    background: linear-gradient(to top, rgb(0 0 0 / 55%), rgb(0 0 0 / 0%) 45%); transition: opacity 300ms;
+  }
+  .tse-play-icono {
+    display: grid; place-items: center; width: 5rem; height: 5rem; background: var(--color-accent-primary); color: var(--color-neutral-950);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    transition: scale 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .tse-play-icono svg { width: 45%; height: 45%; fill: currentColor; }
+  .tse-play:hover .tse-play-icono { scale: 1.1; }
+  .tse-play:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .tse.is-js.is-sonando .tse-play { opacity: 0; pointer-events: none; }
+
+  /* Frase en grande. */
+  .tse-cita { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.25rem); font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+  .tse-cita-caja.is-cambio { animation: tse-cambio 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes tse-cambio { from { opacity: 0; translate: 0 0.75rem; } }
+
+  /* Lista: una fila por testimonio. */
+  .tse-lista { margin: 2.5rem 0 0; padding: 0; list-style: none; border-top: 1px solid rgb(255 255 255 / 14%); }
+  .tse-item { border-bottom: 1px solid rgb(255 255 255 / 14%); }
+  .tse-fila {
+    position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 1rem;
+    padding: 0.75rem 1rem 0.75rem 0.75rem; transition: background 200ms;
+  }
+  .tse-fila:hover { background: rgb(255 255 255 / 5%); }
+  .tse-fila[aria-current='true'] { background: rgb(255 255 255 / 8%); box-shadow: inset 4px 0 0 var(--color-accent-primary); }
+  .tse-fila:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-accent-primary); }
+  .tse-mini { display: block; aspect-ratio: 9 / 16; overflow: hidden; background: var(--color-neutral-900); }
+  .tse-mini img { width: 100%; height: 100%; object-fit: cover; }
+  .tse-estado { font-size: 0.75rem; font-weight: 700; color: var(--color-text-accent); white-space: nowrap; }
+  .tse-progreso { position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; }
+  .tse-progreso span { display: block; height: 100%; background: var(--color-accent-primary); transform-origin: left; scale: var(--progreso, 0) 1; }
+
+  /* Entrada: la pantalla y luego las filas. */
+  .tse.is-anima .tse-pantalla, .tse.is-anima .tse-cita-caja, .tse.is-anima .tse-item { opacity: 0; translate: 0 2rem; }
+  .tse.is-anima .is-visible .tse-pantalla, .tse.is-anima .is-visible .tse-cita-caja, .tse.is-anima .is-visible .tse-item {
+    opacity: 1; translate: 0 0; transition: opacity 600ms ease, translate 800ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .tse.is-anima .is-visible .tse-cita-caja { transition-delay: 120ms; }
+  .tse.is-anima .is-visible .tse-item { transition-delay: calc(240ms + var(--i) * 90ms); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tse-play, .tse-play-icono, .tse-fila { transition: none; }
+  }
+</style>

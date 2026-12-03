@@ -3,7 +3,7 @@
  * SERVICIOS I · "Flujo de taller" (árbol que se despliega)
  * Fondo de plano (retícula fina). Los servicios agrupados por lo que hacemos:
  * Fabricamos (lámina, armex, estribos), Cortamos (placa), Entregamos
- * (distribución) y Respaldamos (centro de servicio).
+ * (distribución y servicio a domicilio) y Respaldamos (centro de servicio).
  *
  * Nivel 1: al presionar una etapa se despliega su nivel con los servicios.
  * Nivel 2: al presionar un servicio se abre su ficha (foto, descripción, botón).
@@ -26,7 +26,7 @@ import { servicios, infoUrl, cotaServicios, encabezado, type Servicio } from './
 const mapa: { verbo: string; ids: string[] }[] = [
   { verbo: 'Fabricamos', ids: ['fabricacion-de-lamina', 'fabricacion-de-armex', 'estribos'] },
   { verbo: 'Cortamos', ids: ['corte-de-placa'] },
-  { verbo: 'Entregamos', ids: ['venta-y-distribucion'] },
+  { verbo: 'Entregamos', ids: ['venta-y-distribucion', 'servicio-a-domicilio'] },
   { verbo: 'Respaldamos', ids: ['venta-y-servicio-de-herramienta'] },
 ];
 const usados = new Set(mapa.flatMap((e) => e.ids));

@@ -25,6 +25,7 @@ export const servicios = [
   { id: 'estribos', titulo: 'Estribos', desc: 'Estribos y anillos doblados en serie.', imagen: '/images/dsc06588.webp' },
   { id: 'corte-de-placa', titulo: 'Corte de placa', desc: 'Placa A36 cortada a tu especificación.', imagen: '/images/dsc06752.webp' },
   { id: 'venta-y-distribucion', titulo: 'Distribución de acero', desc: 'Acero a todo Baja California desde 6 sucursales.', imagen: '/images/hero-bg.webp' },
+  { id: 'servicio-a-domicilio', titulo: 'Servicio a domicilio', desc: 'Entrega de tu material en Tijuana, Mexicali y Ensenada.', imagen: '/images/bodegones-imagenes/bodegon-construccion.webp' },
   { id: 'venta-y-servicio-de-herramienta', titulo: 'Centro de servicio autorizado', desc: 'Makita, Bosch y Lincoln Electric.', imagen: '/images/dsc06784.webp' },
 ].map((s) => ({ ...s, href: rutaInterna(`/servicios/#${s.id}`), imagen: assetUrl(s.imagen) }));
 

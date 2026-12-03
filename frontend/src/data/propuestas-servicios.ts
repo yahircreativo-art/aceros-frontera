@@ -17,7 +17,7 @@ export interface PropuestaServicios {
 }
 
 export const propuestasServicios: PropuestaServicios[] = [
-  { id: 'portada', titulo: 'Portada', letras: ['A', 'B', 'C'], actual: 'A' },
+  { id: 'portada', titulo: 'Portada', letras: ['A', 'B'], actual: 'A' },
   { id: 'detalle', titulo: 'Detalle', letras: ['A', 'C', 'D', 'E'], actual: 'A' },
   /* '' = home/CentroServicio.astro (reparación y garantía, sin patrón). */
   { id: 'centro', titulo: 'Centro', letras: ['A', 'B', 'C'], actual: '', sinVariante: 'la actual' },

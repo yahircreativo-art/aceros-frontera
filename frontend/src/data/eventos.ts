@@ -106,6 +106,12 @@ export const eventos: Evento[] = [
     portada: { tipo: 'imagen', src: '/images/dsc06588.webp', alt: 'Anillos para castillos' },
     tamano: 'alto',
   },
+  {
+    slug: 'herramienta-y-ferreteria',
+    titulo: 'Herramienta y ferretería',
+    resumen: EJEMPLO,
+    portada: { tipo: 'imagen', src: '/images/bodegones-imagenes/bodegon-ferreteria.webp', alt: 'Herramienta, pintura y equipo de ferretería' },
+  },
 ];
 
 /** "14 de marzo de 2026", o "Fecha por confirmar" si no hay fecha. */

@@ -3,7 +3,8 @@
 export type PictogramName =
   | 'viga' | 'angulo' | 'tubos' | 'lamina' | 'varilla'
   | 'malla' | 'placa' | 'tornillo' | 'taladro' | 'herramienta'
-  | 'bote' | 'aerosol' | 'puerta' | 'soldadura' | 'disco' | 'voluta' | 'lija' | 'cartucho' | 'bidon';
+  | 'bote' | 'aerosol' | 'puerta' | 'soldadura' | 'disco' | 'voluta' | 'lija' | 'cartucho' | 'bidon'
+  | 'camion';
 
 interface Props {
   name: PictogramName;
@@ -33,6 +34,8 @@ const PATHS: Record<PictogramName, string> = {
   lija: '<path d="M6 6H26V26H6V6Z"/><path d="M11 11V11M16 11V11M21 11V11M13.5 16V16M18.5 16V16M11 21V21M16 21V21M21 21V21"/>',
   cartucho: '<path d="M5 12H21V20H5V12Z"/><path d="M21 13L30 16L21 19"/><path d="M5 16H1"/><path d="M9 12V20"/>',
   bidon: '<path d="M8 11L13 6H25V29H8V11Z"/><path d="M10 6V2H14V6"/><path d="M17 10H22"/><path d="M8 17H25"/>',
+  /* Servicio a domicilio: camión con acero en la caja. */
+  camion: '<path d="M5 22H2V7H19V22"/><path d="M11 22H21"/><path d="M19 11H25L30 17V22H27"/><path d="M23 11V17H30"/><path d="M6 12H15M6 16H15"/><circle cx="8" cy="23" r="3"/><circle cx="24" cy="23" r="3"/>',
 };
 ---
 

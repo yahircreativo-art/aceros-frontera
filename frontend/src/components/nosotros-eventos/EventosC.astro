@@ -1,0 +1,18 @@
+---
+/**
+ * Nosotros · Eventos C · Collage simétrico.
+ * Las mismas fotos impresas y giradas de la propuesta B (marco blanco, cinta
+ * amarilla, caída al entrar y visor), acomodadas en filas de 4 con una foto
+ * grande: primera en la fila de arriba y última en la de abajo, con los giros
+ * en espejo. En celular, 2 por fila del mismo tamaño.
+ * Todo vive en EventosB.astro con `simetrica`.
+ */
+import EventosB from './EventosB.astro';
+import type { Evento } from '../../data/eventos';
+
+interface Props {
+  eventos?: Evento[];
+}
+---
+
+<EventosB {...Astro.props} simetrica />

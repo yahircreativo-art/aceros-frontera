@@ -20,12 +20,13 @@ export const propuestasNosotros: PropuestaNosotros[] = [
   /* '' = la portada de HistoriaLogo (el logo grande que viaja a la historia). */
   { id: 'portada', titulo: 'Portada', letras: ['A', 'B', 'C'], actual: 'C', sinVariante: 'la anterior' },
   /* '' = nosotros/LineaTiempo.astro (recorrido horizontal como las tarjetas C). */
-  { id: 'historia', titulo: 'Historia', letras: ['A', 'C', 'D', 'E'], actual: 'E', sinVariante: 'la anterior' },
+  { id: 'historia', titulo: 'Historia', letras: ['A', 'D', 'E'], actual: 'E', sinVariante: 'la anterior' },
   { id: 'tarjetas', titulo: 'Tarjetas', letras: ['C', 'D'], actual: 'D' },
-  /* A = nosotros/Eventos.astro (cuadrícula que se despliega); B = collage de fotos. */
-  { id: 'eventos', titulo: 'Eventos', letras: ['A', 'B'], actual: 'B' },
+  /* A = nosotros/Eventos.astro (cuadrícula que se despliega); B = collage de fotos; C = el collage simétrico; D = publicaciones tipo Instagram. */
+  { id: 'eventos', titulo: 'Eventos', letras: ['A', 'B', 'C', 'D'], actual: 'B' },
   /* components/nosotros-testimonios/. '' = la página publicada no tiene esta sección. */
-  { id: 'testimonios', titulo: 'Testimonios', letras: ['A', 'B', 'C'], actual: 'A', sinVariante: 'sin sección' },
+  /* A = cuadrícula de videos; D = slider; E = reproductor con lista. */
+  { id: 'testimonios', titulo: 'Testimonios', letras: ['A', 'D', 'E'], actual: 'A', sinVariante: 'sin sección' },
 ];
 
 export type SeleccionNosotros = Record<SeccionNosotros, string>;

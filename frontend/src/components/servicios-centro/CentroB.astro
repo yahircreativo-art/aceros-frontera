@@ -31,7 +31,7 @@ import { centro, marcasCentro } from '../servicios-propuestas/servicios-data';
     <div class="reveal flex min-w-0 flex-col items-start gap-10 [--reveal-delay:150ms] lg:col-start-1 lg:row-start-2 lg:justify-end">
       <ul class="w-full border-t border-white/15">
         {centro.puntos.map((punto) => (
-          <li class="border-b border-white/15 py-4 text-base font-medium">{punto}</li>
+          <li class="border-b border-white/15 py-4 text-base font-medium">{punto.titulo}</li>
         ))}
       </ul>
       <Button

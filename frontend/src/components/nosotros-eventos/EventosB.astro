@@ -9,6 +9,10 @@
  * Al abrir una se ve en grande con su información, y se recorren sus fotos y
  * videos (flechas, teclado, deslizar en celular; Esc cierra).
  * Sin JS o con movimiento reducido: todas visibles desde el inicio.
+ * Con `simetrica` (propuesta C, EventosC.astro): filas de 4 fotos giradas con
+ * una grande, que va primero en una fila y al final en la siguiente; la fila
+ * de abajo repite los giros de la de arriba al revés (simetría de punto).
+ * En celular, 2 por fila del mismo tamaño.
  * Datos: `eventos` en data/eventos.ts (PENDIENTE: eventos reales).
  */
 import Cota from '../ui/Cota.astro';
@@ -17,12 +21,25 @@ import { assetUrl } from '../../lib/asset-url';
 
 interface Props {
   eventos?: Evento[];
+  /** Fotos derechas, iguales y en filas centradas (propuesta C). */
+  simetrica?: boolean;
 }
-const { eventos = eventosDatos } = Astro.props;
+const { eventos = eventosDatos, simetrica = false } = Astro.props;
 
 /* Giro y desacomodo de cada foto (se repiten en ciclo). */
 const giros = [-4, 3, -2, 5, -3, 2, -5, 4];
 const bajadas = [0, 1.75, -0.5, 2.25, 0.75, -1, 1.25, 0];
+
+/* Simétrica: en filas de 4, la fila de abajo es la de arriba girada 180°
+   (la grande pasa de primera a última, giros al revés y desacomodo invertido). */
+const girosSim = [-4, 3, -2, 5];
+const bajadasSim = [0, 1.25, -0.75, 1.5];
+const disposicion = (i: number, e: Evento) => {
+  if (!simetrica) return { grande: e.tamano === 'grande', r: giros[i % giros.length], y: bajadas[i % bajadas.length] };
+  const espejo = Math.floor(i / 4) % 2 === 1;
+  const k = espejo ? 3 - (i % 4) : i % 4;
+  return { grande: k === 0, r: girosSim[k], y: espejo ? -bajadasSim[k] : bajadasSim[k] };
+};
 
 const cota = `${eventos.length} ${eventos.length === 1 ? 'evento' : 'eventos'} en Baja California`;
 const esVideo = (m: MedioEvento) => m.tipo !== 'imagen';
@@ -42,16 +59,16 @@ const paraVisor = eventos.map((e) => ({
 }));
 ---
 
-<section id="eventos" data-evb aria-labelledby="evb-titulo" class="evb relative overflow-x-clip scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28">
+<section id="eventos" data-evb aria-labelledby="evb-titulo" class:list={['evb relative overflow-x-clip scroll-mt-24 bg-neutral-100 py-20 text-text-primary lg:py-28', simetrica && 'evb-simetrica']}>
   <div class="container-page">
     <h2 id="evb-titulo" class="font-display text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.9] font-extrabold uppercase">Eventos</h2>
     <Cota texto={cota} class="mt-4 text-green-800" />
 
     <ul data-evb-mesa class="evb-mesa" role="list">
-      {eventos.map((e, i) => (
+      {eventos.map((e, i) => { const d = disposicion(i, e); return (
         <li
-          class:list={['evb-item', e.tamano === 'grande' && 'evb-grande']}
-          style={`--i:${i};--r:${giros[i % giros.length]}deg;--y:${bajadas[i % bajadas.length]}rem`}
+          class:list={['evb-item', d.grande && 'evb-grande']}
+          style={`--i:${i};--r:${d.r}deg;--y:${d.y}rem`}
         >
           <button type="button" class="evb-foto" data-evb-abrir={i} aria-haspopup="dialog">
             <span class="evb-cinta" aria-hidden="true"></span>
@@ -72,7 +89,7 @@ const paraVisor = eventos.map((e) => ({
             </span>
           </button>
         </li>
-      ))}
+      ); })}
     </ul>
   </div>
 
@@ -211,6 +228,16 @@ const paraVisor = eventos.map((e) => ({
   @media (min-width: 64rem) {
     .evb-item { --w: clamp(15rem, 18vw, 17.5rem); --ky: 1; margin: 0 -0.5rem 3rem; }
     .evb-grande { --w: clamp(19rem, 25vw, 23rem); }
+  }
+
+  /* Simétrica: en celular 2 por fila iguales; desde tableta filas de 4 que
+     llenan el ancho (3 normales + 1 grande), un poco encimadas como en B. */
+  .evb-simetrica .evb-mesa { align-items: center; }
+  .evb-simetrica .evb-item { --w: calc(50% - 0.5rem); margin: 0 0.25rem 1.75rem; }
+  @media (min-width: 48rem) {
+    .evb-simetrica .evb-mesa { --m: 0.4rem; max-width: 68rem; margin-inline: auto; }
+    .evb-simetrica .evb-item { --w: calc((100% + 8 * var(--m)) * 0.229); margin: 0 calc(var(--m) * -1) 3rem; }
+    .evb-simetrica .evb-grande { --w: calc((100% + 8 * var(--m)) * 0.309); }
   }
 
   /* Foto impresa: marco blanco, pie más ancho, sombra sobre la mesa. */

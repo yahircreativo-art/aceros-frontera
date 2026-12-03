@@ -1,5 +1,6 @@
 /**
- * Testimonios en video de la página Nosotros (nosotros-testimonios/TestimoniosA.astro).
+ * Testimonios en video de la página Nosotros (nosotros-testimonios/:
+ * TestimoniosA en cuadrícula, D en slider y E en reproductor con lista).
  *
  * PENDIENTE: los 3 de abajo son de EJEMPLO. Usan el mismo video de muestra
  * (fotos de las sucursales, sin personas) y nombres de relleno. Mientras

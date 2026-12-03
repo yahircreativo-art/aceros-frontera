@@ -4,17 +4,22 @@
  * Fondo negro liso: foto con esquina cortada y, al lado, las marcas como
  * cota, titular, descripción, lo que incluye como lista con líneas finas
  * (igual que la ficha de Detalle A) y el botón "Agendar servicio".
+ * Cada renglón de la lista se despliega (uno a la vez) con su información y
+ * un botón para preguntar por WhatsApp sobre eso; el signo + gira a −.
+ * Sin JS: todos abiertos. Movimiento reducido: se abren sin animación.
  * Datos en servicios-propuestas/servicios-data.ts (`centro`).
  */
 import Button from '../ui/Button.astro';
 import Cota from '../ui/Cota.astro';
 import { centro } from '../servicios-propuestas/servicios-data';
+import { whatsappUrl } from '../../lib/seo';
+import { assetUrl } from '../../lib/asset-url';
 
 const { puntos, marcas } = centro;
 const listaMarcas = marcas.length > 1 ? `${marcas.slice(0, -1).join(', ')} y ${marcas.at(-1)}` : marcas[0];
 ---
 
-<section id="centro-de-servicio" class="scroll-mt-24 bg-surface-inverse py-20 text-text-inverse lg:py-28">
+<section id="centro-de-servicio" data-csv class="scroll-mt-24 bg-surface-inverse py-20 text-text-inverse lg:py-28">
   <div class="container-page grid grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-2 lg:gap-20">
     <div class="reveal chamfer aspect-[4/3] overflow-hidden [--chamfer:24px]">
       <img src={centro.imagen} alt={centro.alt} loading="lazy" decoding="async" class="size-full object-cover" />
@@ -29,8 +34,26 @@ const listaMarcas = marcas.length > 1 ? `${marcas.slice(0, -1).join(', ')} y ${m
         {centro.descripcion}
       </p>
       <ul class="mt-8 border-t border-white/15">
-        {puntos.map((punto) => (
-          <li class="border-b border-white/15 py-3.5 text-[0.9375rem] font-medium">{punto}</li>
+        {puntos.map((p, i) => (
+          <li class="border-b border-white/15">
+            <h3>
+              <button type="button" id={`csv-b-${i}`} class="csv-boton" aria-expanded="false" aria-controls={`csv-p-${i}`} data-csv-boton>
+                <span>{p.titulo}</span>
+                <span class="csv-signo" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div id={`csv-p-${i}`} class="csv-panel" role="region" aria-labelledby={`csv-b-${i}`} data-csv-panel>
+              <div class="csv-panel-in">
+                <div class="pb-5">
+                  <p class="max-w-lg text-[0.9375rem] leading-relaxed text-neutral-300">{p.texto}</p>
+                  <a href={whatsappUrl(p.mensaje)} target="_blank" rel="noopener" class="csv-preguntar">
+                    Preguntar por WhatsApp
+                    <svg class="size-4" aria-hidden="true"><use href={`${assetUrl('/icons.svg')}#whatsapp`} /></svg>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </li>
         ))}
       </ul>
       <Button
@@ -46,3 +69,63 @@ const listaMarcas = marcas.length > 1 ? `${marcas.slice(0, -1).join(', ')} y ${m
     </div>
   </div>
 </section>
+
+<script>
+  /* Acordeón: uno abierto a la vez; los cerrados no reciben foco (inert). */
+  const raiz = document.querySelector<HTMLElement>('[data-csv]');
+  if (raiz) {
+    const botones = [...raiz.querySelectorAll<HTMLButtonElement>('[data-csv-boton]')];
+    const paneles = botones.map((b) => raiz.querySelector<HTMLElement>(`#${b.getAttribute('aria-controls')}`)!);
+    const poner = (k: number, abierto: boolean) => {
+      botones[k].setAttribute('aria-expanded', String(abierto));
+      paneles[k].classList.toggle('is-abierto', abierto);
+      paneles[k].inert = !abierto;
+    };
+    botones.forEach((b, k) => {
+      poner(k, false);
+      b.addEventListener('click', () => {
+        const abrir = b.getAttribute('aria-expanded') !== 'true';
+        botones.forEach((_, j) => poner(j, abrir && j === k));
+      });
+    });
+  }
+</script>
+
+<style>
+  .csv-boton {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.875rem 0;
+    text-align: left; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 500; line-height: 1.5; cursor: pointer; transition: color 200ms;
+  }
+  .csv-boton:hover, .csv-boton[aria-expanded='true'] { color: var(--color-accent-primary); }
+  .csv-boton:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
+
+  /* + que se vuelve − al abrir. */
+  .csv-signo { position: relative; flex: none; width: 0.875rem; height: 0.875rem; }
+  .csv-signo::before, .csv-signo::after {
+    content: ""; position: absolute; top: 50%; left: 0; width: 100%; height: 2px; translate: 0 -50%;
+    background: currentColor; transition: rotate 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .csv-signo::after { rotate: 90deg; }
+  .csv-boton[aria-expanded='true'] .csv-signo::after { rotate: 0deg; }
+
+  /* Panel: sin JS abierto; con JS se despliega de 0 a su altura. */
+  .csv-panel { display: grid; grid-template-rows: 1fr; }
+  :global(html.js) .csv-panel { grid-template-rows: 0fr; transition: grid-template-rows 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+  :global(html.js) .csv-panel.is-abierto { grid-template-rows: 1fr; }
+  .csv-panel-in { min-height: 0; overflow: hidden; }
+  :global(html.js) .csv-panel-in > div { opacity: 0; translate: 0 -0.5rem; transition: opacity 250ms, translate 350ms cubic-bezier(0.22, 1, 0.36, 1); }
+  :global(html.js) .csv-panel.is-abierto .csv-panel-in > div { opacity: 1; translate: 0 0; transition-delay: 80ms; }
+
+  .csv-preguntar {
+    display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.875rem;
+    font-size: 0.875rem; font-weight: 700; color: var(--color-accent-primary);
+    text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color 200ms;
+  }
+  .csv-preguntar:hover { text-decoration-color: currentColor; }
+  .csv-preguntar:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .csv-boton, .csv-signo::before, .csv-signo::after, .csv-preguntar { transition: none; }
+    :global(html.js) .csv-panel, :global(html.js) .csv-panel-in > div { transition: none; }
+  }
+</style>

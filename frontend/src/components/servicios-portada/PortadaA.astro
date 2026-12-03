@@ -28,7 +28,7 @@ const tarjetas = [...servicios, ...vuelta2].map((s: Servicio, i) => ({
   estilo: i % 2 === 0 ? ('foto' as const) : solidos[((i - 1) / 2) % solidos.length],
   copia: i >= servicios.length,
 }));
-const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribución', 'reparación'];
+const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribución', 'entrega', 'reparación'];
 ---
 
 <section id="servicios-portada" data-pa class="pa relative isolate overflow-hidden bg-neutral-50 text-text-primary">
@@ -40,7 +40,7 @@ const palabras = ['armex', 'lámina', 'estribos', 'corte de placa', 'distribuci�
       <span class="pa-rota" data-pa-rota aria-hidden="true">
         {palabras.map((p, i) => <span class:list={['pa-palabra', { 'is-on': i === 0 }]}>{p}</span>)}
       </span>
-      <span class="sr-only">armex, lámina, estribos, corte de placa, distribución y reparación</span>{' '}
+      <span class="sr-only">armex, lámina, estribos, corte de placa, distribución, entrega y reparación</span>{' '}
       para tu obra
     </h1>
     <p class="pa-in mx-auto mt-5 max-w-xl type-body-l text-text-secondary" style="--i:2">{encabezado.descripcion}</p>

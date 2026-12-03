@@ -96,6 +96,21 @@ export const servicios: Servicio[] = [
     pictograma: 'viga',
   },
   {
+    /* Texto confirmado en el sitio (Contacto y Preguntas): servicio a domicilio en las 3 ciudades. */
+    id: 'servicio-a-domicilio',
+    titulo: 'Servicio a domicilio',
+    tipo: 'Entrega',
+    descripcion:
+      'Contamos con servicio a domicilio en Tijuana, Mexicali y Ensenada. Pregunta por la entrega de tu material cuando cotices.',
+    resumen: 'Entrega de tu material en Tijuana, Mexicali y Ensenada.',
+    ficha: [
+      { etiqueta: 'Cobertura', valor: 'Tijuana, Mexicali y Ensenada' },
+      { etiqueta: 'Cómo pedirlo', valor: 'Pregunta por la entrega al cotizar' },
+    ],
+    imagen: assetUrl('/images/bodegones-imagenes/bodegon-construccion.webp'),
+    pictograma: 'camion',
+  },
+  {
     id: 'venta-y-servicio-de-herramienta',
     titulo: 'Centro de servicio autorizado',
     tipo: 'Servicio técnico',
@@ -110,9 +125,11 @@ export const servicios: Servicio[] = [
   },
 ];
 
-/** Servicios con bloque propio en /servicios (el centro de servicio usa home/CentroServicio.astro). */
-export const ID_CENTRO = 'venta-y-servicio-de-herramienta';
-export const serviciosDetalle = servicios.filter((s) => s.id !== ID_CENTRO);
+/** Servicios con pestaña o bloque en el detalle de /servicios (todos, también el centro de servicio). */
+export const serviciosDetalle = servicios;
+/** Ancla de la sección "Reparación y garantía" de /servicios (home/CentroServicio.astro y sus propuestas).
+    No es el id del servicio: ese lo usa su pestaña del detalle. */
+export const ID_CENTRO = 'reparacion-y-garantia';
 
 /** Enlace "Solicitar información" de cada servicio. */
 export const infoUrl = (s: Servicio) => whatsappUrl(`Hola, quiero información sobre el servicio de ${s.titulo}.`);
@@ -130,7 +147,32 @@ export const encabezado = {
 export const centro = {
   titulo: 'Reparación y garantía de tu herramienta',
   descripcion: 'Diagnóstico, mantenimiento y refacciones originales para la herramienta que usas todos los días.',
-  puntos: ['Herramienta eléctrica e inalámbrica', 'Refacciones originales', 'Garantía de fábrica', 'Mantenimiento preventivo'],
+  /** Lo que incluye. En /servicios (home/CentroServicio.astro) cada uno se despliega con su `texto`
+      y un botón de WhatsApp con su `mensaje`.
+      PENDIENTE: los textos se armaron solo con lo confirmado (marcas, diagnóstico, mantenimiento,
+      refacciones originales y garantía); confírmalos con el centro de servicio. No agregues tiempos ni costos. */
+  puntos: [
+    {
+      titulo: 'Herramienta eléctrica e inalámbrica',
+      texto: 'Reparamos herramienta eléctrica y de batería Makita y Bosch, y equipo para soldar Lincoln Electric. Empezamos con un diagnóstico para saber qué tiene.',
+      mensaje: 'Hola, quiero reparar mi herramienta eléctrica o inalámbrica.',
+    },
+    {
+      titulo: 'Refacciones originales',
+      texto: 'En cada reparación usamos refacciones originales de la marca. Si buscas una pieza en especial, pregúntanos por ella.',
+      mensaje: 'Hola, busco una refacción original para mi herramienta.',
+    },
+    {
+      titulo: 'Garantía de fábrica',
+      texto: 'Como centro de servicio autorizado de Makita, Bosch y Lincoln Electric, atendemos la garantía de fábrica de tu herramienta. Pregunta qué necesitas llevar.',
+      mensaje: 'Hola, quiero hacer válida la garantía de fábrica de mi herramienta.',
+    },
+    {
+      titulo: 'Mantenimiento preventivo',
+      texto: 'Revisamos y damos mantenimiento a tu herramienta antes de que falle, para que no se detenga tu trabajo. Pregunta cada cuánto conviene según el uso que le das.',
+      mensaje: 'Hola, quiero agendar mantenimiento preventivo para mi herramienta.',
+    },
+  ],
   marcas: ['Makita', 'Bosch', 'Lincoln Electric'],
   imagen: assetUrl('/images/dsc06784.webp'),
   alt: 'Taller del centro de servicio autorizado de Aceros Frontera',

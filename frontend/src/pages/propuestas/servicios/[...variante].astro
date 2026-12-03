@@ -10,7 +10,6 @@ import PanelPropuestas from '../../../components/PanelPropuestas.astro';
 import PortadaActual from '../../../components/servicios-portada/PortadaActual.astro';
 import PortadaA from '../../../components/servicios-portada/PortadaA.astro';
 import PortadaB from '../../../components/servicios-portada/PortadaB.astro';
-import PortadaC from '../../../components/servicios-portada/PortadaC.astro';
 import DetalleActual from '../../../components/servicios-detalle/DetalleActual.astro';
 import DetalleA from '../../../components/servicios-detalle/DetalleA.astro';
 import DetalleC from '../../../components/servicios-detalle/DetalleC.astro';
@@ -48,7 +47,7 @@ const { seleccion, vista } = Astro.props as { seleccion: SeleccionServicios; vis
 
 /* '' = la versión de siempre de cada sección. */
 const componentes: Record<SeccionServicios, Record<string, any>> = {
-  portada: { '': PortadaActual, A: PortadaA, B: PortadaB, C: PortadaC },
+  portada: { '': PortadaActual, A: PortadaA, B: PortadaB },
   detalle: { '': DetalleActual, A: DetalleA, C: DetalleC, D: DetalleD, E: DetalleE },
   centro: { '': CentroServicio, A: CentroA, B: CentroB, C: CentroC },
 };

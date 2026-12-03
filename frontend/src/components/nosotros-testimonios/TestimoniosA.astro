@@ -12,9 +12,6 @@
  * vista previa ni entrada animada.
  * Datos: src/data/testimonios-video.ts (PENDIENTE: hoy son de ejemplo, sale el aviso).
  */
-import Cota from '../ui/Cota.astro';
-import Estrellas from '../resenas/Estrellas.astro';
-import { cotaGoogle, fichaGoogle } from './testimonios-data';
 import { testimoniosVideo, hayVideosDeEjemplo } from '../../data/testimonios-video';
 import { assetUrl } from '../../lib/asset-url';
 ---
@@ -26,12 +23,7 @@ import { assetUrl } from '../../lib/asset-url';
     <div class="lg:sticky lg:top-[calc(72px+2.5rem)]">
       <div>
         <h2 id="tsa-titulo" class="max-w-[16ch] font-display text-[clamp(2.5rem,5vw,4.25rem)] leading-[0.9] font-extrabold uppercase">Lo que dicen quienes compran aquí</h2>
-        <Cota texto={cotaGoogle} class="mt-5 text-text-accent" />
       </div>
-      <a href={fichaGoogle.url} target="_blank" rel="noopener" class="tsa-google mt-6 inline-flex items-center gap-3 text-text-accent">
-        <Estrellas n={fichaGoogle.calificacion} tam="size-5" />
-        <span class="text-sm font-semibold text-text-inverse underline decoration-accent-primary underline-offset-4">Ver la ficha en Google</span>
-      </a>
     {hayVideosDeEjemplo && (
       <p class="chamfer mt-6 block w-fit inline-flex bg-accent-primary px-3 py-1.5 text-xs font-semibold text-text-on-accent [--chamfer:6px]">
         Videos de ejemplo: cambiar por los reales antes de publicar
@@ -127,8 +119,6 @@ import { assetUrl } from '../../lib/asset-url';
 </script>
 
 <style>
-  .tsa-google:focus-visible { outline: 3px solid var(--color-accent-primary); outline-offset: 4px; }
-
   .tsa-videos {
     display: grid; grid-auto-flow: column; grid-auto-columns: min(72vw, 18rem); gap: 1rem;
     margin: 3rem calc(var(--container-gutter) * -1) 0; padding: 0 var(--container-gutter) 0.5rem; list-style: none;
